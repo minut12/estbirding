@@ -24,7 +24,36 @@ export type RateMetaV2 = {
   seasonLabel: string;
   monthYears: number[];
   cells: RateCellV2[];
+  fresh?: FreshMeta;
 };
+
+export type FreshTier = 'rare' | 'scarce' | 'common';
+export type FreshMeta = { tier: FreshTier; days: number; r: number[][] };
+
+// P189e backtest 2026-11-28: eElurikkus 2023+, 0.15 deg cells. r[k-1][ds] = % of birds
+// re-reported in the same cell within the next 2 days; k = days seen in the 7 days up to
+// the last report (index 2 = 3 or more), ds = days since the last report (0..3).
+export const FRESH_RATES: Record<FreshTier, number[][]> = {
+  rare: [[15, 6, 4, 3], [47, 17, 9, 9], [57, 33, 21, 16]],
+  scarce: [[13, 9, 8, 7], [25, 19, 16, 14], [54, 38, 31, 26]],
+  common: [[12, 9, 7, 7], [25, 19, 16, 15], [63, 41, 33, 29]],
+};
+export const FRESH_SINCE = '2023-01-01';
+const FRESH_RARE_MAX_DAYS = 60;
+const FRESH_SCARCE_MAX_DAYS = 400;
+
+// Tier from the number of distinct Elurikkus report days since `since`.
+export function freshTierFrom(eluDates: string[], since: string = FRESH_SINCE): { tier: FreshTier; days: number } {
+  const set = new Set<string>();
+  for (const d of eluDates) {
+    if (!d || d.length < 10) continue;
+    const day = d.slice(0, 10);
+    if (day >= since) set.add(day);
+  }
+  const days = set.size;
+  const tier: FreshTier = days < FRESH_RARE_MAX_DAYS ? 'rare' : days < FRESH_SCARCE_MAX_DAYS ? 'scarce' : 'common';
+  return { tier, days };
+}
 
 export const RATE_BBOX = { minLat: 57.3, maxLat: 59.9, minLon: 21.3, maxLon: 28.5 };
 export const RATE_Y0 = 2016;
@@ -139,8 +168,8 @@ export function effortMasks(rows: YearRow[]): Map<string, number[]> {
 }
 
 // meta v2 for ennustus_cells_cache.meta. Null when the species has no usable record since 2016.
-export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string }): RateMetaV2 | null {
-  const { cellSize, yearRows, obs, today } = args;
+export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string; eluDates?: string[] }): RateMetaV2 | null {
+  const { cellSize, yearRows, obs, today, eluDates } = args;
   const { byCell: sp, monthYears } = speciesMasks(obs, cellSize);
   if (monthYears.reduce((s, v) => s + v, 0) === 0) return null;
   const eff = effortMasks(yearRows);
@@ -157,7 +186,7 @@ export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; o
   }
   cells.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const seasonMonths = seasonMonthsFrom(monthYears);
-  return {
+  const meta: RateMetaV2 = {
     v: 2,
     cellSize,
     y0: RATE_Y0,
@@ -169,4 +198,9 @@ export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; o
     monthYears,
     cells,
   };
+  if (eluDates) {
+    const { tier, days } = freshTierFrom(eluDates);
+    meta.fresh = { tier, days, r: FRESH_RATES[tier].map((row) => [...row]) };
+  }
+  return meta;
 }

@@ -10828,6 +10828,7 @@ async function _fetchEluRecentObs(){
     if(json && json.species && typeof json.species === 'object'){
       __eluRecentObs = json;      // age-out: server already filters to 7d; trust fresh payload
       _renderEluObsMarkers();
+      try{ if(window.__bmProbRate && window.__bmProbRate.rerender) window.__bmProbRate.rerender(); }catch(e){}
     }else{
       console.warn('[elu-obs] fetch returned no species payload');
     }
@@ -18213,6 +18214,29 @@ var __sharedDefaults = {};
     var box = document.getElementById('probCachePlaceholder');
     if(box) box.style.display = 'none';
   }
+  // P189e: eElurikkus 7-day obs for the probability layer. Key resolved exactly like the
+  // [P3 eElu-exact] block: exact hit, then _normText / slugifySpeciesKey.
+  function _probRecentObs(speciesName){
+    try {
+      var _efKey = '';
+      var _efSp = (window.__eluRecentObs && __eluRecentObs.species) || null;
+      if (!_efSp) return [];
+      if (_efSp[speciesName]) {
+        _efKey = speciesName;
+      } else {
+        var _slTarget = (typeof slugifySpeciesKey === 'function') ? slugifySpeciesKey(speciesName) : String(speciesName).toLowerCase();
+        var _ntTarget = (typeof _normText === 'function') ? _normText(speciesName) : speciesName;
+        for (var _ek in _efSp) {
+          if (!Object.prototype.hasOwnProperty.call(_efSp, _ek)) continue;
+          var _ekClean = (typeof _normText === 'function') ? _normText(_ek) : _ek;
+          var _ekSlug = (typeof slugifySpeciesKey === 'function') ? slugifySpeciesKey(_ek) : String(_ek).toLowerCase();
+          if (_ekClean === _ntTarget || _ekSlug === _slTarget) { _efKey = _ek; break; }
+        }
+      }
+      var _efEntry = (_efKey && _efSp[_efKey]) || null;
+      return (_efEntry && Array.isArray(_efEntry.obs)) ? _efEntry.obs : [];
+    } catch (e) { return []; }
+  }
   async function _probRenderFromCache(speciesName){
     var fetched = await window.__fetchEnnCellsForSpecies(speciesName);
     if (activeProbSpecies !== speciesName) return; // toggled away during fetch
@@ -18230,7 +18254,7 @@ var __sharedDefaults = {};
     if (window.__bmProbRate && window.__bmProbRate.hasMeta(fetched.meta)) {
       clearProbabilityLayer();
       probLayerGroup = L.layerGroup().addTo(map);
-      var _st = window.__bmProbRate.render({ L: L, group: probLayerGroup, meta: fetched.meta, species: speciesName, oldCells: cells, legendEl: _lg });
+      var _st = window.__bmProbRate.render({ L: L, group: probLayerGroup, meta: fetched.meta, species: speciesName, oldCells: cells, legendEl: _lg, getRecent: function(){ return _probRecentObs(speciesName); } });
       if (typeof render === 'function') render();
       var _g = 0, _e = 0;
       cells.forEach(function(c){ _g += (c.gbifCount || 0); _e += (c.eluCount || 0); });

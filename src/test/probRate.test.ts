@@ -14,7 +14,7 @@ type Shown = { src: 'own' | 'area' | 'none'; sp: number; any: number; ownAny: nu
 type ProbRate = {
   hasMeta: (m: unknown) => boolean;
   popcount: (n: number) => number;
-  shown: (meta: Meta, gi: number, gj: number, m: number) => Shown;
+  shown: (meta: Meta, gi: number, gj: number, m: number, dropMask?: number) => Shown;
   bestMonth: (meta: Meta, gi: number, gj: number) => Shown | null;
   binOf: (sp: number, any: number) => number;
   styleFor: (r: Shown) => { fillColor: string; fillOpacity: number };
@@ -23,7 +23,14 @@ type ProbRate = {
   tallinnMonth: (d: Date) => number;
   popupHtml: (o: Record<string, unknown>) => string;
   render: (o: Record<string, unknown>) => { count: number; withSp: number };
+  freshIndex: (meta: Meta, obs: Obs[], today: string) => Record<string, Fresh>;
+  freshPct: (meta: Meta, f: Fresh | null) => number;
+  chanceFor: (meta: Meta, gi: number, gj: number, m: number, f: Fresh | null) => Chance | null;
+  tallinnDay: (d: Date) => string;
 };
+type Obs = { d: string; lat: number; lon: number };
+type Fresh = { gi: number; gj: number; k: number; ds: number; last: string; days: string[] };
+type Chance = { pct: number; fresh: number; hist: number; r: Shown; f: Fresh | null; drop: boolean };
 
 function load(): ProbRate {
   const code = fs.readFileSync(path.resolve(__dirname, '../../public/maps/shared/prob-rate.js'), 'utf8');
@@ -101,12 +108,11 @@ describe('best month and colour bands', () => {
 });
 
 describe('popup', () => {
-  it('own cell shows years, never a percentage', () => {
+  it('own cell shows years and the chance from past years', () => {
     const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: { gbifCount: 200, eluCount: 36 } });
-    expect(h).toContain('aastal 11-st');
-    expect(h).toContain('>10<');
+    expect(h).toContain('10 aastal 11-st');
     expect(h).toContain('>200<');
-    expect(h.replace(/style="[^"]*"/g, "")).not.toMatch(/\d%/);
+    expect(h).toContain('~91%');
   });
   it('area popup carries the explanation note', () => {
     const h = R.popupHtml({ meta, gi: 588, gj: 225, species: 'Kaeblik', now: 10, old: null });
@@ -138,5 +144,124 @@ describe('render', () => {
     expect(legendEl.innerHTML).toContain('Praegu');
     expect(R.hasMeta(meta)).toBe(true);
     expect(R.hasMeta({ v: 1, w6: {}, season: {} })).toBe(false);
+  });
+});
+
+// P189e: fresh reports (eElurikkus 7-day payload) + past years -> one chance.
+// Laokula-like cell: lat 59.325, lon 24.112, size 0.15 -> 395|160.
+const RARE = [[15, 6, 4, 3], [47, 17, 9, 9], [57, 33, 21, 16]];
+const NOV7 = Y(2019, 2020, 2021, 2022, 2023, 2024, 2025);
+const NOV10 = Y(2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025);
+type FreshMetaT = Meta & { fresh?: { tier: string; days: number; r: number[][] } };
+const fMeta: FreshMetaT = {
+  v: 2, cellSize: 0.15, y0: 2016, yearLast: 2026, minYears: 4, radius: 1,
+  seasonMonths: [9, 10], seasonLabel: 'Oct 1 - Nov 30', monthYears: [],
+  fresh: { tier: 'rare', days: 5, r: RARE },
+  cells: [
+    [395, 160, hex(months({ 10: NOV7 })), hex(months({ 10: Y(2021) }))],
+    [380, 170, hex(months({ 10: NOV10 })), hex(months({ 10: NOV10 }))],
+    [370, 150, hex(months({ 10: NOV7 })), ''],
+  ],
+};
+const LAT = 59.325, LON = 24.112;
+const laokulaObs: Obs[] = [
+  { d: '2026-11-26', lat: LAT, lon: LON },
+  { d: '2026-11-27', lat: LAT, lon: LON },
+  { d: '2026-11-28', lat: LAT, lon: LON },
+  { d: '2026-11-28', lat: LAT, lon: LON },
+  { d: '2026-11-20', lat: LAT, lon: LON },
+];
+
+describe('freshIndex', () => {
+  it('Laokula 26/27/28 Nov, today 28 Nov -> k 3, ds 0; duplicate day once; 8-day-old ignored', () => {
+    const fi = R.freshIndex(fMeta, laokulaObs, '2026-11-28');
+    const f = fi['395|160'];
+    expect(f.k).toBe(3);
+    expect(f.ds).toBe(0);
+    expect(f.last).toBe('2026-11-28');
+    expect([...f.days]).toEqual(['2026-11-28', '2026-11-27', '2026-11-26']);
+    expect(Object.keys(fi)).toEqual(['395|160']);
+  });
+  it('only an 8-day-old report -> no entry', () => {
+    const fi = R.freshIndex(fMeta, [{ d: '2026-11-20', lat: LAT, lon: LON }], '2026-11-28');
+    expect(Object.keys(fi).length).toBe(0);
+  });
+  it('Tallinn day at the UTC day edge', () => {
+    expect(R.tallinnDay(new Date('2026-11-27T22:30:00Z'))).toBe('2026-11-28');
+  });
+});
+
+describe('freshPct', () => {
+  const f = (k: number, ds: number): Fresh => ({ gi: 0, gj: 0, k, ds, last: '2026-11-28', days: [] });
+  it('ds 4 -> 0', () => {
+    expect(R.freshPct(fMeta, f(3, 4))).toBe(0);
+  });
+  it('k 5 uses row index 2', () => {
+    expect(R.freshPct(fMeta, f(5, 1))).toBe(RARE[2][1]);
+  });
+  it('no meta.fresh -> 0', () => {
+    expect(R.freshPct(meta, f(3, 0))).toBe(0);
+  });
+});
+
+describe('chanceFor', () => {
+  const fresh = (): Fresh => R.freshIndex(fMeta, laokulaObs, '2026-11-28')['395|160'];
+  it('rare, k3 ds0, cell 1 of 7 years -> 63', () => {
+    const c = R.chanceFor(fMeta, 395, 160, 10, fresh());
+    expect(c?.pct).toBe(63);
+    expect(c?.fresh).toBe(57);
+  });
+  it('hist 10 of 10 -> capped at 95', () => {
+    const f: Fresh = { gi: 380, gj: 170, k: 3, ds: 0, last: '2026-11-28', days: ['2026-11-28'] };
+    expect(R.chanceFor(fMeta, 380, 170, 10, f)?.pct).toBe(95);
+  });
+  it('this year (yearLast 2026) is the bird itself: dropped with fresh, counted without', () => {
+    // Own November sp mask holds only 2026 (the fresh bird); any = 2019-2025 (7 years).
+    const selfMeta: FreshMetaT = { ...fMeta, cells: [[395, 160, hex(months({ 10: NOV7 })), hex(months({ 10: Y(2026) }))]] };
+    const c = R.chanceFor(selfMeta, 395, 160, 10, fresh());
+    expect(c?.pct).toBe(57);
+    expect(c?.hist).toBe(0);
+    expect(c?.drop).toBe(true);
+    const n = R.chanceFor(selfMeta, 395, 160, 10, null);
+    expect(n?.hist).toBe(14);
+    expect(n?.drop).toBe(false);
+  });
+});
+
+describe('chance popup', () => {
+  it('Laokula case shows ~63% and the headline', () => {
+    const f = R.freshIndex(fMeta, laokulaObs, '2026-11-28')['395|160'];
+    const h = R.popupHtml({ meta: fMeta, gi: 395, gj: 160, species: 'Laokula test', now: 10, old: null, f });
+    expect(h).toContain('~63%');
+    expect(h).toContain('V\u00f5imalus praegu');
+  });
+  it('pct 0 never prints ~0%', () => {
+    const c = R.chanceFor(fMeta, 370, 150, 10, null);
+    expect(c?.pct).toBe(0);
+    const h = R.popupHtml({ meta: fMeta, gi: 370, gj: 150, species: 'x', now: 10, old: null, f: null, c });
+    expect(h).not.toContain('~0%');
+    expect(h).not.toContain('>0%<');
+  });
+  it('best month == now month -> no best-month line', () => {
+    const h = R.popupHtml({ meta: fMeta, gi: 395, gj: 160, species: 'x', now: 10, old: null });
+    expect(h).not.toContain('Parim kuu');
+    // Control: Tait best month is April, now November -> the line is shown.
+    expect(R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null })).toContain('Parim kuu');
+  });
+});
+
+describe('render with getRecent', () => {
+  it('draws a rectangle in a fresh-only cell absent from meta.cells', () => {
+    const bounds: number[][][] = [];
+    const L = {
+      rectangle: (b: number[][]) => { bounds.push(b); return { bindPopup: () => undefined, kind: 'rect' }; },
+      circleMarker: () => ({ bindPopup: () => undefined, kind: 'dot' }),
+    };
+    const group = { clearLayers: () => undefined, addLayer: () => undefined };
+    // 58.0 / 0.15 -> 386, 22.0 / 0.15 -> 146: far from every meta cell.
+    const obs: Obs[] = [{ d: '2026-11-27', lat: 58.0, lon: 22.0 }];
+    R.render({ L, group, meta: fMeta, species: 'x', now: 10, nowDate: new Date('2026-11-28T10:00:00Z'), getRecent: () => obs });
+    expect(fMeta.cells.some((c) => c[0] === 386 && c[1] === 146)).toBe(false);
+    expect(bounds.some((b) => b[0][0] === 386 * 0.15 && b[0][1] === 146 * 0.15)).toBe(true);
   });
 });

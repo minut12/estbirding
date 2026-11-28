@@ -48,18 +48,20 @@
     return dec;
   }
   // What the popup and the colour show for one cell and month.
-  function shown(meta, gi, gj, m) {
+  // dropMask (optional): year bits removed from every any/sp mask before counting.
+  function shown(meta, gi, gj, m, dropMask) {
     var dec = decode(meta), R = meta.radius || 1, min = meta.minYears || 4;
+    var keep = typeof dropMask === 'number' ? ~dropMask : -1;
     var own = dec.map[cellKey(gi, gj)];
-    var ownAny = own ? popcount(own.any[m]) : 0;
-    if (own && ownAny >= min) return { src: 'own', sp: popcount(own.sp[m]), any: ownAny, ownAny: ownAny };
+    var ownAny = own ? popcount(own.any[m] & keep) : 0;
+    if (own && ownAny >= min) return { src: 'own', sp: popcount(own.sp[m] & keep), any: ownAny, ownAny: ownAny };
     var a = 0, s = 0;
     for (var di = -R; di <= R; di++) {
       for (var dj = -R; dj <= R; dj++) {
         var c = dec.map[cellKey(gi + di, gj + dj)];
         if (!c) continue;
-        a |= c.any[m];
-        s |= c.sp[m];
+        a |= c.any[m] & keep;
+        s |= c.sp[m] & keep;
       }
     }
     var aa = popcount(a);
@@ -131,31 +133,141 @@
   }
   function isFresh(c) { return !!(c && (c.markerInCell || (c.scoreRecency || 0) > 0)); }
 
-  function cardHtml(title, r, accent) {
-    var body;
-    if (!r || r.src === 'none') {
-      body = '<div style="font-size:15px;font-weight:700;color:#6c7f74;margin-top:4px">Liiga v\u00e4he andmeid</div>';
-    } else if (r.sp === 0) {
-      body = '<div style="font-size:17px;font-weight:750;color:#4a5852;margin-top:2px">pole n\u00e4htud</div>'
-        + '<div style="font-size:12px;color:#6c7f74">vaadeldud ' + r.any + ' aastal</div>';
-    } else {
-      body = '<div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><b style="font-size:30px;font-weight:750;line-height:1;color:' + (accent ? '#2d7a4b' : '#1f2a24') + '">' + r.sp + '</b>'
-        + '<span style="font-size:13px;color:#4a5852">aastal ' + r.any + '-st</span></div>';
-    }
-    return '<div style="border-radius:12px;background:' + (accent ? '#e6f2ea' : '#f4f6f4') + ';padding:10px 12px;min-width:0">'
-      + '<div style="font-size:11.5px;font-weight:600;color:' + (accent ? '#2d7a4b' : '#6c7f74') + '">' + title + '</div>' + body + '</div>';
+  // P189e: fresh reports (eElurikkus 7-day payload) combined with past years into one chance.
+  var FRESH_WINDOW_DAYS = 6, FRESH_MAX_DS = 3, CHANCE_CAP = 95;
+  function tallinnDay(now) {
+    var d = now || new Date();
+    try {
+      var s = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    } catch (e) {}
+    return d.toISOString().slice(0, 10);
   }
+  function dayNum(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd == null ? '' : ymd));
+    if (!m) return NaN;
+    var mo = Number(m[2]), da = Number(m[3]);
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return NaN;
+    return Math.floor(Date.UTC(Number(m[1]), mo - 1, da) / 864e5);
+  }
+  // obs = [{ d, lat, lon }] -> { cellKey: { gi, gj, k, ds, last, days } }
+  function freshIndex(meta, obs, today) {
+    var out = {}, size = meta && meta.cellSize, t = dayNum(today), cells = {};
+    if (!(size > 0) || !isFinite(t) || !obs || !obs.length) return out;
+    for (var i = 0; i < obs.length; i++) {
+      var o = obs[i];
+      if (!o) continue;
+      var lat = Number(o.lat), lon = Number(o.lon);
+      if (!isFinite(lat) || !isFinite(lon)) continue;
+      var day = String(o.d == null ? '' : o.d).slice(0, 10), n = dayNum(day);
+      if (!isFinite(n) || n > t || t - n > FRESH_WINDOW_DAYS) continue;
+      var gi = Math.floor(lat / size), gj = Math.floor(lon / size), key = cellKey(gi, gj);
+      if (!cells[key]) cells[key] = { gi: gi, gj: gj, days: {} };
+      cells[key].days[day] = n;
+    }
+    for (var k in cells) {
+      if (!Object.prototype.hasOwnProperty.call(cells, k)) continue;
+      var c = cells[k], days = [];
+      for (var dd in c.days) if (Object.prototype.hasOwnProperty.call(c.days, dd)) days.push(dd);
+      days.sort();
+      days.reverse();
+      var last = c.days[days[0]], cnt = 0;
+      for (var j = 0; j < days.length; j++) if (c.days[days[j]] >= last - FRESH_WINDOW_DAYS) cnt++;
+      out[k] = { gi: c.gi, gj: c.gj, k: cnt, ds: t - last, last: days[0], days: days };
+    }
+    return out;
+  }
+  function freshPct(meta, f) {
+    if (!f || !meta || !meta.fresh || !meta.fresh.r || !(f.ds <= FRESH_MAX_DS) || !(f.k >= 1)) return 0;
+    var row = meta.fresh.r[Math.min(f.k, 3) - 1];
+    var v = row ? Number(row[f.ds]) : 0;
+    return isFinite(v) ? v : 0;
+  }
+  // With a fresh entry, this year's bit is dropped so the same bird is not counted again as a past year.
+  function chanceFor(meta, gi, gj, m, f) {
+    var r = f
+      ? shown(meta, gi, gj, m, 1 << ((meta.yearLast || new Date().getFullYear()) - (meta.y0 || 2016)))
+      : shown(meta, gi, gj, m);
+    if (r.src === 'none' && !f) return null;
+    var hist = r.src !== 'none' && r.any > 0 ? r.sp / r.any : 0;
+    var fp = freshPct(meta, f) / 100;
+    var pct = Math.min(CHANCE_CAP, Math.round((1 - (1 - fp) * (1 - hist)) * 100));
+    return { pct: pct, fresh: Math.round(fp * 100), hist: Math.round(hist * 100), r: r, f: f || null, drop: !!f };
+  }
+  function styleForPct(pct, own) {
+    var b = pct <= 0 ? -1 : pct < 20 ? 0 : pct < 40 ? 1 : pct < 60 ? 2 : pct < 80 ? 3 : 4;
+    return {
+      fillColor: b < 0 ? ZERO : RAMP[b],
+      fillOpacity: own ? 0.85 : 0.45,
+      color: '#ffffff', weight: 0.6, opacity: 0.7
+    };
+  }
+  function dmOf(ymd) {
+    var p = String(ymd || '').split('-');
+    return p.length === 3 ? Number(p[2]) + '.' + Number(p[1]) : esc(ymd);
+  }
+  function agoEt(ds) { return ds === 0 ? 't\u00e4na' : ds === 1 ? 'eile' : ds + ' p\u00e4eva eest'; }
+  function pctRowHtml(label, pct, sub) {
+    return '<div style="display:grid;grid-template-columns:130px 1fr 44px;align-items:center;column-gap:8px;row-gap:2px">'
+      + '<div style="font-size:12.5px;font-weight:600;color:#1f2a24;min-width:0">' + label + '</div>'
+      + '<div style="height:8px;border-radius:4px;background:#e3e8e4;overflow:hidden"><div style="height:8px;border-radius:4px;background:#3f8f63;width:' + pct + '%"></div></div>'
+      + '<div style="font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums">' + pct + '%</div>'
+      + '<div style="grid-column:1 / -1;font-size:11.5px;color:#6c7f74">' + sub + '</div></div>';
+  }
+  function heroHtml(c) {
+    // pct 0: the component rows are skipped, so the observed-years count goes in the hero box.
+    var obs = c && c.pct === 0 && c.r && c.r.src !== 'none' && c.r.any > 0
+      ? '<div style="font-size:12px;color:#4a5852">vaadeldud ' + c.r.any + ' aastal</div>'
+      : '';
+    var big = !c
+      ? '<div style="font-size:20px;font-weight:750;color:#4a5852">Liiga v\u00e4he andmeid</div>'
+      : c.pct === 0
+        ? '<div style="font-size:30px;font-weight:780;line-height:1.1;color:#4a5852">pole n\u00e4htud</div>'
+        : '<div style="font-size:44px;font-weight:780;line-height:1;color:#17573a;font-variant-numeric:tabular-nums">~' + c.pct + '%</div>';
+    return '<div style="border-radius:12px;background:#e6f2ea;padding:12px 14px">' + big
+      + '<div style="font-size:14px;font-weight:700;color:#1f2a24;margin-top:6px">V\u00f5imalus praegu</div>'
+      + '<div style="font-size:12px;color:#4a5852">kui l\u00e4hed t\u00e4na v\u00f5i homme</div>' + obs + '</div>';
+  }
+  // Hero, last-seen line, the two component rows and the re-report note.
+  function chanceHtml(nowM, c, f) {
+    var out = heroHtml(c);
+    if (f) {
+      out += '<div style="font-size:12.5px;line-height:1.4;color:#1f2a24"><b>Viimati n\u00e4htud ' + agoEt(f.ds) + ', ' + dmOf(f.last) + '</b>'
+        + '<div style="color:#4a5852">' + f.k + ' p\u00e4eval viimasest 7-st</div></div>';
+    } else {
+      out += '<div style="font-size:12.5px;color:#4a5852">V\u00e4rskeid teateid viimase 7 p\u00e4eva jooksul pole.</div>';
+    }
+    if (!c) return out;
+    var r = c.r, mi = MON_IN[nowM];
+    var histLabel = mi.charAt(0).toUpperCase() + mi.slice(1) + (r.src === 'area' ? ' \u00fcmbruses' : '') + (c.drop ? ' varem' : '');
+    var histSub = r.src === 'none' ? 'liiga v\u00e4he andmeid'
+      : r.sp === 0 ? 'pole n\u00e4htud \u00b7 vaadeldud ' + r.any + ' aastal'
+        : r.sp + ' aastal ' + r.any + '-st';
+    var freshSub = f ? 'n\u00e4htud ' + f.days.map(dmOf).join(', ') : '\u2014';
+    // pct 0: no component rows, only the hero and the no-fresh line.
+    if (c.pct !== 0) out += '<div style="display:flex;flex-direction:column;gap:8px">'
+      + pctRowHtml('V\u00e4rsked teated', c.fresh, freshSub) + pctRowHtml(histLabel, c.hist, histSub) + '</div>';
+    if (c.fresh > 0) {
+      out += '<div style="font-size:12.5px;line-height:1.4;color:#4a5852;background:#f4f6f4;border-radius:10px;padding:8px 10px">'
+        + 'Varasemate aastate p\u00f5hjal teatati sama haruldusega liigi linnust samas ruudus j\u00e4rgmise 2 p\u00e4eva jooksul uuesti ' + c.fresh + '% juhtudest. Lind v\u00f5ib ka edasi r\u00e4nnata.</div>';
+    }
+    return out;
+  }
+  var FOOT_PRE = 'V\u00f5imalus arvutatakse v\u00e4rsketest teadetest ja varasematest aastatest. Kaardi v\u00e4rv n\u00e4itab sama protsenti. ';
+  var NOW_CAP = ' \u00b7 v\u00f5imalus n\u00e4ha liiki t\u00e4na v\u00f5i homme';
 
-  // o = { meta, gi, gj, species, now (month 0..11), old (old cache cell or null), withSp }
+  // o = { meta, gi, gj, species, now (month 0..11), old (old cache cell or null), withSp, f? (freshIndex entry), c? (chanceFor) }
   function popupHtml(o) {
     var meta = o.meta, gi = o.gi, gj = o.gj;
     var nowM = o.now == null ? tallinnMonth() : o.now;
     var rNow = shown(meta, gi, gj, nowM);
     var rBest = bestMonth(meta, gi, gj);
-    var nowTitle = 'Praegu \u00b7 ' + MON[nowM] + (rNow.src === 'area' ? ' \u00b7 \u00fcmbruses' : '');
-    var bestTitle = rBest ? ('Parim kuu' + (rBest.src === 'area' ? ' \u00fcmbruses' : '') + ' \u00b7 ' + MON[rBest.m]) : 'Parim kuu';
-    var cards = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-      + cardHtml(nowTitle, rNow, rNow.src === 'own') + cardHtml(bestTitle, rBest, false) + '</div>';
+    var fr = o.f || null;
+    var chance = o.c !== undefined ? o.c : chanceFor(meta, gi, gj, nowM, fr);
+    var chanceBlock = chanceHtml(nowM, chance, fr);
+    var bestLine = rBest && rBest.sp > 0 && rBest.any > 0 && rBest.m !== nowM
+      ? '<div style="font-size:12.5px;color:#4a5852">Parim kuu' + (rBest.src === 'area' ? ' \u00fcmbruses' : '') + ': ' + MON[rBest.m] + ' \u00b7 ~' + Math.round(rBest.sp / rBest.any * 100) + '% (' + rBest.sp + ' aastal ' + rBest.any + '-st)</div>'
+      : '';
     var note = '';
     if (rNow.src === 'area') {
       var t = rNow.ownAny === 0
@@ -163,11 +275,6 @@
         : 'Selles ruudus on ' + MON_IN[nowM] + ' vaadeldud vaid ' + rNow.ownAny + ' aastal, seep\u00e4rast n\u00e4itame \u00fcmbruse andmeid.';
       note = '<div style="font-size:12.5px;line-height:1.4;color:#4a5852;background:#f4f6f4;border-radius:10px;padding:8px 10px">' + t + '</div>';
     }
-    var fresh = isFresh(o.old)
-      ? '<div style="display:flex;align-items:center;gap:10px;background:#e6f4ee;border-radius:10px;padding:9px 11px">'
-        + '<span style="width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0f8a63;flex:0 0 auto"></span>'
-        + '<div style="font-size:12.5px;line-height:1.35"><b>V\u00e4rske vaatlus viimase 7 p\u00e4eva jooksul</b></div></div>'
-      : '';
     // Month bars: the shown share per month for this cell (own or area).
     var bars = '', labs = '', usedArea = false;
     for (var m = 0; m < 12; m++) {
@@ -201,8 +308,8 @@
       + tile(old.gbifCount || 0, 'GBIF kirjet ruudus') + tile(old.eluCount || 0, 'eElurikkuse kirjet ruudus') + tile(o.withSp == null ? decode(meta).withSp : o.withSp, 'ruutu liigiga') + '</div>';
     return '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-width:280px;max-width:350px;color:#1f2a24;display:flex;flex-direction:column;gap:10px">'
       + '<div style="font-size:13px;font-weight:600;color:#4a5852">' + esc(o.species) + ' \u00b7 see ruut</div>'
-      + cards + note + fresh + barsHtml + tiles
-      + '<div style="font-size:11.5px;line-height:1.45;color:#6c7f74">Aastad, mil liik on sel kuul kirja pandud, jagatud aastatega, mil siin linde kirja pandi (v\u00e4hemalt 3 liiki). GBIF ja eElurikkus, ' + (meta.y0 || 2016) + '\u2013' + (meta.yearLast || new Date().getFullYear()) + '.</div>'
+      + chanceBlock + note + bestLine + barsHtml + tiles
+      + '<div style="font-size:11.5px;line-height:1.45;color:#6c7f74">' + FOOT_PRE + 'Aastad, mil liik on sel kuul kirja pandud, jagatud aastatega, mil siin linde kirja pandi (v\u00e4hemalt 3 liiki). GBIF ja eElurikkus, ' + (meta.y0 || 2016) + '\u2013' + (meta.yearLast || new Date().getFullYear()) + '.</div>'
       + '</div>';
   }
 
@@ -217,36 +324,55 @@
       rows += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b"><span style="width:14px;height:12px;border-radius:3px;background:' + RAMP[i] + ';flex:0 0 auto"></span>' + labels[i] + '</div>';
     }
     return '<div style="display:inline-flex;background:#f1f4f2;border-radius:999px;padding:3px;margin-bottom:8px">' + btn('now', 'Praegu') + btn('best', 'Parim kuu') + '</div>'
-      + '<div style="font-size:12px;color:#4a5852;margin-bottom:6px">' + (view === 'best' ? 'Iga ruudu parim kuu' : MON[nowM]) + ' \u00b7 mitmel aastal on liik siin n\u00e4htud</div>'
+      + '<div style="font-size:12px;color:#4a5852;margin-bottom:6px">' + (view === 'best' ? 'Iga ruudu parim kuu' : MON[nowM] + NOW_CAP) + (view === 'best' ? ' \u00b7 mitmel aastal on liik siin n\u00e4htud' : '') + '</div>'
       + '<div style="display:flex;flex-direction:column;gap:3px">' + rows + '</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:6px"><span style="width:14px;height:12px;border-radius:3px;background:' + ZERO + ';flex:0 0 auto"></span>Hall ruut: vaadeldud, liiki pole n\u00e4htud.</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:14px;height:12px;border-radius:3px;background:#7fbb96;opacity:.45;flex:0 0 auto"></span>Kahvatu ruut: \u00fcmbruse andmed.</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #0f8a63;margin:0 3px;flex:0 0 auto"></span>T\u00e4pp: n\u00e4htud viimase 7 p\u00e4eva jooksul.</div>';
   }
 
-  // o = { L, group, meta, species, oldCells, legendEl, now? }. The group is already on the map.
+  // o = { L, group, meta, species, oldCells, legendEl, now?, nowDate?, getRecent? }. The group is already on the map.
   function render(o) {
     state.last = o;
     var L = o.L, meta = o.meta, size = meta.cellSize, view = state.view;
-    var nowM = o.now == null ? tallinnMonth() : o.now;
+    var nowM = o.now == null ? tallinnMonth(o.nowDate) : o.now;
     var dec = decode(meta);
     var olds = oldCellIndex(o.oldCells, size);
+    var today = tallinnDay(o.nowDate);
+    var recent = [];
+    if (typeof o.getRecent === 'function') { try { recent = o.getRecent() || []; } catch (e) { recent = []; } }
+    var fi = freshIndex(meta, recent, today);
     var list = candidates(meta);
+    if (view !== 'best') {
+      var inList = {};
+      for (var a = 0; a < list.length; a++) inList[cellKey(list[a][0], list[a][1])] = true;
+      for (var fk in fi) {
+        if (Object.prototype.hasOwnProperty.call(fi, fk) && !inList[fk]) list.push([fi[fk].gi, fi[fk].gj]);
+      }
+    }
     var drawn = 0;
     o.group.clearLayers();
     for (var i = 0; i < list.length; i++) {
-      var gi = list[i][0], gj = list[i][1];
-      var r = view === 'best' ? bestMonth(meta, gi, gj) : shown(meta, gi, gj, nowM);
-      if (!r || r.src === 'none') continue;
-      var old = olds[cellKey(gi, gj)] || null;
-      var html = popupHtml({ meta: meta, gi: gi, gj: gj, species: o.species, now: nowM, old: old, withSp: dec.withSp });
-      var st = styleFor(r);
+      var gi = list[i][0], gj = list[i][1], key = cellKey(gi, gj);
+      var f = fi[key] || null;
+      var c = chanceFor(meta, gi, gj, nowM, f);
+      var st;
+      if (view === 'best') {
+        var r = bestMonth(meta, gi, gj);
+        if (!r || r.src === 'none') continue;
+        st = styleFor(r);
+      } else {
+        if (!c) continue;
+        st = styleForPct(c.pct, c.r.src === 'own' || !!c.f);
+      }
+      var old = olds[key] || null;
+      var html = popupHtml({ meta: meta, gi: gi, gj: gj, species: o.species, now: nowM, old: old, withSp: dec.withSp, f: f, c: c });
       st.interactive = true;
       var rect = L.rectangle(cellBounds(gi, gj, size), st);
       rect.bindPopup(html, { maxWidth: 370 });
       o.group.addLayer(rect);
       drawn++;
-      if (isFresh(old)) {
+      if (isFresh(old) || (f && f.ds <= FRESH_WINDOW_DAYS)) {
         var dot = L.circleMarker([(gi + 0.5) * size, (gj + 0.5) * size], { radius: 6, color: '#0f8a63', weight: 3, fillColor: '#ffffff', fillOpacity: 1 });
         dot.bindPopup(html, { maxWidth: 370 });
         o.group.addLayer(dot);
@@ -262,12 +388,14 @@
     if (state.last) render(state.last);
   }
   function forget() { state.last = null; }
+  function rerender() { if (state.last) render(state.last); }
 
   var api = {
     hasMeta: hasMeta, popcount: popcount, decodeMasks: decodeMasks, tallinnMonth: tallinnMonth, shown: shown,
     bestMonth: bestMonth, binOf: binOf, styleFor: styleFor, candidates: candidates, seasonLabelEt: seasonLabelEt,
     cellBounds: cellBounds, popupHtml: popupHtml, legendHtml: legendHtml, render: render, setView: setView,
-    forget: forget, getView: function () { return state.view; }
+    forget: forget, getView: function () { return state.view; },
+    rerender: rerender, freshIndex: freshIndex, freshPct: freshPct, chanceFor: chanceFor, tallinnDay: tallinnDay
   };
   if (typeof window !== 'undefined') window.__bmProbRate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

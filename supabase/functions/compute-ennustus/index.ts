@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v13 - 2026-11-28 - P189e fresh-report tier (Elurikkus distinct days since 2023) + FRESH_RATES into meta.fresh
 // redeploy-marker: v12 - 2026-11-27 - P189d years-based rate layer (prob_grid_years, GBIF + Elurikkus since 2016), meta v2
 // redeploy-marker: v11 - 2026-11-25 - P189 rate layer (prob_grid_effort, Silutud + Hooaeg) into ennustus_cells_cache.meta; circular season label
 // redeploy-marker: v10 · 2026-09-20 · fetchAllGbif filters country_code='EE' (Tõenäosus is Estonia-only; P3 widened gbif_occurrences)
@@ -774,7 +775,13 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
       ...gbifRows.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.observed_at || ''), source: 'gbif' })),
       ...eluHistory.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.date || ''), source: 'elurikkus' })),
     ];
-    rateMeta = buildRateMetaV2({ cellSize: probCellSize, yearRows, obs: rateObs, today: tallinnToday() });
+    rateMeta = buildRateMetaV2({
+      cellSize: probCellSize,
+      yearRows,
+      obs: rateObs,
+      today: tallinnToday(),
+      eluDates: eluHistory.map((r: { date?: string }) => String(r.date || '')),
+    });
   } catch (e) {
     console.error('[rate-layer]', speciesName, e);
   }

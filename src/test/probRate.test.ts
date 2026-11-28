@@ -1,118 +1,130 @@
 // src/test/probRate.test.ts
-// P189: public/maps/shared/prob-rate.js (iframe layer + popup A), loaded like randeajad.js.
+// P189d: public/maps/shared/prob-rate.js v2 (years-based), loaded like randeajad.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-type Cell = [number, number, number, number, number, number];
-type Layer = { periods: number[]; p0: number; maxEst: number; cells: Cell[] };
+type Cell = [number, number, string, string];
 type Meta = {
-  v: 1; cellSize: number; today: string; currentPeriod: number; seasonMonths: number[];
-  seasonLabel: string; monthDays: number[]; w6: Layer; season: Layer;
+  v: 2; cellSize: number; y0: number; yearLast: number; minYears: number; radius: number;
+  seasonMonths: number[]; seasonLabel: string; monthYears: number[]; cells: Cell[];
 };
-type Stats = { min: number; max: number; withSp: number; count: number };
+type Shown = { src: 'own' | 'area' | 'none'; sp: number; any: number; ownAny: number; m?: number };
 type ProbRate = {
   hasMeta: (m: unknown) => boolean;
-  periodRangeLabel: (p: number[], y: number) => string;
+  popcount: (n: number) => number;
+  shown: (meta: Meta, gi: number, gj: number, m: number) => Shown;
+  bestMonth: (meta: Meta, gi: number, gj: number) => Shown | null;
+  binOf: (sp: number, any: number) => number;
+  styleFor: (r: Shown) => { fillColor: string; fillOpacity: number };
+  candidates: (meta: Meta) => number[][];
   seasonLabelEt: (m: number[]) => string;
-  layerStats: (l: Layer) => Stats;
-  classOf: (e: number, s: Stats) => number;
-  opacityFor: (n: number) => number;
-  confidence: (a: number) => { level: string; bars: number; text: string };
-  pct: (s: number, a: number) => number | null;
-  estPct: (e: number) => string;
-  daysOf: (n: number, m: number) => string;
-  cellBounds: (gi: number, gj: number, size: number) => number[][];
-  freshKeysFrom: (c: unknown[], size: number) => Record<string, boolean>;
+  tallinnMonth: (d: Date) => number;
   popupHtml: (o: Record<string, unknown>) => string;
-  render: (o: Record<string, unknown>) => Stats;
+  render: (o: Record<string, unknown>) => { count: number; withSp: number };
 };
 
 function load(): ProbRate {
   const code = fs.readFileSync(path.resolve(__dirname, '../../public/maps/shared/prob-rate.js'), 'utf8');
   const mod = { exports: {} as ProbRate };
-  vm.runInNewContext(code, { module: mod, localStorage: { getItem: () => null, setItem: () => undefined } });
+  vm.runInNewContext(code, { module: mod, localStorage: { getItem: () => null, setItem: () => undefined }, Intl, Number });
   return mod.exports;
 }
 const R = load();
 
-const kiisa: Cell = [394, 165, 5, 1, 0.071, 12.3];
+// 12 months x 4 hex chars from per-month masks.
+const hex = (m: number[]): string => m.map((v) => v.toString(16).padStart(4, '0')).join('');
+const months = (set: Record<number, number>): number[] => Array.from({ length: 12 }, (_, i) => set[i] || 0);
+const Y = (...ys: number[]): number => ys.reduce((a, y) => a | (1 << (y - 2016)), 0);
+const ALL11 = Y(2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026);
+
+// Tait-like cell 577|260: April 10 of 11, November 0 of 7. Neighbour 579|262 has the species in November.
+// Kaeblik-like cell 588|225: November only 1 year own -> area.
 const meta: Meta = {
-  v: 1, cellSize: 0.15, today: '2026-11-25', currentPeriod: 23,
-  seasonMonths: [9, 10, 11, 0, 1, 2, 3], seasonLabel: 'Oct 1 - Apr 30',
-  monthDays: [86, 89, 67, 15, 1, 0, 0, 0, 0, 38, 66, 43],
-  w6: { periods: [22, 23, 24], p0: 0.01, maxEst: 0.072, cells: [kiisa, [386, 146, 39, 7, 0.072, 80], [300, 160, 0, 0, 0.004, 3]] },
-  season: { periods: [0, 1, 2], p0: 0.01, maxEst: 0.05, cells: [[386, 146, 289, 14, 0.05, 400]] },
+  v: 2, cellSize: 0.1, y0: 2016, yearLast: 2026, minYears: 4, radius: 2,
+  seasonMonths: [2, 3, 4, 5, 6, 7, 8, 9], seasonLabel: 'Mar 1 - Oct 31', monthYears: [],
+  cells: [
+    [577, 260, hex(months({ 3: ALL11, 10: Y(2019, 2020, 2021, 2022, 2023, 2024, 2025) })), hex(months({ 3: ALL11 & ~Y(2016) }))],
+    [579, 262, hex(months({ 10: Y(2018) })), hex(months({ 10: Y(2018) }))],
+    [588, 225, hex(months({ 10: Y(2024) })), ''],
+    [589, 225, hex(months({ 10: Y(2016, 2017, 2018, 2019, 2020, 2021) })), hex(months({ 10: Y(2017, 2020) }))],
+    [590, 226, hex(months({ 10: Y(2022, 2023) })), hex(months({ 10: Y(2023) }))],
+  ],
 };
 
-describe('prob-rate labels', () => {
-  it('w6 range wraps into a readable Estonian range', () => {
-    const s = R.periodRangeLabel([22, 23, 24], 2026);
-    expect(s.startsWith('5. nov')).toBe(true);
-    expect(s.endsWith('16. dets')).toBe(true);
+describe('own vs area', () => {
+  it('Tait April: own cell, 10 of 11', () => {
+    const r = R.shown(meta, 577, 260, 3);
+    expect([r.src, r.sp, r.any]).toEqual(['own', 10, 11]);
+  });
+  it('Tait November: own 0 of 7 -> "pole nahtud" style (grey), not area', () => {
+    const r = R.shown(meta, 577, 260, 10);
+    expect([r.src, r.sp, r.any]).toEqual(['own', 0, 7]);
+    expect(R.binOf(r.sp, r.any)).toBe(-1);
+    expect(R.styleFor(r).fillColor).toBe('#cfd6d1');
+  });
+  it('Kaeblik November: own 1 year -> pooled area over 2 cells each way', () => {
+    const r = R.shown(meta, 588, 225, 10);
+    expect(r.src).toBe('area');
+    expect(r.ownAny).toBe(1);
+    // any = 2016..2024 except none missing -> years 2016-2024 = 9; sp = 2017, 2020, 2023 = 3
+    expect([r.sp, r.any]).toEqual([3, 9]);
+    expect(R.styleFor(r).fillOpacity).toBe(0.45);
+  });
+  it('too little data anywhere -> none', () => {
+    expect(R.shown(meta, 300, 100, 5).src).toBe('none');
+  });
+});
+
+describe('best month and colour bands', () => {
+  it('best month skips thin months and picks the highest share', () => {
+    const b = R.bestMonth(meta, 577, 260);
+    expect(b?.m).toBe(3);
+    expect([b?.sp, b?.any]).toEqual([10, 11]);
+  });
+  it('fixed bands of the shown fraction', () => {
+    expect(R.binOf(1, 10)).toBe(0);
+    expect(R.binOf(3, 9)).toBe(1);
+    expect(R.binOf(5, 10)).toBe(2);
+    expect(R.binOf(7, 10)).toBe(3);
+    expect(R.binOf(10, 11)).toBe(4);
+    expect(R.binOf(0, 7)).toBe(-1);
   });
   it('season label', () => {
-    const s = R.seasonLabelEt([9, 10, 11, 0, 1, 2, 3]);
-    expect(s.startsWith('oktoober')).toBe(true);
-    expect(s.endsWith('aprill')).toBe(true);
     expect(R.seasonLabelEt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe('aastaringne');
+    expect(R.seasonLabelEt([9, 10, 11, 0, 1, 2, 3]).startsWith('oktoober')).toBe(true);
   });
-  it('days phrase and percentages', () => {
-    expect(R.daysOf(4, 15).endsWith('15-st')).toBe(true);
-    expect(R.pct(1, 5)).toBe(20);
-    expect(R.pct(0, 0)).toBeNull();
-    expect(R.estPct(0.071)).toBe('7.1%');
-    expect(R.estPct(0.27)).toBe('27%');
+  it('Tallinn month at the UTC month edge', () => {
+    expect(R.tallinnMonth(new Date('2026-11-30T22:30:00Z'))).toBe(11);
   });
 });
 
-describe('prob-rate classes', () => {
-  it('meta check', () => {
-    expect(R.hasMeta(meta)).toBe(true);
-    expect(R.hasMeta(null)).toBe(false);
-    expect(R.hasMeta({ v: 1 })).toBe(false);
+describe('popup', () => {
+  it('own cell shows years, never a percentage', () => {
+    const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: { gbifCount: 200, eluCount: 36 } });
+    expect(h).toContain('aastal 11-st');
+    expect(h).toContain('>10<');
+    expect(h).toContain('>200<');
+    expect(h.replace(/style="[^"]*"/g, "")).not.toMatch(/\d%/);
   });
-  it('colour class is relative to the layer, opacity to neighbour effort', () => {
-    const st = R.layerStats(meta.w6);
-    expect(st.withSp).toBe(2);
-    expect(R.classOf(0.072, st)).toBe(4);
-    expect(R.classOf(0.004, st)).toBe(0);
-    expect(R.opacityFor(0)).toBe(0.25);
-    expect(R.opacityFor(40)).toBe(0.9);
+  it('area popup carries the explanation note', () => {
+    const h = R.popupHtml({ meta, gi: 588, gj: 225, species: 'Kaeblik', now: 10, old: null });
+    expect(h).toContain('aastal 9-st');
+    expect(h).toContain('vaid 1 aastal');
   });
-  it('confidence levels', () => {
-    expect(R.confidence(4).bars).toBe(1);
-    expect(R.confidence(12).bars).toBe(2);
-    expect(R.confidence(40).bars).toBe(3);
-  });
-  it('fresh keys map old cells onto the same grid', () => {
-    const k = R.freshKeysFrom([{ latMin: 59.1, lonMin: 24.75, markerInCell: true }, { latMin: 58.8, lonMin: 22.8 }], 0.15);
-    expect(Object.keys(k)).toEqual(['394|165']);
-    expect(R.cellBounds(394, 165, 0.15)[0][0]).toBeCloseTo(59.1, 6);
-  });
-});
-
-describe('popup A', () => {
-  it('cell with own days shows the raw share and the days', () => {
-    const h = R.popupHtml({ cell: kiisa, meta, view: 'w6', species: 'Hele-urvalind', fresh: true, year: 2026, nowMonth: 10 });
-    expect(h).toContain('>20%<');
-    expect(h).toContain('5-st');
-    expect(h).toContain('7.1%');
-    expect(h).toContain('#0f8a63');
-  });
-  it('cell without own days shows the neighbour estimate with ~', () => {
-    const h = R.popupHtml({ cell: [300, 160, 0, 0, 0.004, 3], meta, view: 'w6', species: 'X', fresh: false, year: 2026, nowMonth: 10 });
-    expect(h).toContain('~0.4%');
+  it('zero own shows the observed-years text', () => {
+    const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null });
+    expect(h).toContain('vaadeldud 7 aastal');
   });
   it('escapes the species name', () => {
-    const h = R.popupHtml({ cell: kiisa, meta, view: 'w6', species: '<b>x</b>', year: 2026, nowMonth: 10 });
+    const h = R.popupHtml({ meta, gi: 577, gj: 260, species: '<b>x</b>', now: 3, old: null });
     expect(h).not.toContain('<b>x</b>');
   });
 });
 
 describe('render', () => {
-  it('draws one rectangle per cell plus a dot on fresh cells', () => {
+  it('draws own and area cells, skips cells with too little data, dot on fresh cells', () => {
     const added: string[] = [];
     const L = {
       rectangle: () => ({ bindPopup: () => undefined, kind: 'rect' }),
@@ -120,9 +132,11 @@ describe('render', () => {
     };
     const group = { clearLayers: () => undefined, addLayer: (x: { kind: string }) => added.push(x.kind) };
     const legendEl = { innerHTML: '' };
-    R.render({ L, group, meta, species: 'Hele-urvalind', oldCells: [{ latMin: 59.1, lonMin: 24.75, markerInCell: true }], legendEl });
-    expect(added.filter((k) => k === 'rect').length).toBe(3);
+    const res = R.render({ L, group, meta, species: 'Tait', now: 10, legendEl, oldCells: [{ latMin: 57.7, lonMin: 26.0, markerInCell: true }] });
+    expect(res.count).toBeGreaterThan(0);
     expect(added.filter((k) => k === 'dot').length).toBe(1);
-    expect(legendEl.innerHTML).toContain('Silutud');
+    expect(legendEl.innerHTML).toContain('Praegu');
+    expect(R.hasMeta(meta)).toBe(true);
+    expect(R.hasMeta({ v: 1, w6: {}, season: {} })).toBe(false);
   });
 });

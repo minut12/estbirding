@@ -302,6 +302,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-07-09', ref: '4cfa42a', kind: 'patch', text: 'Elurikkuse hiljutised vaatlused ajaloos' },
       { date: '2026-09-19', ref: 'P42', kind: 'major', text: 'Uus h\u00fcpikaken: statistika, parim aeg ja 12 kuu graafik' },
       { date: '2026-11-26', ref: 'P189', kind: 'major', text: 'Uus arvutus: vaatlusp\u00e4evade osakaal ruudus, silutud ja hooaja vaade, \u00f5ige hooaeg' },
+      { date: '2026-11-27', ref: 'P189d', kind: 'minor', text: 'Aastate arvestus: mitmel aastal on liik ruudus kuu kaupa n\u00e4htud (GBIF ja eElurikkus)' },
     ],
   },
   {

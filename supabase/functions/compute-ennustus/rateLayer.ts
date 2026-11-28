@@ -1,45 +1,43 @@
 // supabase/functions/compute-ennustus/rateLayer.ts
-// P189 Toenaosuse kaart: reporting-rate layer (species observation-days / all observation-days)
-// per grid cell, smoothed with neighbouring cells. Pure functions, no imports (Deno + vitest).
-// Effort comes from public.prob_grid_effort (P189a): gi = floor(lat / size), gj = floor(lon / size),
-// period = (dayOfYear - 1) / 14 capped at 25, since 2010, bbox 57.3-59.9 / 21.3-28.5.
-// Keep every constant below identical to that view.
+// P189d Toenaosuse kaart v2: years-based measure. Per grid cell and month, which years since 2016
+// had real birding there (public.prob_grid_years, >= 3 species) and which years this species was
+// recorded (GBIF + Elurikkus, GBIF 1 January placeholders dropped). Stored as year bitmasks so the
+// map can pool an area ("umbruses") and pick months in the browser. Pure functions, no imports.
+// Keep every constant identical to the SQL view: gi = floor(lat / size), gj = floor(lon / size),
+// month 0..11, bit k = year RATE_Y0 + k, bbox 57.3-59.9 / 21.3-28.5.
 
-export type EffortRow = { gi: number; gj: number; period: number; days_any: number };
-export type SpeciesObs = { lat: number; lon: number; date: string };
+export type YearRow = { gi: number; gj: number; month: number; yr_mask: number };
+export type SpeciesObs = { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' };
 
-// [gi, gj, ownAnyDays, ownSpeciesDays, estimate (0..1), neighbourEffortDays]
-export type RateCell = [number, number, number, number, number, number];
+// [gi, gj, anyHex, spHex]: 12 months x 4 hex chars each (16 bits = years Y0..Y0+15).
+// anyHex = effort years OR species years. spHex = '' when the species was never recorded in the cell.
+export type RateCellV2 = [number, number, string, string];
 
-export type RateLayer = {
-  periods: number[];
-  p0: number;
-  maxEst: number;
-  cells: RateCell[];
-};
-
-export type RateMeta = {
-  v: 1;
+export type RateMetaV2 = {
+  v: 2;
   cellSize: number;
-  today: string;
-  currentPeriod: number;
+  y0: number;
+  yearLast: number;
+  minYears: number;
+  radius: number;
   seasonMonths: number[];
   seasonLabel: string;
-  monthDays: number[];
-  w6: RateLayer;
-  season: RateLayer;
+  monthYears: number[];
+  cells: RateCellV2[];
 };
 
 export const RATE_BBOX = { minLat: 57.3, maxLat: 59.9, minLon: 21.3, maxLon: 28.5 };
-export const RATE_MIN_DATE = '2010-01-01';
-export const RATE_SHRINK_K = 15;
-export const RATE_RADIUS = 2;
+export const RATE_Y0 = 2016;
+export const RATE_MIN_YEARS = 4;
 export const RATE_SEASON_SHARE = 0.97;
-export const RATE_FILL_MIN_NEIGHBOURS = 3;
-const PERIODS = 26;
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_LAST_DAY = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const EN_DASH = '\u2013';
+
+// Area radius in cells: same physical distance for every cell size (2 at 0.1, 1 at 0.15 / 0.2).
+export function radiusFor(cellSize: number): number {
+  return cellSize < 0.125 ? 2 : 1;
+}
 
 // 'YYYY-MM-DD' of "now" in Europe/Tallinn (the runtime clock is UTC).
 export function tallinnToday(now: Date = new Date()): string {
@@ -48,32 +46,42 @@ export function tallinnToday(now: Date = new Date()): string {
   }).format(now);
 }
 
-// Day of year (1..366) for 'YYYY-MM-DD'; null when unparseable.
-export function dayOfYear(date: string): number | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date || ''));
-  if (!m) return null;
-  const y = Number(m[1]);
-  const t = Date.UTC(y, Number(m[2]) - 1, Number(m[3]));
-  if (!Number.isFinite(t)) return null;
-  return Math.floor((t - Date.UTC(y, 0, 1)) / 86400000) + 1;
+export function popcount(n: number): number {
+  let c = 0;
+  let v = n >>> 0;
+  while (v) { v &= v - 1; c++; }
+  return c;
 }
 
-// 2-week period index, identical to the SQL view: least(25, (doy - 1) / 14).
-export function periodOf(date: string): number | null {
-  const doy = dayOfYear(date);
-  if (doy === null) return null;
-  return Math.min(PERIODS - 1, Math.floor((doy - 1) / 14));
+function inBbox(lat: number, lon: number): boolean {
+  return lat >= RATE_BBOX.minLat && lat <= RATE_BBOX.maxLat && lon >= RATE_BBOX.minLon && lon <= RATE_BBOX.maxLon;
 }
 
-// Month (0..11) of the first day of period p (reference non-leap year).
-export function periodStartMonth(p: number): number {
-  return new Date(Date.UTC(2025, 0, 1 + 14 * p)).getUTCMonth();
+// GBIF coerces partial dates to 1 January; the view drops those for GBIF only.
+function keepObs(o: SpeciesObs): { y: number; m: number; d: string } | null {
+  const d = String(o.date || '').slice(0, 10);
+  const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  if (!mm) return null;
+  const y = Number(mm[1]);
+  const m = Number(mm[2]) - 1;
+  if (y < RATE_Y0 || y > RATE_Y0 + 15) return null;
+  if (o.source === 'gbif' && m === 0 && mm[3] === '01') return null;
+  return { y, m, d };
 }
 
-// Shortest circular run of months that holds at least `share` of the species' days.
-// Ties go to the run with more days. No days -> all 12 months.
-export function seasonMonthsFrom(monthDays: number[], share: number = RATE_SEASON_SHARE): number[] {
-  const total = monthDays.reduce((s, v) => s + v, 0);
+export function encodeMasks(masks: number[]): string {
+  return masks.map((v) => (v & 0xffff).toString(16).padStart(4, '0')).join('');
+}
+
+export function decodeMasks(hex: string): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < 12; i++) out.push(hex ? parseInt(hex.slice(i * 4, i * 4 + 4), 16) || 0 : 0);
+  return out;
+}
+
+// Shortest circular run of months holding at least `share` of the species' month-years.
+export function seasonMonthsFrom(monthYears: number[], share: number = RATE_SEASON_SHARE): number[] {
+  const total = monthYears.reduce((s, v) => s + v, 0);
   const all = Array.from({ length: 12 }, (_, i) => i);
   if (total <= 0) return all;
   for (let len = 1; len <= 12; len++) {
@@ -81,7 +89,7 @@ export function seasonMonthsFrom(monthDays: number[], share: number = RATE_SEASO
     let bestSum = -1;
     for (let start = 0; start < 12; start++) {
       let sum = 0;
-      for (let k = 0; k < len; k++) sum += monthDays[(start + k) % 12];
+      for (let k = 0; k < len; k++) sum += monthYears[(start + k) % 12];
       if (sum >= share * total && sum > bestSum) { bestSum = sum; bestStart = start; }
     }
     if (bestStart >= 0) return Array.from({ length: len }, (_, k) => (bestStart + k) % 12);
@@ -89,7 +97,7 @@ export function seasonMonthsFrom(monthDays: number[], share: number = RATE_SEASO
   return all;
 }
 
-// Same "Mon D - Mon D" format as the old label (the map's _etDateLabel translates it).
+// Same "Mon D - Mon D" format as the old label (the map translates it).
 export function seasonLabelFrom(months: number[]): string {
   if (months.length >= 12) return 'Jan 1 ' + EN_DASH + ' Dec 31';
   const first = months[0];
@@ -97,163 +105,68 @@ export function seasonLabelFrom(months: number[]): string {
   return MONTHS_EN[first] + ' 1 ' + EN_DASH + ' ' + MONTHS_EN[last] + ' ' + MONTH_LAST_DAY[last];
 }
 
-function inBbox(lat: number, lon: number): boolean {
-  return lat >= RATE_BBOX.minLat && lat <= RATE_BBOX.maxLat && lon >= RATE_BBOX.minLon && lon <= RATE_BBOX.maxLon;
-}
-
 const key = (gi: number, gj: number): string => gi + '|' + gj;
 
-type PeriodCounts = Map<string, number[]>;
-
-function emptyPeriods(): number[] {
-  return new Array(PERIODS).fill(0);
-}
-
-// Species observation-days per cell and period (distinct dates), plus distinct days per month.
-export function speciesCounts(obs: SpeciesObs[], cellSize: number): { byCell: PeriodCounts; monthDays: number[] } {
-  const seenCell = new Set<string>();
-  const seenMonth = new Set<string>();
-  const byCell: PeriodCounts = new Map();
-  const monthDays = new Array(12).fill(0);
+// Species year masks per cell (12 months) and Estonia-wide month-years (for the season label).
+export function speciesMasks(obs: SpeciesObs[], cellSize: number): { byCell: Map<string, number[]>; monthYears: number[] } {
+  const byCell = new Map<string, number[]>();
+  const monthMask = new Array(12).fill(0);
   for (const o of obs) {
     const lat = Number(o.lat);
     const lon = Number(o.lon);
-    const d = String(o.date || '').slice(0, 10);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || !inBbox(lat, lon)) continue;
-    if (d.length !== 10 || d < RATE_MIN_DATE) continue;
-    const p = periodOf(d);
-    if (p === null) continue;
-    const gi = Math.floor(lat / cellSize);
-    const gj = Math.floor(lon / cellSize);
-    const ck = key(gi, gj) + '|' + d;
-    if (!seenCell.has(ck)) {
-      seenCell.add(ck);
-      const k = key(gi, gj);
-      const arr = byCell.get(k) || emptyPeriods();
-      arr[p] += 1;
-      byCell.set(k, arr);
-    }
-    if (!seenMonth.has(d)) {
-      seenMonth.add(d);
-      monthDays[Number(d.slice(5, 7)) - 1] += 1;
-    }
+    const k = keepObs(o);
+    if (!k) continue;
+    const bit = 1 << (k.y - RATE_Y0);
+    const ck = key(Math.floor(lat / cellSize), Math.floor(lon / cellSize));
+    const arr = byCell.get(ck) || new Array(12).fill(0);
+    arr[k.m] |= bit;
+    byCell.set(ck, arr);
+    monthMask[k.m] |= bit;
   }
-  return { byCell, monthDays };
+  return { byCell, monthYears: monthMask.map(popcount) };
 }
 
-export function effortCounts(rows: EffortRow[]): PeriodCounts {
-  const byCell: PeriodCounts = new Map();
+export function effortMasks(rows: YearRow[]): Map<string, number[]> {
+  const byCell = new Map<string, number[]>();
   for (const r of rows) {
     const k = key(r.gi, r.gj);
-    const arr = byCell.get(k) || emptyPeriods();
-    arr[r.period] += Number(r.days_any) || 0;
+    const arr = byCell.get(k) || new Array(12).fill(0);
+    arr[r.month] |= Number(r.yr_mask) || 0;
     byCell.set(k, arr);
   }
   return byCell;
 }
 
-function sumPeriods(arr: number[] | undefined, periods: number[]): number {
-  if (!arr) return 0;
-  let s = 0;
-  for (const p of periods) s += arr[p] || 0;
-  return s;
-}
-
-const round = (v: number, dp: number): number => {
-  const f = Math.pow(10, dp);
-  return Math.round(v * f) / f;
-};
-
-// One layer (a set of periods): own days per cell, then a Gaussian neighbour sum over
-// +-RATE_RADIUS cells, shrunk toward the species' Estonia-wide rate p0.
-export function buildLayer(effort: PeriodCounts, species: PeriodCounts, periods: number[]): RateLayer {
-  const own = new Map<string, { gi: number; gj: number; any: number; sp: number }>();
-  let totAny = 0;
-  let totSp = 0;
-  const keys = new Set<string>([...effort.keys(), ...species.keys()]);
+// meta v2 for ennustus_cells_cache.meta. Null when the species has no usable record since 2016.
+export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string }): RateMetaV2 | null {
+  const { cellSize, yearRows, obs, today } = args;
+  const { byCell: sp, monthYears } = speciesMasks(obs, cellSize);
+  if (monthYears.reduce((s, v) => s + v, 0) === 0) return null;
+  const eff = effortMasks(yearRows);
+  const keys = new Set<string>([...eff.keys(), ...sp.keys()]);
+  const cells: RateCellV2[] = [];
   for (const k of keys) {
-    const sp = sumPeriods(species.get(k), periods);
-    // Live species rows can postdate the nightly effort refresh: never let sp exceed any.
-    const any = Math.max(sumPeriods(effort.get(k), periods), sp);
-    if (any <= 0) continue;
+    const e = eff.get(k) || new Array(12).fill(0);
+    const s = sp.get(k);
+    // A real record of this species always makes that year count (Kristian's rule).
+    const any = e.map((v, m) => v | (s ? s[m] : 0));
+    if (any.every((v) => v === 0)) continue;
     const [gi, gj] = k.split('|').map(Number);
-    own.set(k, { gi, gj, any, sp });
-    totAny += any;
-    totSp += sp;
-  }
-  const p0 = totAny > 0 ? totSp / totAny : 0;
-
-  // Candidates: every observed cell, plus unobserved cells with >= RATE_FILL_MIN_NEIGHBOURS
-  // observed cells among their 8 neighbours (fills inland gaps, leaves open sea empty).
-  const candidates = new Map<string, [number, number]>();
-  const neighbourHits = new Map<string, number>();
-  for (const c of own.values()) {
-    candidates.set(key(c.gi, c.gj), [c.gi, c.gj]);
-    for (let di = -1; di <= 1; di++) {
-      for (let dj = -1; dj <= 1; dj++) {
-        if (di === 0 && dj === 0) continue;
-        const nk = key(c.gi + di, c.gj + dj);
-        if (own.has(nk)) continue;
-        neighbourHits.set(nk, (neighbourHits.get(nk) || 0) + 1);
-      }
-    }
-  }
-  for (const [nk, hits] of neighbourHits) {
-    if (hits >= RATE_FILL_MIN_NEIGHBOURS) {
-      const [gi, gj] = nk.split('|').map(Number);
-      candidates.set(nk, [gi, gj]);
-    }
-  }
-
-  const cells: RateCell[] = [];
-  let maxEst = 0;
-  for (const [gi, gj] of candidates.values()) {
-    let sa = 0;
-    let ss = 0;
-    for (let di = -RATE_RADIUS; di <= RATE_RADIUS; di++) {
-      for (let dj = -RATE_RADIUS; dj <= RATE_RADIUS; dj++) {
-        const c = own.get(key(gi + di, gj + dj));
-        if (!c) continue;
-        const w = Math.exp(-(di * di + dj * dj) / 2);
-        sa += w * c.any;
-        ss += w * c.sp;
-      }
-    }
-    const est = (ss + RATE_SHRINK_K * p0) / (sa + RATE_SHRINK_K);
-    const o = own.get(key(gi, gj));
-    cells.push([gi, gj, o ? o.any : 0, o ? o.sp : 0, round(est, 5), round(sa, 1)]);
-    if (est > maxEst) maxEst = est;
+    cells.push([gi, gj, encodeMasks(any), s ? encodeMasks(s) : '']);
   }
   cells.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return { periods, p0: round(p0, 6), maxEst: round(maxEst, 5), cells };
-}
-
-// Full meta payload for ennustus_cells_cache.meta. Returns null when the species has no
-// coordinate-bearing elurikkus days in the bbox since 2010 (the map then shows its placeholder).
-export function buildRateMeta(args: {
-  cellSize: number;
-  effortRows: EffortRow[];
-  obs: SpeciesObs[];
-  today: string;
-}): RateMeta | null {
-  const { cellSize, effortRows, obs, today } = args;
-  const { byCell, monthDays } = speciesCounts(obs, cellSize);
-  if (monthDays.reduce((s, v) => s + v, 0) === 0) return null;
-  const effort = effortCounts(effortRows);
-  const k0 = periodOf(today) ?? 0;
-  const w6Periods = [(k0 + PERIODS - 1) % PERIODS, k0, (k0 + 1) % PERIODS];
-  const seasonMonths = seasonMonthsFrom(monthDays);
-  const seasonSet = new Set(seasonMonths);
-  const seasonPeriods = Array.from({ length: PERIODS }, (_, p) => p).filter((p) => seasonSet.has(periodStartMonth(p)));
+  const seasonMonths = seasonMonthsFrom(monthYears);
   return {
-    v: 1,
+    v: 2,
     cellSize,
-    today,
-    currentPeriod: k0,
+    y0: RATE_Y0,
+    yearLast: Number(today.slice(0, 4)),
+    minYears: RATE_MIN_YEARS,
+    radius: radiusFor(cellSize),
     seasonMonths,
     seasonLabel: seasonLabelFrom(seasonMonths),
-    monthDays,
-    w6: buildLayer(effort, byCell, w6Periods),
-    season: buildLayer(effort, byCell, seasonPeriods),
+    monthYears,
+    cells,
   };
 }

@@ -1,123 +1,113 @@
 // src/test/rateLayer.test.ts
-// P189: pure functions of supabase/functions/compute-ennustus/rateLayer.ts
+// P189d: pure functions of supabase/functions/compute-ennustus/rateLayer.ts (years-based meta v2)
 import { describe, expect, it } from 'vitest';
 import {
-  buildLayer,
-  buildRateMeta,
-  effortCounts,
-  periodOf,
-  periodStartMonth,
+  buildRateMetaV2,
+  decodeMasks,
+  effortMasks,
+  encodeMasks,
+  popcount,
+  radiusFor,
   seasonLabelFrom,
   seasonMonthsFrom,
-  speciesCounts,
+  speciesMasks,
   tallinnToday,
 } from '../../supabase/functions/compute-ennustus/rateLayer';
 
-describe('periodOf matches the SQL view (least(25, (doy - 1) / 14))', () => {
-  it('maps edges', () => {
-    expect(periodOf('2026-01-01')).toBe(0);
-    expect(periodOf('2026-01-14')).toBe(0);
-    expect(periodOf('2026-01-15')).toBe(1);
-    expect(periodOf('2026-11-19')).toBe(23); // doy 323
-    expect(periodOf('2026-12-02')).toBe(23); // doy 336
-    expect(periodOf('2026-12-03')).toBe(24);
-    expect(periodOf('2026-12-31')).toBe(25);
-    expect(periodOf('2024-12-31')).toBe(25); // leap year, doy 366
-    expect(periodOf('nonsense')).toBeNull();
-  });
-  it('period start months', () => {
-    expect(periodStartMonth(0)).toBe(0);
-    expect(periodStartMonth(23)).toBe(10);
-    expect(periodStartMonth(25)).toBe(11);
-  });
-});
+const yb = (y: number): number => 1 << (y - 2016);
 
-describe('tallinnToday', () => {
-  it('uses Europe/Tallinn, not UTC', () => {
+describe('basics', () => {
+  it('popcount and hex masks round-trip', () => {
+    expect(popcount(2046)).toBe(10);
+    const m = [2046, 0, 1, 0xffff, 5, 0, 0, 0, 0, 0, 0, 1536];
+    expect(decodeMasks(encodeMasks(m))).toEqual(m);
+    expect(encodeMasks(m).length).toBe(48);
+    expect(decodeMasks('')).toEqual(new Array(12).fill(0));
+  });
+  it('radius keeps the same distance across cell sizes', () => {
+    expect(radiusFor(0.1)).toBe(2);
+    expect(radiusFor(0.15)).toBe(1);
+    expect(radiusFor(0.2)).toBe(1);
+  });
+  it('tallinnToday uses Europe/Tallinn', () => {
     expect(tallinnToday(new Date('2026-11-25T22:30:00Z'))).toBe('2026-11-26');
-    expect(tallinnToday(new Date('2026-07-01T20:59:00Z'))).toBe('2026-07-01');
   });
 });
 
-describe('season (circular)', () => {
-  it('winter species wraps New Year (Hele-urvalind month days)', () => {
-    const m = seasonMonthsFrom([86, 89, 67, 15, 1, 0, 0, 0, 0, 38, 66, 43]);
-    expect(m).toEqual([9, 10, 11, 0, 1, 2, 3]);
+describe('season (circular, from month-years)', () => {
+  it('winter species wraps New Year', () => {
+    const m = seasonMonthsFrom([9, 9, 8, 4, 1, 0, 0, 0, 0, 6, 8, 7]);
+    expect(m[0]).toBe(9);
+    expect(m[m.length - 1]).toBe(3);
     expect(seasonLabelFrom(m)).toBe('Oct 1 \u2013 Apr 30');
   });
-  it('resident species is year-round (Musttihane month days)', () => {
-    const m = seasonMonthsFrom([65, 43, 72, 78, 72, 46, 57, 68, 105, 106, 64, 47]);
-    expect(m.length).toBe(12);
-    expect(seasonLabelFrom(m)).toBe('Jan 1 \u2013 Dec 31');
-  });
-  it('no days -> all months', () => {
-    expect(seasonMonthsFrom(new Array(12).fill(0)).length).toBe(12);
+  it('resident is year-round', () => {
+    expect(seasonLabelFrom(seasonMonthsFrom([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]))).toBe('Jan 1 \u2013 Dec 31');
   });
 });
 
-describe('speciesCounts', () => {
-  it('counts distinct dates per cell/period and per month, drops pre-2010 and out-of-bbox rows', () => {
-    const { byCell, monthDays } = speciesCounts([
-      { lat: 59.191, lon: 24.806, date: '2026-11-23' },
-      { lat: 59.192, lon: 24.807, date: '2026-11-23' }, // same cell, same day
-      { lat: 59.191, lon: 24.806, date: '2009-11-23' }, // pre-2010
-      { lat: 49.2, lon: -2.2, date: '2026-11-23' },     // outside bbox
-      { lat: 57.95, lon: 21.95, date: '2025-11-20' },
-    ], 0.15);
-    expect(byCell.get('394|165')?.[23]).toBe(1);
-    expect(byCell.get('386|146')?.[23]).toBe(1);
-    expect(monthDays[10]).toBe(2);
+describe('speciesMasks', () => {
+  it('sets one bit per year, drops GBIF 1 January, pre-2016 and out-of-bbox rows', () => {
+    const { byCell, monthYears } = speciesMasks([
+      { lat: 57.75, lon: 26.05, date: '2024-04-10', source: 'gbif' },
+      { lat: 57.76, lon: 26.04, date: '2024-04-20', source: 'elurikkus' }, // same cell, same year
+      { lat: 57.75, lon: 26.05, date: '2025-04-02', source: 'elurikkus' },
+      { lat: 57.75, lon: 26.05, date: '2023-01-01', source: 'gbif' },      // GBIF placeholder
+      { lat: 57.75, lon: 26.05, date: '2023-01-01', source: 'elurikkus' }, // real Elurikkus 1 Jan kept
+      { lat: 57.75, lon: 26.05, date: '2015-04-02', source: 'elurikkus' }, // before 2016
+      { lat: 49.2, lon: -2.2, date: '2024-04-10', source: 'gbif' },        // outside bbox
+    ], 0.1);
+    const c = byCell.get('577|260');
+    expect(c?.[3]).toBe(yb(2024) | yb(2025));
+    expect(c?.[0]).toBe(yb(2023));
+    expect(monthYears[3]).toBe(2);
+    expect(monthYears[0]).toBe(1);
+  });
+  it('cell edge matches floor(lat / size) like the SQL view', () => {
+    const { byCell } = speciesMasks([{ lat: 58.3, lon: 25.5, date: '2024-05-01', source: 'elurikkus' }], 0.1);
+    expect([...byCell.keys()]).toEqual([Math.floor(58.3 / 0.1) + '|' + Math.floor(25.5 / 0.1)]);
   });
 });
 
-describe('buildLayer', () => {
-  const effort = effortCounts([
-    { gi: 10, gj: 10, period: 23, days_any: 10 },
-    { gi: 10, gj: 11, period: 23, days_any: 10 },
-    { gi: 10, gj: 12, period: 23, days_any: 10 },
-    { gi: 11, gj: 10, period: 23, days_any: 10 },
-    { gi: 30, gj: 30, period: 23, days_any: 4 },
-  ]);
-  const species = new Map<string, number[]>([['10|10', (() => { const a = new Array(26).fill(0); a[23] = 5; return a; })()]]);
-  const layer = buildLayer(effort, species, [23]);
+describe('buildRateMetaV2', () => {
+  // Tait-like cell: effort April = 10 years (2017..2026), species seen in 10 of them.
+  const aprilEffort = 2046; // bits 1..10 = 2017..2026
+  const rows = [
+    { gi: 577, gj: 260, month: 3, yr_mask: aprilEffort },
+    { gi: 577, gj: 260, month: 10, yr_mask: yb(2025) | yb(2026) },
+    { gi: 588, gj: 225, month: 10, yr_mask: yb(2024) },
+  ];
+  const obs: { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' }[] = [];
+  for (let y = 2017; y <= 2026; y++) obs.push({ lat: 57.75, lon: 26.05, date: y + '-04-15', source: 'gbif' });
+  obs.push({ lat: 57.75, lon: 26.05, date: '2016-07-03', source: 'elurikkus' }); // lone record of this species
 
-  it('p0 is the species rate over all observed cells', () => {
-    expect(layer.p0).toBeCloseTo(5 / 44, 5);
-  });
-  it('keeps own days and puts the best estimate on the cell with the species', () => {
-    const c = layer.cells.find((x) => x[0] === 10 && x[1] === 10);
-    expect(c?.[2]).toBe(10);
-    expect(c?.[3]).toBe(5);
-    const best = layer.cells.reduce((a, b) => (b[4] > a[4] ? b : a));
-    expect([best[0], best[1]]).toEqual([10, 10]);
-    expect(layer.maxEst).toBe(best[4]);
-  });
-  it('fills an unobserved cell with >= 3 observed neighbours, not an isolated one', () => {
-    expect(layer.cells.some((x) => x[0] === 11 && x[1] === 11 && x[2] === 0)).toBe(true);
-    expect(layer.cells.some((x) => x[0] === 31 && x[1] === 31)).toBe(false);
-  });
-  it('never lets species days exceed effort days', () => {
-    const sp = new Map<string, number[]>([['50|50', (() => { const a = new Array(26).fill(0); a[0] = 3; return a; })()]]);
-    const l = buildLayer(new Map(), sp, [0]);
-    expect(l.cells[0][2]).toBe(3);
-    expect(l.cells[0][3]).toBe(3);
-  });
-});
+  const meta = buildRateMetaV2({ cellSize: 0.1, yearRows: rows, obs, today: '2026-11-27' });
 
-describe('buildRateMeta', () => {
-  it('returns null without species days', () => {
-    expect(buildRateMeta({ cellSize: 0.15, effortRows: [], obs: [], today: '2026-11-25' })).toBeNull();
+  it('header', () => {
+    expect(meta?.v).toBe(2);
+    expect(meta?.radius).toBe(2);
+    expect(meta?.minYears).toBe(4);
+    expect(meta?.yearLast).toBe(2026);
   });
-  it('builds w6 around the current period and a season layer', () => {
-    const meta = buildRateMeta({
-      cellSize: 0.15,
-      effortRows: [{ gi: 394, gj: 165, period: 23, days_any: 5 }],
-      obs: [{ lat: 59.191, lon: 24.806, date: '2026-11-23' }],
-      today: '2026-11-25',
-    });
-    expect(meta?.currentPeriod).toBe(23);
-    expect(meta?.w6.periods).toEqual([22, 23, 24]);
-    expect(meta?.seasonMonths).toEqual([10]);
-    expect(meta?.w6.cells.find((c) => c[0] === 394 && c[1] === 165)?.slice(2, 4)).toEqual([5, 1]);
+  it('own April = 10 of 10, and the species own year always counts as a year with data', () => {
+    const c = meta?.cells.find((x) => x[0] === 577 && x[1] === 260);
+    const any = decodeMasks(c?.[2] || '');
+    const sp = decodeMasks(c?.[3] || '');
+    expect(popcount(sp[3])).toBe(10);
+    expect(popcount(any[3])).toBe(10);
+    expect(popcount(any[6])).toBe(1); // July: only the species' own lone record
+    expect(popcount(sp[6])).toBe(1);
+    expect(popcount(any[10])).toBe(2);
+  });
+  it('cells without the species carry an empty species mask', () => {
+    const c = meta?.cells.find((x) => x[0] === 588 && x[1] === 225);
+    expect(c?.[3]).toBe('');
+  });
+  it('null without usable records', () => {
+    expect(buildRateMetaV2({ cellSize: 0.1, yearRows: rows, obs: [], today: '2026-11-27' })).toBeNull();
+  });
+  it('effortMasks ORs rows of the same cell and month', () => {
+    const e = effortMasks([{ gi: 1, gj: 1, month: 0, yr_mask: 1 }, { gi: 1, gj: 1, month: 0, yr_mask: 4 }]);
+    expect(e.get('1|1')?.[0]).toBe(5);
   });
 });

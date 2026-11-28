@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v12 - 2026-11-27 - P189d years-based rate layer (prob_grid_years, GBIF + Elurikkus since 2016), meta v2
 // redeploy-marker: v11 - 2026-11-25 - P189 rate layer (prob_grid_effort, Silutud + Hooaeg) into ennustus_cells_cache.meta; circular season label
 // redeploy-marker: v10 · 2026-09-20 · fetchAllGbif filters country_code='EE' (Tõenäosus is Estonia-only; P3 widened gbif_occurrences)
 // redeploy-marker: v9 · 2026-07-15 · full-year 26-period template; source-gated Jan-1 (drop GBIF only, keep real elurikkus); grid from allOccs
@@ -33,7 +34,7 @@
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { buildRateMeta, tallinnToday, type EffortRow, type RateMeta } from './rateLayer.ts';
+import { buildRateMetaV2, tallinnToday, type YearRow, type RateMetaV2, type SpeciesObs } from './rateLayer.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -625,36 +626,36 @@ async function fetchEluHistory(supabase: any, speciesName: string): Promise<any[
 // Per-species orchestration (port of computeProbForSpecies head, 12661-12928)
 // ============================================================================
 
-// P189: observation-day effort per cell size (public.prob_grid_effort), cached per invocation
+// P189d: years with birding per cell and month (public.prob_grid_years), cached per invocation
 // so one chunk of species reads each size once. PostgREST caps pages at 1000 rows.
-const effortCache = new Map<number, Promise<EffortRow[]>>();
-async function fetchEffort(supabase: any, cellSize: number): Promise<EffortRow[]> {
-  const out: EffortRow[] = [];
+const yearsCache = new Map<number, Promise<YearRow[]>>();
+async function fetchYears(supabase: any, cellSize: number): Promise<YearRow[]> {
+  const out: YearRow[] = [];
   const pageSize = 1000;
   for (let from = 0, guard = 0; guard < 60; guard++, from += pageSize) {
     const { data, error } = await supabase
-      .from('prob_grid_effort')
-      .select('gi,gj,period,days_any')
+      .from('prob_grid_years')
+      .select('gi,gj,month,yr_mask')
       .eq('cell_size', cellSize)
       .order('gi', { ascending: true })
       .order('gj', { ascending: true })
-      .order('period', { ascending: true })
+      .order('month', { ascending: true })
       .range(from, from + pageSize - 1);
-    if (error) throw new Error('prob_grid_effort read failed: ' + error.message);
+    if (error) throw new Error('prob_grid_years read failed: ' + error.message);
     if (!data || data.length === 0) break;
     for (const r of data) {
-      out.push({ gi: Number(r.gi), gj: Number(r.gj), period: Number(r.period), days_any: Number(r.days_any) });
+      out.push({ gi: Number(r.gi), gj: Number(r.gj), month: Number(r.month), yr_mask: Number(r.yr_mask) });
     }
     if (data.length < pageSize) break;
   }
   return out;
 }
-function loadEffort(supabase: any, cellSize: number): Promise<EffortRow[]> {
-  let p = effortCache.get(cellSize);
+function loadYears(supabase: any, cellSize: number): Promise<YearRow[]> {
+  let p = yearsCache.get(cellSize);
   if (!p) {
-    p = fetchEffort(supabase, cellSize);
-    effortCache.set(cellSize, p);
-    p.catch(() => effortCache.delete(cellSize));
+    p = fetchYears(supabase, cellSize);
+    yearsCache.set(cellSize, p);
+    p.catch(() => yearsCache.delete(cellSize));
   }
   return p;
 }
@@ -766,10 +767,14 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
 
   // 13b. P189 reporting-rate layer -> ennustus_cells_cache.meta. Best-effort: on any
   //      failure the old fields are written unchanged and meta stays null.
-  let rateMeta: RateMeta | null = null;
+  let rateMeta: RateMetaV2 | null = null;
   try {
-    const effortRows = await loadEffort(supabase, probCellSize);
-    rateMeta = buildRateMeta({ cellSize: probCellSize, effortRows, obs: eluHistory, today: tallinnToday() });
+    const yearRows = await loadYears(supabase, probCellSize);
+    const rateObs: SpeciesObs[] = [
+      ...gbifRows.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.observed_at || ''), source: 'gbif' })),
+      ...eluHistory.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.date || ''), source: 'elurikkus' })),
+    ];
+    rateMeta = buildRateMetaV2({ cellSize: probCellSize, yearRows, obs: rateObs, today: tallinnToday() });
   } catch (e) {
     console.error('[rate-layer]', speciesName, e);
   }

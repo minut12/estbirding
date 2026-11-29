@@ -203,7 +203,12 @@
     if (cut) hist *= SEASON_CUT;
     var fp = freshPct(meta, f) / 100;
     var pct = Math.min(CHANCE_CAP, Math.round((1 - (1 - fp) * (1 - hist)) * 100));
-    return { pct: pct, fresh: Math.round(fp * 100), hist: Math.round(hist * 100), r: r, full: full, f: f || null, drop: !!f, cut: cut };
+    return { pct: pct, fresh: Math.round(fp * 100), hist: Math.round(hist * 100), r: r, full: full, own: ownMasks(meta, gi, gj, m), f: f || null, drop: !!f, cut: cut };
+  }
+  // P189h: this cell's own year masks for one month (zeros when the cell has no data), for the year chips.
+  function ownMasks(meta, gi, gj, m) {
+    var c = decode(meta).map[cellKey(gi, gj)];
+    return { spMask: c ? c.sp[m] : 0, anyMask: c ? c.any[m] : 0 };
   }
   // P189g: is the species around this season? Any report (meta.recent30 from the batch, plus the
   // 7-day payload) within SEASON_KM of the cell centre. undefined when the batch has no recent30 yet.
@@ -233,7 +238,7 @@
       var bg = seen ? '#3f8f63' : obs ? '#d5ddd8' : '#f1f4f2', fg = seen ? '#ffffff' : obs ? '#4a5852' : '#b3bdb7';
       out += '<span title="' + y + ': ' + (seen ? 'n\u00e4htud' : obs ? 'vaadeldud, pole n\u00e4htud' : 'andmeid pole') + '" style="flex:1 1 0;min-width:0;text-align:center;border-radius:4px;padding:2px 0;font:600 10px system-ui;background:' + bg + ';color:' + fg + '">' + String(y).slice(2) + '</span>';
     }
-    return '<div style="display:flex;gap:2px;margin-top:3px">' + out + '</div>';
+    return '<div style="display:flex;align-items:center;gap:2px;margin-top:3px"><span style="flex:0 0 auto;margin-right:4px;font:600 10px system-ui;color:#6c7f74">see ruut</span>' + out + '</div>';
   }
   function yearsListEt(meta, mask) {
     var y0 = meta.y0 || 2016, y1 = meta.yearLast || new Date().getFullYear(), ys = [];
@@ -286,7 +291,7 @@
     if (!c) return out;
     var r = c.r, mi = MON_IN[nowM];
     var histLabel = mi.charAt(0).toUpperCase() + mi.slice(1) + (r.src === 'area' ? ' \u00fcmbruses' : '') + (c.drop ? ' varem' : '');
-    var histSub = r.src === 'none' ? 'liiga v\u00e4he andmeid' : yearChipsHtml(meta, c.full);
+    var histSub = r.src === 'none' ? 'liiga v\u00e4he andmeid' : yearChipsHtml(meta, c.own);
     var freshSub = f ? 'n\u00e4htud ' + f.days.map(dmOf).join(', ') : '\u2014';
     // pct 0: no component rows, only the hero and the no-fresh line.
     if (c.pct !== 0) out += '<div style="display:flex;flex-direction:column;gap:8px">'
@@ -337,7 +342,7 @@
         ? '<span style="position:absolute;top:-15px;left:50%;transform:translateX(-50%);font:' + (isNow || isBest ? '700 10.5px' : '500 10px') + ' system-ui;letter-spacing:-.02em;white-space:nowrap;color:' + (isNow ? '#1f2a24' : isBest ? '#2d7a4b' : '#6c7f74') + '">' + Math.round(f * 100) + '%</span>'
         : '';
       var tip = r.src === 'none' ? MON[m] + ': liiga v\u00e4he andmeid'
-        : MON[m] + ': ' + Math.round(f * 100) + '% \u00b7 ' + (r.spMask ? 'n\u00e4htud ' + yearsListEt(meta, r.spMask) : 'pole n\u00e4htud') + (r.src === 'area' ? ' (\u00fcmbrus)' : '');
+        : MON[m] + ': ' + Math.round(f * 100) + '%' + (r.src === 'area' ? ' (\u00fcmbrus)' : '') + ' \u00b7 see ruut: ' + (function (om) { return om.spMask ? 'n\u00e4htud ' + yearsListEt(meta, om.spMask) : om.anyMask ? 'pole n\u00e4htud' : 'andmeid pole'; })(ownMasks(meta, gi, gj, m));
       bars += '<div title="' + esc(tip) + '" style="position:relative;height:' + h + 'px;border-radius:3px;background:' + bg + '">' + lab + '</div>';
       labs += '<span style="' + (isNow ? 'font-weight:700;color:#1f2a24' : isBest ? 'font-weight:700;color:#2d7a4b' : '') + '">' + MON_LETTER[m] + '</span>';
     }
@@ -463,7 +468,7 @@
     bestMonth: bestMonth, binOf: binOf, styleFor: styleFor, candidates: candidates, seasonLabelEt: seasonLabelEt,
     cellBounds: cellBounds, popupHtml: popupHtml, legendHtml: legendHtml, render: render, setView: setView,
     forget: forget, getView: function () { return state.view; },
-    rerender: rerender, seasonPresence: seasonPresence, yearChipsHtml: yearChipsHtml, freshIndex: freshIndex, freshPct: freshPct, chanceFor: chanceFor, tallinnDay: tallinnDay
+    rerender: rerender, seasonPresence: seasonPresence, ownMasks: ownMasks, yearChipsHtml: yearChipsHtml, freshIndex: freshIndex, freshPct: freshPct, chanceFor: chanceFor, tallinnDay: tallinnDay
   };
   if (typeof window !== 'undefined') window.__bmProbRate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

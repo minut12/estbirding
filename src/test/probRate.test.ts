@@ -27,9 +27,12 @@ type ProbRate = {
   freshPct: (meta: Meta, f: Fresh | null) => number;
   chanceFor: (meta: Meta, gi: number, gj: number, m: number, f: Fresh | null, pres?: boolean) => Chance | null;
   seasonPresence: (meta: Meta, gi: number, gj: number, recent?: Obs[]) => boolean | undefined;
+  ownMasks: (meta: Meta, gi: number, gj: number, m: number) => Masks;
+  yearChipsHtml: (meta: Meta, r: Masks) => string;
   tallinnDay: (d: Date) => string;
 };
 type Obs = { d: string; lat: number; lon: number };
+type Masks = { spMask: number; anyMask: number };
 type Fresh = { gi: number; gj: number; k: number; ds: number; last: string; days: string[] };
 type Chance = { pct: number; fresh: number; hist: number; r: Shown; full: Shown; f: Fresh | null; drop: boolean; cut: boolean };
 
@@ -61,6 +64,18 @@ const meta: Meta = {
   ],
 };
 
+// P189g area-average fixture: cell 100|100 has no data of its own; 4 neighbours (radius 1) in May,
+// one with the species 3 of 5 years, three 0 of 5.
+const Y5 = Y(2020, 2021, 2022, 2023, 2024);
+const aMeta: Meta = {
+  ...meta, radius: 1, cells: [
+    [99, 99, hex(months({ 4: Y5 })), hex(months({ 4: Y(2020, 2021, 2022) }))],
+    [99, 100, hex(months({ 4: Y5 })), ''],
+    [101, 101, hex(months({ 4: Y5 })), ''],
+    [100, 101, hex(months({ 4: Y5 })), ''],
+  ],
+};
+
 describe('own vs area', () => {
   it('Tait April: own cell, 10 of 11', () => {
     const r = R.shown(meta, 577, 260, 3);
@@ -88,15 +103,6 @@ describe('own vs area', () => {
   });
   // P189g: the area is averaged over its cells, not OR-combined.
   it('shown area = average: 1 cell 3/5 + 3 cells 0/5 -> 0.15 (OR would be 0.6)', () => {
-    const y5 = Y(2020, 2021, 2022, 2023, 2024);
-    const aMeta: Meta = {
-      ...meta, radius: 1, cells: [
-        [99, 99, hex(months({ 4: y5 })), hex(months({ 4: Y(2020, 2021, 2022) }))],
-        [99, 100, hex(months({ 4: y5 })), ''],
-        [101, 101, hex(months({ 4: y5 })), ''],
-        [100, 101, hex(months({ 4: y5 })), ''],
-      ],
-    };
     const r = R.shown(aMeta, 100, 100, 4);
     expect(r.src).toBe('area');
     expect(r.share).toBeCloseTo(0.15, 10);
@@ -165,8 +171,35 @@ describe('popup', () => {
     ];
     for (const h of hs) {
       expect(h).not.toMatch(/aastal \d+-st/);
-      expect(h).toMatch(/title="20\d\d: n\u00e4htud"/);
+      expect(h).toContain('see ruut</span>');
+      expect(h).toMatch(/title="20\d\d: /);
     }
+    // P189h: chips show the clicked cell. Tait and the fresh cell have own species years;
+    // Kaeblik's own cell (588|225) was birded only in 2024 and never had the species.
+    expect(hs[0]).toMatch(/title="20\d\d: n\u00e4htud"/);
+    expect(hs[2]).toContain('title="2021: n\u00e4htud"');
+    expect(hs[1]).not.toMatch(/title="20\d\d: n\u00e4htud"/);
+    expect(hs[1]).toContain('title="2024: vaadeldud, pole n\u00e4htud"');
+  });
+  // P189h: year chips = the clicked cell's own years, not the area's.
+  it('area-fallback cell without own data: every chip is "andmeid pole", % is the area value', () => {
+    const h = R.popupHtml({ meta: aMeta, gi: 100, gj: 100, species: 'x', now: 4, old: null });
+    expect(h).toContain('~15%');
+    const titles = h.match(/title="20\d\d: [^"]*"/g) || [];
+    expect(titles.length).toBe(11);
+    for (const t of titles) expect(t).toMatch(/^title="20\d\d: andmeid pole"$/);
+  });
+  it('own cell with the species in 2024 -> chip "2024: n\u00e4htud"', () => {
+    const oMeta: Meta = { ...meta, cells: [[500, 200, hex(months({ 4: Y5 })), hex(months({ 4: Y(2024) }))]] };
+    const h = R.popupHtml({ meta: oMeta, gi: 500, gj: 200, species: 'x', now: 4, old: null });
+    expect(h).toContain('title="2024: n\u00e4htud"');
+    expect(h).toContain('title="2023: vaadeldud, pole n\u00e4htud"');
+    expect(h).toContain('title="2016: andmeid pole"');
+  });
+  it('chips row is labelled "see ruut"', () => {
+    const row = R.yearChipsHtml(meta, R.ownMasks(meta, 577, 260, 3));
+    expect(row).toContain('see ruut');
+    expect(row).toContain('title="2017: n\u00e4htud"');
   });
   it('cut popup carries the 30 km note', () => {
     const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: null, pres: false });

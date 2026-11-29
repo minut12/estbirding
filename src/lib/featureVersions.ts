@@ -306,6 +306,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-28', ref: 'P189e', kind: 'minor', text: 'Ruudu aknas n\u00e4idatakse n\u00fc\u00fcd v\u00f5imalust protsendina: v\u00e4rsked teated ja varasemad aastad koos. Kaardi v\u00e4rv n\u00e4itab sama protsenti.' },
       { date: '2026-11-29', ref: 'P189f', kind: 'minor', text: 'Kuu kaupa tulpade kohal on n\u00fc\u00fcd protsent.' },
       { date: '2026-11-29', ref: 'P189g', kind: 'minor', text: 'Aastad on n\u00e4ha aastate reana ja \u00fcmbrus on ruutude keskmine. Kui 30 km raadiuses pole 30 p\u00e4eva jooksul teateid, arvestatakse varasemaid aastaid veerandiga. Kaardil v\u00e4lja suumides aken sulgub.' },
+      { date: '2026-11-29', ref: 'P189h', kind: 'minor', text: 'Aastate rida n\u00e4itab vaadatavat ruutu.' },
     ],
   },
   {

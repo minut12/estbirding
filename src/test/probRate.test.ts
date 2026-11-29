@@ -248,6 +248,20 @@ describe('chance popup', () => {
     // Control: Tait best month is April, now November -> the line is shown.
     expect(R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null })).toContain('Parim kuu');
   });
+  // P189f: every month bar with data carries its own percentage.
+  it('month bar with 3 of 7 years shows 43%', () => {
+    const pMeta: FreshMetaT = { ...fMeta, cells: [[400, 165, hex(months({ 10: NOV7 })), hex(months({ 10: Y(2019, 2021, 2023) }))]] };
+    const r = R.shown(pMeta, 400, 165, 10);
+    expect([r.src, r.sp, r.any]).toEqual(['own', 3, 7]);
+    const h = R.popupHtml({ meta: pMeta, gi: 400, gj: 165, species: 'x', now: 10, old: null });
+    expect(h).toContain('>43%<');
+  });
+  it('month bar with sp 0 shows no 0% label', () => {
+    const r = R.shown(meta, 577, 260, 10);
+    expect([r.sp, r.any]).toEqual([0, 7]);
+    const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null });
+    expect(h).not.toContain('>0%<');
+  });
 });
 
 describe('render with getRecent', () => {

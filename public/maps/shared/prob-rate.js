@@ -284,8 +284,8 @@
       var h = r.src === 'none' ? 2 : Math.max(3, Math.round(f * 72));
       var isNow = m === nowM, isBest = rBest && m === rBest.m;
       var bg = r.src === 'none' ? '#e3e8e4' : isNow ? '#1f2a24' : isBest ? '#2d7a4b' : (r.src === 'area' ? '#b9d9c6' : '#7fb596');
-      var lab = (isNow || isBest) && r.src !== 'none'
-        ? '<span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font:600 11px system-ui;white-space:nowrap;color:' + (isNow ? '#1f2a24' : '#2d7a4b') + '">' + r.sp + '/' + r.any + '</span>'
+      var lab = r.src !== 'none' && r.sp > 0
+        ? '<span style="position:absolute;top:-15px;left:50%;transform:translateX(-50%);font:' + (isNow || isBest ? '700 10.5px' : '500 10px') + ' system-ui;letter-spacing:-.02em;white-space:nowrap;color:' + (isNow ? '#1f2a24' : isBest ? '#2d7a4b' : '#6c7f74') + '">' + Math.round(f * 100) + '%</span>'
         : '';
       var tip = r.src === 'none' ? MON[m] + ': liiga v\u00e4he andmeid' : MON[m] + ': ' + r.sp + ' aastal ' + r.any + '-st' + (r.src === 'area' ? ' (\u00fcmbrus)' : '');
       bars += '<div title="' + esc(tip) + '" style="position:relative;height:' + h + 'px;border-radius:3px;background:' + bg + '">' + lab + '</div>';
@@ -297,7 +297,7 @@
       + '<span>Kuu kaupa</span><span style="text-transform:none;letter-spacing:0;font-weight:600;color:#2d7a4b;white-space:nowrap">' + (season === 'aastaringne' ? 'Aastaringne' : 'Hooaeg ' + esc(season)) + '</span></div>'
       + '<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:80px;margin-top:18px">' + bars + '</div>'
       + '<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:4px;text-align:center;font-size:11px;color:#6c7f74">' + labs + '</div>'
-      + '<div style="font-size:11.5px;line-height:1.4;color:#6c7f74;margin-top:6px">Tulp n\u00e4itab, mitmel aastal liik sel kuul kirja pandi' + (usedArea ? '; kahvatu tulp on \u00fcmbruse andmed. \u00dcmbrus on see ruut ja ' + ((meta.radius || 1) === 1 ? '\u00fcks ruut' : 'kaks ruutu') + ' igas suunas.' : '.') + '</div>'
+      + '<div style="font-size:11.5px;line-height:1.4;color:#6c7f74;margin-top:6px">Tulp ja protsent n\u00e4itavad, mitmel aastal liik sel kuul kirja pandi' + (usedArea ? '; kahvatu tulp on \u00fcmbruse andmed. \u00dcmbrus on see ruut ja ' + ((meta.radius || 1) === 1 ? '\u00fcks ruut' : 'kaks ruutu') + ' igas suunas.' : '.') + '</div>'
       + '</div>';
     function tile(n, cap) {
       return '<div style="border:1px solid #dde4df;border-radius:10px;padding:7px 9px;min-width:0"><b style="font-size:15px;font-variant-numeric:tabular-nums">' + n + '</b>'

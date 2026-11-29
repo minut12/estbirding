@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 type Cell = [number, number, string, string];
 type Meta = {
   v: 2; cellSize: number; y0: number; yearLast: number; minYears: number; radius: number;
-  seasonMonths: number[]; seasonLabel: string; monthYears: number[]; cells: Cell[];
+  seasonMonths: number[]; seasonLabel: string; monthYears: number[]; cells: Cell[]; recent30?: number[][];
 };
-type Shown = { src: 'own' | 'area' | 'none'; sp: number; any: number; ownAny: number; m?: number };
+type Shown = { src: 'own' | 'area' | 'none'; sp: number; any: number; ownAny: number; share: number; m?: number };
 type ProbRate = {
   hasMeta: (m: unknown) => boolean;
   popcount: (n: number) => number;
@@ -25,12 +25,13 @@ type ProbRate = {
   render: (o: Record<string, unknown>) => { count: number; withSp: number };
   freshIndex: (meta: Meta, obs: Obs[], today: string) => Record<string, Fresh>;
   freshPct: (meta: Meta, f: Fresh | null) => number;
-  chanceFor: (meta: Meta, gi: number, gj: number, m: number, f: Fresh | null) => Chance | null;
+  chanceFor: (meta: Meta, gi: number, gj: number, m: number, f: Fresh | null, pres?: boolean) => Chance | null;
+  seasonPresence: (meta: Meta, gi: number, gj: number, recent?: Obs[]) => boolean | undefined;
   tallinnDay: (d: Date) => string;
 };
 type Obs = { d: string; lat: number; lon: number };
 type Fresh = { gi: number; gj: number; k: number; ds: number; last: string; days: string[] };
-type Chance = { pct: number; fresh: number; hist: number; r: Shown; f: Fresh | null; drop: boolean };
+type Chance = { pct: number; fresh: number; hist: number; r: Shown; full: Shown; f: Fresh | null; drop: boolean; cut: boolean };
 
 function load(): ProbRate {
   const code = fs.readFileSync(path.resolve(__dirname, '../../public/maps/shared/prob-rate.js'), 'utf8');
@@ -75,12 +76,46 @@ describe('own vs area', () => {
     const r = R.shown(meta, 588, 225, 10);
     expect(r.src).toBe('area');
     expect(r.ownAny).toBe(1);
-    // any = 2016..2024 except none missing -> years 2016-2024 = 9; sp = 2017, 2020, 2023 = 3
+    // sp / any are still the ORed year masks (year chips): years 2016-2024 = 9; sp = 2017, 2020, 2023 = 3
     expect([r.sp, r.any]).toEqual([3, 9]);
+    // P189g: share is the area average = sum of species cell-years / sum of birding cell-years
+    // (588|225: 0/1, 589|225: 2/6, 590|226: 1/2 -> 3/9).
+    expect(r.share).toBeCloseTo(3 / 9, 10);
     expect(R.styleFor(r).fillOpacity).toBe(0.45);
   });
   it('too little data anywhere -> none', () => {
     expect(R.shown(meta, 300, 100, 5).src).toBe('none');
+  });
+  // P189g: the area is averaged over its cells, not OR-combined.
+  it('shown area = average: 1 cell 3/5 + 3 cells 0/5 -> 0.15 (OR would be 0.6)', () => {
+    const y5 = Y(2020, 2021, 2022, 2023, 2024);
+    const aMeta: Meta = {
+      ...meta, radius: 1, cells: [
+        [99, 99, hex(months({ 4: y5 })), hex(months({ 4: Y(2020, 2021, 2022) }))],
+        [99, 100, hex(months({ 4: y5 })), ''],
+        [101, 101, hex(months({ 4: y5 })), ''],
+        [100, 101, hex(months({ 4: y5 })), ''],
+      ],
+    };
+    const r = R.shown(aMeta, 100, 100, 4);
+    expect(r.src).toBe('area');
+    expect(r.share).toBeCloseTo(0.15, 10);
+    expect(r.share).not.toBeCloseTo(0.6, 2);
+  });
+});
+
+describe('seasonPresence (P189g)', () => {
+  // Cell 390|160 at 0.15 deg: centre 58.575, 24.075.
+  const base: Meta = { ...meta, cellSize: 0.15, radius: 1, cells: [] };
+  const lat0 = 390.5 * 0.15, lon0 = 160.5 * 0.15;
+  it('point 10 km away -> true', () => {
+    expect(R.seasonPresence({ ...base, recent30: [[lat0 + 10 / 110.57, lon0]] }, 390, 160)).toBe(true);
+  });
+  it('point 45 km away -> false', () => {
+    expect(R.seasonPresence({ ...base, recent30: [[lat0 + 45 / 110.57, lon0]] }, 390, 160)).toBe(false);
+  });
+  it('meta without recent30 -> undefined', () => {
+    expect(R.seasonPresence(base, 390, 160)).toBeUndefined();
   });
 });
 
@@ -110,14 +145,33 @@ describe('best month and colour bands', () => {
 describe('popup', () => {
   it('own cell shows years and the chance from past years', () => {
     const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: { gbifCount: 200, eluCount: 36 } });
-    expect(h).toContain('10 aastal 11-st');
+    // P189g: years are shown as chips, not as 'N aastal M-st'.
+    expect(h).toContain('title="2017: n\u00e4htud"');
+    expect(h).toContain('title="2016: vaadeldud, pole n\u00e4htud"');
     expect(h).toContain('>200<');
     expect(h).toContain('~91%');
   });
   it('area popup carries the explanation note', () => {
     const h = R.popupHtml({ meta, gi: 588, gj: 225, species: 'Kaeblik', now: 10, old: null });
-    expect(h).toContain('aastal 9-st');
+    expect(h).toContain('~33%');
     expect(h).toContain('vaid 1 aastal');
+    expect(h).toContain('\u00fcmbruse ruutude keskmist');
+  });
+  it('no popup contains "aastal N-st"; every popup has the year chips row', () => {
+    const hs = [
+      R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: null }),
+      R.popupHtml({ meta, gi: 588, gj: 225, species: 'Kaeblik', now: 10, old: null }),
+      R.popupHtml({ meta: fMeta, gi: 395, gj: 160, species: 'x', now: 10, old: null, f: R.freshIndex(fMeta, laokulaObs, '2026-11-28')['395|160'] }),
+    ];
+    for (const h of hs) {
+      expect(h).not.toMatch(/aastal \d+-st/);
+      expect(h).toMatch(/title="20\d\d: n\u00e4htud"/);
+    }
+  });
+  it('cut popup carries the 30 km note', () => {
+    const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: null, pres: false });
+    expect(h).toContain('30 km raadiuses');
+    expect(R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 3, old: null })).not.toContain('30 km raadiuses');
   });
   it('zero own shows the observed-years text', () => {
     const h = R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null });
@@ -225,6 +279,21 @@ describe('chanceFor', () => {
     const n = R.chanceFor(selfMeta, 395, 160, 10, null);
     expect(n?.hist).toBe(14);
     expect(n?.drop).toBe(false);
+  });
+  // P189g: nothing reported within 30 km in 30 days -> past years x0.25.
+  it('pres false without fresh -> history x0.25 and cut true', () => {
+    const base = R.chanceFor(meta, 577, 260, 3, null);
+    const c = R.chanceFor(meta, 577, 260, 3, null, false);
+    expect(base?.hist).toBe(91);
+    expect(base?.cut).toBe(false);
+    expect(c?.cut).toBe(true);
+    expect(c?.hist).toBe(Math.round((10 / 11) * 0.25 * 100));
+    expect(c?.pct).toBe(23);
+  });
+  it('pres false with a fresh entry -> no cut', () => {
+    const c = R.chanceFor(fMeta, 395, 160, 10, fresh(), false);
+    expect(c?.cut).toBe(false);
+    expect(c?.pct).toBe(63);
   });
 });
 

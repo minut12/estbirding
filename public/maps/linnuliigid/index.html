@@ -18254,7 +18254,7 @@ var __sharedDefaults = {};
     if (window.__bmProbRate && window.__bmProbRate.hasMeta(fetched.meta)) {
       clearProbabilityLayer();
       probLayerGroup = L.layerGroup().addTo(map);
-      var _st = window.__bmProbRate.render({ L: L, group: probLayerGroup, meta: fetched.meta, species: speciesName, oldCells: cells, legendEl: _lg, getRecent: function(){ return _probRecentObs(speciesName); } });
+      var _st = window.__bmProbRate.render({ L: L, group: probLayerGroup, meta: fetched.meta, species: speciesName, oldCells: cells, legendEl: _lg, map: map, getRecent: function(){ return _probRecentObs(speciesName); } });
       if (typeof render === 'function') render();
       var _g = 0, _e = 0;
       cells.forEach(function(c){ _g += (c.gbifCount || 0); _e += (c.eluCount || 0); });

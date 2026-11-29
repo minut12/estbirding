@@ -10,6 +10,7 @@ import {
   freshTierFrom,
   popcount,
   radiusFor,
+  recentPointsFrom,
   seasonLabelFrom,
   seasonMonthsFrom,
   speciesMasks,
@@ -121,6 +122,42 @@ describe('buildRateMetaV2', () => {
   });
   it('fresh undefined without eluDates', () => {
     expect(meta?.fresh).toBeUndefined();
+  });
+  // P189g
+  it('sets recent30: empty without records in the last 30 days, points with them', () => {
+    expect(meta?.recent30).toEqual([]);
+    const m = buildRateMetaV2({
+      cellSize: 0.1, yearRows: rows, today: '2026-11-27',
+      obs: [...obs, { lat: 58.12345, lon: 25.54321, date: '2026-11-20', source: 'elurikkus' }],
+    });
+    expect(m?.recent30).toEqual([[58.123, 25.543]]);
+  });
+});
+
+describe('recentPointsFrom (P189g)', () => {
+  type O = { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' };
+  const o = (lat: number, lon: number, date: string): O => ({ lat, lon, date, source: 'elurikkus' });
+  const TODAY = '2026-11-29';
+  it('keeps 29.11 and 01.11, drops 20.10', () => {
+    const r = recentPointsFrom([o(58.1, 25.1, '2026-11-29'), o(58.2, 25.2, '2026-11-01'), o(58.3, 25.3, '2026-10-20')], TODAY);
+    expect(r).toEqual([[58.1, 25.1], [58.2, 25.2]]);
+  });
+  it('drops out-of-bbox points', () => {
+    const r = recentPointsFrom([o(49.2, -2.2, '2026-11-28'), o(60.5, 25.0, '2026-11-28'), o(58.5, 25.0, '2026-11-28')], TODAY);
+    expect(r).toEqual([[58.5, 25]]);
+  });
+  it('dedupes the same point at 3-decimal precision', () => {
+    const r = recentPointsFrom([o(58.12341, 25.54321, '2026-11-28'), o(58.12344, 25.54324, '2026-11-27'), o(58.124, 25.543, '2026-11-26')], TODAY);
+    expect(r).toEqual([[58.123, 25.543], [58.124, 25.543]]);
+  });
+  it('returns newest first', () => {
+    const r = recentPointsFrom([o(58.1, 25.1, '2026-11-05'), o(58.2, 25.2, '2026-11-28'), o(58.3, 25.3, '2026-11-15')], TODAY);
+    expect(r).toEqual([[58.2, 25.2], [58.3, 25.3], [58.1, 25.1]]);
+  });
+  it('respects the cap', () => {
+    const many = Array.from({ length: 10 }, (_, i) => o(58 + i / 100, 25, '2026-11-2' + i));
+    expect(recentPointsFrom(many, TODAY, 30, 3).length).toBe(3);
+    expect(recentPointsFrom(many, TODAY).length).toBe(10);
   });
 });
 

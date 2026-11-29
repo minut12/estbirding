@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v14 - 2026-11-29 - P189g meta.recent30 (records of the last 30 days, for the season cut)
 // redeploy-marker: v13 - 2026-11-28 - P189e fresh-report tier (Elurikkus distinct days since 2023) + FRESH_RATES into meta.fresh
 // redeploy-marker: v12 - 2026-11-27 - P189d years-based rate layer (prob_grid_years, GBIF + Elurikkus since 2016), meta v2
 // redeploy-marker: v11 - 2026-11-25 - P189 rate layer (prob_grid_effort, Silutud + Hooaeg) into ennustus_cells_cache.meta; circular season label

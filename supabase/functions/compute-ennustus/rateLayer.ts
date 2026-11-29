@@ -25,6 +25,7 @@ export type RateMetaV2 = {
   monthYears: number[];
   cells: RateCellV2[];
   fresh?: FreshMeta;
+  recent30?: number[][];
 };
 
 export type FreshTier = 'rare' | 'scarce' | 'common';
@@ -80,6 +81,34 @@ export function popcount(n: number): number {
   let v = n >>> 0;
   while (v) { v &= v - 1; c++; }
   return c;
+}
+
+// P189g: [lat, lon] (3 decimals, deduped, newest first) of this species' records in the last
+// RECENT_DAYS days up to `today`. The map uses it for "reported within 30 km this season".
+export const RECENT_DAYS = 30;
+export const RECENT_CAP = 400;
+export function recentPointsFrom(obs: SpeciesObs[], today: string, days: number = RECENT_DAYS, cap: number = RECENT_CAP): number[][] {
+  const t = Date.parse(today + 'T00:00:00Z');
+  if (!Number.isFinite(t)) return [];
+  const cutoff = new Date(t - days * 86400000).toISOString().slice(0, 10);
+  const rows = obs
+    .filter((o) => {
+      const d = String(o.date || '').slice(0, 10);
+      return d.length === 10 && d >= cutoff && d <= today && Number.isFinite(o.lat) && Number.isFinite(o.lon) && inBbox(o.lat, o.lon);
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const seen = new Set<string>();
+  const out: number[][] = [];
+  for (const o of rows) {
+    const lat = Math.round(o.lat * 1000) / 1000;
+    const lon = Math.round(o.lon * 1000) / 1000;
+    const k = lat + ',' + lon;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push([lat, lon]);
+    if (out.length >= cap) break;
+  }
+  return out;
 }
 
 function inBbox(lat: number, lon: number): boolean {
@@ -198,6 +227,7 @@ export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; o
     monthYears,
     cells,
   };
+  meta.recent30 = recentPointsFrom(obs, today);
   if (eluDates) {
     const { tier, days } = freshTierFrom(eluDates);
     meta.fresh = { tier, days, r: FRESH_RATES[tier].map((row) => [...row]) };

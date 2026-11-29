@@ -383,12 +383,18 @@
       + '<div style="display:flex;flex-direction:column;gap:3px">' + rows + '</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:6px"><span style="width:14px;height:12px;border-radius:3px;background:' + ZERO + ';flex:0 0 auto"></span>Hall ruut: vaadeldud, liiki pole n\u00e4htud.</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:14px;height:12px;border-radius:3px;background:#7fbb96;opacity:.45;flex:0 0 auto"></span>Kahvatu ruut: \u00fcmbruse andmed.</div>'
-      + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #0f8a63;margin:0 3px;flex:0 0 auto"></span>T\u00e4pp: n\u00e4htud viimase 7 p\u00e4eva jooksul.</div>';
+      + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px #0f8a63;margin:0 3px;flex:0 0 auto"></span>T\u00e4pp: n\u00e4htud viimase 7 p\u00e4eva jooksul.</div>'
+      + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:14px;text-align:center;font-size:12px;line-height:1;flex:0 0 auto">\uD83D\uDC51</span>Kroon: suurima protsendiga ruut.</div>';
   }
 
   // o = { L, group, meta, species, oldCells, legendEl, now?, nowDate?, getRecent? }. The group is already on the map.
   // P189g: same popup class as the old layer (mobile CSS), and close the popup when the map zooms out.
   var POPUP_OPTS = { maxWidth: 370, className: 'bm-prob-popup' };
+  var CROWN_HTML = '<div style="font-size:16px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4));pointer-events:none">\uD83D\uDC51</div>';
+  function cmpScore(a, b) {
+    for (var i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1; }
+    return 0;
+  }
   function hookZoomClose(map) {
     if (!map || !map.on || map.__bmProbZoomClose) return;
     map.__bmProbZoomClose = true;
@@ -421,7 +427,7 @@
         if (Object.prototype.hasOwnProperty.call(fi, fk) && !inList[fk]) list.push([fi[fk].gi, fi[fk].gj]);
       }
     }
-    var drawn = 0;
+    var drawn = 0, top = null;
     o.group.clearLayers();
     for (var i = 0; i < list.length; i++) {
       var gi = list[i][0], gj = list[i][1], key = cellKey(gi, gj);
@@ -437,6 +443,10 @@
         if (!c) continue;
         st = styleForPct(c.pct, c.r.src === 'own' || !!c.f);
       }
+      // P189j: crown candidate. Praegu: highest chance (ties: own cell, then more fresh days, then past years).
+      // Tippkuu: highest best-month share (ties: more years with the species, then more years with data).
+      var sc = view === 'best' ? [r.share, r.sp, r.any] : [c.pct, c.r.src === 'own' ? 1 : 0, c.f ? c.f.k : 0, c.hist];
+      if (sc[0] > 0 && (!top || cmpScore(sc, top.sc) > 0)) top = { gi: gi, gj: gj, sc: sc };
       var old = olds[key] || null;
       var html = popupHtml({ meta: meta, gi: gi, gj: gj, species: o.species, now: nowM, old: old, withSp: dec.withSp, f: f, c: c, pres: pres });
       st.interactive = true;
@@ -449,6 +459,14 @@
         dot.bindPopup(html, POPUP_OPTS);
         o.group.addLayer(dot);
       }
+    }
+    if (top) {
+      // Same crown as the old layer: top-right corner of the best cell, clicks fall through to the cell.
+      var crown = L.marker([(top.gi + 1) * size - size * 0.02, (top.gj + 1) * size - size * 0.02], {
+        icon: L.divIcon({ html: CROWN_HTML, className: 'prob-cell-crown', iconSize: [20, 20], iconAnchor: [18, 2] }),
+        interactive: false
+      });
+      o.group.addLayer(crown);
     }
     if (o.legendEl) o.legendEl.innerHTML = legendHtml(view, nowM);
     hookZoomClose(o.map);

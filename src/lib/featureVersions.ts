@@ -308,6 +308,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-29', ref: 'P189g', kind: 'minor', text: 'Aastad on n\u00e4ha aastate reana ja \u00fcmbrus on ruutude keskmine. Kui 30 km raadiuses pole 30 p\u00e4eva jooksul teateid, arvestatakse varasemaid aastaid veerandiga. Kaardil v\u00e4lja suumides aken sulgub.' },
       { date: '2026-11-29', ref: 'P189h', kind: 'minor', text: 'Aastate rida n\u00e4itab vaadatavat ruutu.' },
       { date: '2026-11-29', ref: 'P189i', kind: 'minor', text: 'Parim kuu sai nimeks Tippkuu.' },
+      { date: '2026-11-29', ref: 'P189j', kind: 'minor', text: 'Parima ruudu kroon on tagasi (Praegu ja Tippkuu).' },
     ],
   },
   {

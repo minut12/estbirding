@@ -23,6 +23,9 @@ type ProbRate = {
   tallinnMonth: (d: Date) => number;
   popupHtml: (o: Record<string, unknown>) => string;
   legendHtml: (view: string, nowM: number) => string;
+  setView: (v: string) => void;
+  getView: () => string;
+  forget: () => void;
   render: (o: Record<string, unknown>) => { count: number; withSp: number };
   freshIndex: (meta: Meta, obs: Obs[], today: string) => Record<string, Fresh>;
   freshPct: (meta: Meta, f: Fresh | null) => number;
@@ -223,6 +226,8 @@ describe('render', () => {
     const L = {
       rectangle: () => ({ bindPopup: () => undefined, kind: 'rect' }),
       circleMarker: () => ({ bindPopup: () => undefined, kind: 'dot' }),
+      divIcon: (o: { className: string }) => o,
+      marker: () => ({ kind: 'crown' }),
     };
     const group = { clearLayers: () => undefined, addLayer: (x: { kind: string }) => added.push(x.kind) };
     const legendEl = { innerHTML: '' };
@@ -378,6 +383,8 @@ describe('render with getRecent', () => {
     const L = {
       rectangle: (b: number[][]) => { bounds.push(b); return { bindPopup: () => undefined, kind: 'rect' }; },
       circleMarker: () => ({ bindPopup: () => undefined, kind: 'dot' }),
+      divIcon: (o: { className: string }) => o,
+      marker: () => ({ kind: 'crown' }),
     };
     const group = { clearLayers: () => undefined, addLayer: () => undefined };
     // 58.0 / 0.15 -> 386, 22.0 / 0.15 -> 146: far from every meta cell.
@@ -385,5 +392,71 @@ describe('render with getRecent', () => {
     R.render({ L, group, meta: fMeta, species: 'x', now: 10, nowDate: new Date('2026-11-28T10:00:00Z'), getRecent: () => obs });
     expect(fMeta.cells.some((c) => c[0] === 386 && c[1] === 146)).toBe(false);
     expect(bounds.some((b) => b[0][0] === 386 * 0.15 && b[0][1] === 146 * 0.15)).toBe(true);
+  });
+});
+
+// P189j: one crown on the best cell (top-right corner marker, className 'prob-cell-crown').
+describe('best-cell crown', () => {
+  type Crown = { ll: number[]; cls: string };
+  const Y5c = Y(2020, 2021, 2022, 2023, 2024);
+  // 0.15 deg cells, far apart. May (4) / June (5):
+  // A 380|150: May 2/5, June 5/5 -> now (May) 40%, best month June 100%.
+  // B 390|170: May 4/5          -> now 80%, best month May 80%.
+  // C 370|180: May 1/5          -> now 20%.
+  const cMeta: Meta = {
+    v: 2, cellSize: 0.15, y0: 2016, yearLast: 2026, minYears: 4, radius: 1,
+    seasonMonths: [4, 5], seasonLabel: 'May 1 - Jun 30', monthYears: [],
+    cells: [
+      [380, 150, hex(months({ 4: Y5c, 5: Y5c })), hex(months({ 4: Y(2020, 2021), 5: Y5c }))],
+      [390, 170, hex(months({ 4: Y5c })), hex(months({ 4: Y(2020, 2021, 2022, 2023) }))],
+      [370, 180, hex(months({ 4: Y5c })), hex(months({ 4: Y(2024) }))],
+    ],
+  };
+  const zeroMeta: Meta = { ...cMeta, cells: cMeta.cells.map((c): Cell => [c[0], c[1], c[2], '']) };
+
+  function draw(m: Meta, view: 'now' | 'best'): Crown[] {
+    const crowns: Crown[] = [];
+    const L = {
+      rectangle: () => ({ bindPopup: () => undefined }),
+      circleMarker: () => ({ bindPopup: () => undefined }),
+      divIcon: (o: { className: string }) => o,
+      marker: (ll: number[], opts: { icon: { className: string } }) => { crowns.push({ ll, cls: opts.icon.className }); return {}; },
+    };
+    const group = { clearLayers: () => undefined, addLayer: () => undefined };
+    R.forget();
+    R.setView(view);
+    try {
+      R.render({ L, group, meta: m, species: 'x', now: 4 });
+    } finally {
+      R.forget();
+      R.setView('now');
+    }
+    return crowns;
+  }
+  const cellOf = (c: Crown, size: number): number[] => [Math.floor(c.ll[0] / size), Math.floor(c.ll[1] / size)];
+
+  it('view now: exactly one crown, on the highest-chance cell (B 390|170)', () => {
+    expect(R.chanceFor(cMeta, 390, 170, 4, null)?.pct).toBe(80);
+    expect(R.chanceFor(cMeta, 380, 150, 4, null)?.pct).toBe(40);
+    const cr = draw(cMeta, 'now');
+    expect(cr.length).toBe(1);
+    expect(cr[0].cls).toBe('prob-cell-crown');
+    expect(cellOf(cr[0], 0.15)).toEqual([390, 170]);
+  });
+  it('view best: exactly one crown, on the highest best-month share (A 380|150)', () => {
+    expect(R.bestMonth(cMeta, 380, 150)?.share).toBe(1);
+    expect(R.bestMonth(cMeta, 390, 170)?.share).toBe(0.8);
+    const cr = draw(cMeta, 'best');
+    expect(cr.length).toBe(1);
+    expect(cr[0].cls).toBe('prob-cell-crown');
+    expect(cellOf(cr[0], 0.15)).toEqual([380, 150]);
+  });
+  it('all-zero meta -> no crown in either view', () => {
+    expect(draw(zeroMeta, 'now').length).toBe(0);
+    expect(draw(zeroMeta, 'best').length).toBe(0);
+  });
+  it('legend contains Kroon', () => {
+    expect(R.legendHtml('now', 4)).toContain('Kroon');
+    expect(R.legendHtml('best', 4)).toContain('Kroon');
   });
 });

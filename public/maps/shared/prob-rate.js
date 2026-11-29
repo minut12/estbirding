@@ -320,7 +320,7 @@
     var chance = o.c !== undefined ? o.c : chanceFor(meta, gi, gj, nowM, fr, o.pres);
     var chanceBlock = chanceHtml(meta, nowM, chance, fr);
     var bestLine = rBest && rBest.share > 0 && rBest.m !== nowM
-      ? '<div style="font-size:12.5px;color:#4a5852">Parim kuu' + (rBest.src === 'area' ? ' \u00fcmbruses' : '') + ': ' + MON[rBest.m] + ' \u00b7 ~' + Math.round(rBest.share * 100) + '%</div>'
+      ? '<div style="font-size:12.5px;color:#4a5852">Tippkuu' + (rBest.src === 'area' ? ' \u00fcmbruses' : '') + ': ' + MON[rBest.m] + ' \u00b7 ~' + Math.round(rBest.share * 100) + '%</div>'
       : '';
     var note = '';
     if (rNow.src === 'area') {
@@ -378,8 +378,8 @@
     for (var i = 4; i >= 0; i--) {
       rows += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b"><span style="width:14px;height:12px;border-radius:3px;background:' + RAMP[i] + ';flex:0 0 auto"></span>' + labels[i] + '</div>';
     }
-    return '<div style="display:inline-flex;background:#f1f4f2;border-radius:999px;padding:3px;margin-bottom:8px">' + btn('now', 'Praegu') + btn('best', 'Parim kuu') + '</div>'
-      + '<div style="font-size:12px;color:#4a5852;margin-bottom:6px">' + (view === 'best' ? 'Iga ruudu parim kuu' : MON[nowM] + NOW_CAP) + (view === 'best' ? ' \u00b7 mitmel aastal on liik siin n\u00e4htud' : '') + '</div>'
+    return '<div style="display:inline-flex;background:#f1f4f2;border-radius:999px;padding:3px;margin-bottom:8px">' + btn('now', 'Praegu') + btn('best', 'Tippkuu') + '</div>'
+      + '<div style="font-size:12px;color:#4a5852;margin-bottom:6px">' + (view === 'best' ? 'Iga ruudu tippkuu' : MON[nowM] + NOW_CAP) + (view === 'best' ? ' \u00b7 mitmel aastal on liik siin n\u00e4htud' : '') + '</div>'
       + '<div style="display:flex;flex-direction:column;gap:3px">' + rows + '</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:6px"><span style="width:14px;height:12px;border-radius:3px;background:' + ZERO + ';flex:0 0 auto"></span>Hall ruut: vaadeldud, liiki pole n\u00e4htud.</div>'
       + '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;margin-top:4px"><span style="width:14px;height:12px;border-radius:3px;background:#7fbb96;opacity:.45;flex:0 0 auto"></span>Kahvatu ruut: \u00fcmbruse andmed.</div>'

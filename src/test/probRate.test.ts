@@ -22,6 +22,7 @@ type ProbRate = {
   seasonLabelEt: (m: number[]) => string;
   tallinnMonth: (d: Date) => number;
   popupHtml: (o: Record<string, unknown>) => string;
+  legendHtml: (view: string, nowM: number) => string;
   render: (o: Record<string, unknown>) => { count: number; withSp: number };
   freshIndex: (meta: Meta, obs: Obs[], today: string) => Record<string, Fresh>;
   freshPct: (meta: Meta, f: Fresh | null) => number;
@@ -346,9 +347,14 @@ describe('chance popup', () => {
   });
   it('best month == now month -> no best-month line', () => {
     const h = R.popupHtml({ meta: fMeta, gi: 395, gj: 160, species: 'x', now: 10, old: null });
-    expect(h).not.toContain('Parim kuu');
+    expect(h).not.toContain('Tippkuu');
     // Control: Tait best month is April, now November -> the line is shown.
-    expect(R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null })).toContain('Parim kuu');
+    expect(R.popupHtml({ meta, gi: 577, gj: 260, species: 'Tait', now: 10, old: null })).toContain('Tippkuu');
+  });
+  it('legend best view says Tippkuu', () => {
+    const h = R.legendHtml('best', 10);
+    expect(h).toContain('Tippkuu');
+    expect(h).toContain('Iga ruudu tippkuu');
   });
   // P189f: every month bar with data carries its own percentage.
   it('month bar with 3 of 7 years shows 43%', () => {

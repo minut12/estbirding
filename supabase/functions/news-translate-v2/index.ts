@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-01 - P192 leftover guard ignores quoted names/titles and contact sentences (phone / email)
 // redeploy-marker: 2026-11-23 - P188 no Mistral in news translation (excludeProviders) + translation_engine = real provider (sonnet|gemini|mistral)
 // redeploy-marker: 2026-11-09 - P180 leftover-language guard (copied source sentences -> error + retry, not done)
 // redeploy-marker: 2026-10-26 - P161b Gemini per-model cap = 40% of the call timeout (translation 32 s, glossary 18 s)

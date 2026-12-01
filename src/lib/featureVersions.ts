@@ -506,6 +506,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-08', ref: 'P105', kind: 'patch', text: 'EO\u00dc uudised uuenevad neli korda p\u00e4evas' },
       { date: '2026-10-20', ref: 'P154', kind: 'patch', text: 'Pikkade uudiste t\u00f5lge ei j\u00e4\u00e4 enam pooleli; nurjunud t\u00f5lke korral n\u00e4idatakse originaali' },
       { date: '2026-10-20', ref: 'P155', kind: 'patch', text: 'Uudiste t\u00f5lge kiirem ja odavam; ka pikad postitused l\u00e4bivad liiginimede kontrolli' },
+      { date: '2026-12-01', ref: 'P191', kind: 'patch', text: 'Uudise pilt v\u00f5etakse artikli lehelt; emojisid pildina enam ei n\u00e4idata' },
     ],
   },
   {

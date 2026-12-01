@@ -1,4 +1,4 @@
-import { normalizeRssItem, parseRss, type NormalizedRssItem } from "./rss-normalize.ts";
+import { isRejectedImageUrl, normalizeRssItem, parseRss, type NormalizedRssItem } from "./rss-normalize.ts";
 
 export interface FetchSourceInput {
   id?: string;
@@ -174,55 +174,100 @@ function normalizeUrl(url: string, baseUrl: string): string {
   }
 }
 
-function extractMetaImage(html: string, pageUrl: string): string | null {
+function decodeMetaUrl(value: string): string {
+  return value.replace(/&amp;/g, "&").replace(/&#38;/g, "&").trim();
+}
+
+function pickMetaUrl(raw: string | undefined, pageUrl: string): string | null {
+  if (!raw) return null;
+  const url = normalizeUrl(decodeMetaUrl(raw), pageUrl);
+  if (!/^https?:\/\//i.test(url) || isRejectedImageUrl(url)) return null;
+  return url;
+}
+
+// P191: og:image first, then twitter:image; emoji / tiny icons are rejected like body images.
+export function extractMetaImage(html: string, pageUrl: string): string | null {
   const og = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i)
     || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["'][^>]*>/i);
-  if (og?.[1]) return normalizeUrl(og[1], pageUrl);
+  const ogUrl = pickMetaUrl(og?.[1], pageUrl);
+  if (ogUrl) return ogUrl;
 
   const tw = html.match(/<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["'][^>]*>/i)
     || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["'][^>]*>/i);
-  if (tw?.[1]) return normalizeUrl(tw[1], pageUrl);
-  return null;
+  return pickMetaUrl(tw?.[1], pageUrl);
 }
 
-async function enrichMissingImages(items: NormalizedRssItem[], proxyBase: string): Promise<NormalizedRssItem[]> {
-  const cache = new Map<string, string | null>();
-  const out: NormalizedRssItem[] = [];
+// P191: the article page's meta image wins over the item's own (feed/body) candidate.
+export function chooseImageUrl(itemImageUrl: string | null, metaImageUrl: string | null): string | null {
+  return metaImageUrl || itemImageUrl || null;
+}
 
-  for (const item of items) {
-    if (item.image_url) {
-      out.push(item);
-      continue;
+export const OG_IMAGE_MAX_AGE_DAYS = 14;
+const PAGE_FETCH_TIMEOUT_MS = 8_000;
+const PAGE_FETCH_CONCURRENCY = 4;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8";
+
+// Items without a parseable date are skipped: only recent items are worth a page fetch.
+export function isRecentForOgImage(publishedAt: string | null, nowMs: number): boolean {
+  const ts = Date.parse(String(publishedAt || ""));
+  if (!Number.isFinite(ts)) return false;
+  return nowMs - ts <= OG_IMAGE_MAX_AGE_DAYS * DAY_MS;
+}
+
+async function fetchArticleMetaImage(link: string): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PAGE_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(link, {
+      method: "GET",
+      redirect: "follow",
+      headers: makeBrowserHeaders(link, { "accept": PAGE_ACCEPT }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      return null;
     }
-    const link = String(item.permalink_url || "").trim();
-    if (!link) {
-      out.push(item);
-      continue;
-    }
-    if (cache.has(link)) {
-      out.push({ ...item, image_url: cache.get(link) || null });
-      continue;
-    }
-    try {
-      const target = buildProxyUrl(link, proxyBase);
-      const res = await fetch(target, {
-        headers: { "User-Agent": "EstBirding/1.0", "Accept": "text/html,application/xhtml+xml,*/*" },
-      });
-      if (!res.ok) {
-        cache.set(link, null);
-        out.push(item);
-        continue;
-      }
-      const html = await res.text();
-      const metaImg = extractMetaImage(html, link);
-      cache.set(link, metaImg);
-      out.push(metaImg ? { ...item, image_url: metaImg } : item);
-    } catch {
-      cache.set(link, null);
-      out.push(item);
-    }
+    const html = await res.text();
+    return extractMetaImage(html, res.url || link);
+  } catch (error) {
+    console.warn("[source-fetch] og:image fetch failed", { link, error: String(error).slice(0, 200) });
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
-  return out;
+}
+
+async function mapWithConcurrency<T, R>(inputs: T[], limit: number, fn: (input: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(inputs.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < inputs.length) {
+      const index = next++;
+      results[index] = await fn(inputs[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, inputs.length) }, worker));
+  return results;
+}
+
+async function applyOgImages(items: NormalizedRssItem[]): Promise<NormalizedRssItem[]> {
+  const nowMs = Date.now();
+  const linkOf = (item: NormalizedRssItem): string => String(item.permalink_url || "").trim();
+  const links = Array.from(new Set(
+    items.filter((item) => linkOf(item) && isRecentForOgImage(item.published_at, nowMs)).map(linkOf),
+  ));
+  if (links.length === 0) return items;
+
+  const images = await mapWithConcurrency(links, PAGE_FETCH_CONCURRENCY, fetchArticleMetaImage);
+  const byLink = new Map(links.map((link, i) => [link, images[i]] as const));
+
+  return items.map((item) => {
+    const metaImage = byLink.get(linkOf(item)) ?? null;
+    if (!metaImage) return item;
+    return { ...item, image_url: chooseImageUrl(item.image_url, metaImage), image_strategy: "og:image" };
+  });
 }
 
 export async function fetchSourceItems(source: FetchSourceInput, proxyBase = ""): Promise<NormalizedRssItem[]> {
@@ -269,7 +314,7 @@ export async function fetchSourceItems(source: FetchSourceInput, proxyBase = "")
       const proxyRetry = await fetchRssText(sourceUrl, proxyBase);
       if (proxyRetry.ok) {
         const retried = parseRss(proxyRetry.text).map(normalizeRssItem);
-        return await enrichMissingImages(retried, proxyBase);
+        return await applyOgImages(retried);
       }
     }
     if (/birding poland|facebook_birdingpoland/i.test(sourceName) && normalized.length > 0) {
@@ -283,7 +328,7 @@ export async function fetchSourceItems(source: FetchSourceInput, proxyBase = "")
         });
       });
     }
-    return await enrichMissingImages(normalized, proxyBase);
+    return await applyOgImages(normalized);
   } catch {
     throw new SourceFetchError(sourceName, `${sourceName}: RSS parse error`, fetched.status, {
       source: sourceName,

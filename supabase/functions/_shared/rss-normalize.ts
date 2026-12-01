@@ -138,7 +138,7 @@ function extractImageInfo(
   const addCandidate = (url: string | null, strategy: string) => {
     if (!url) return;
     const clean = String(url).trim();
-    if (!clean || seen.has(clean)) return;
+    if (!clean || seen.has(clean) || isRejectedImageUrl(clean)) return;
     seen.add(clean);
     candidates.push({ url: clean, strategy, rank: scoreImageCandidate(clean, baseUrl) });
   };
@@ -164,6 +164,14 @@ function extractImageInfo(
   rawRecord.__image_candidates = candidates.slice(0, 8).map((c) => c.url);
   rawRecord.__image_candidate_scores = candidates.slice(0, 8).map((c) => ({ url: c.url, strategy: c.strategy, score: c.rank }));
   return { url: candidates[0].url, strategy: candidates[0].strategy };
+}
+
+// P191: WordPress emoji and fixed-size icon images are never a usable cover image.
+const TINY_ICON_PATH = /\/(16|36|72)x\1\//;
+
+export function isRejectedImageUrl(url: string): boolean {
+  const lower = String(url || "").toLowerCase();
+  return lower.includes("/images/core/emoji/") || TINY_ICON_PATH.test(lower);
 }
 
 function scoreImageCandidate(url: string, baseUrl?: string): number {
@@ -265,7 +273,7 @@ function getImageFromRssItem(
 
 function decodeUrl(u: string | null | undefined): string | null {
   if (!u) return null;
-  return u.replaceAll("&amp;", "&").replaceAll("&#38;", "&");
+  return u.replace(/&amp;/g, "&").replace(/&#38;/g, "&");
 }
 
 function extractFirstImageUrl(html: string, baseUrl?: string): string | null {
@@ -278,7 +286,7 @@ function extractFirstImageUrl(html: string, baseUrl?: string): string | null {
     const candidate = cleanImageCandidate(directSrc, baseUrl)
       || cleanImageCandidate(lazySrc, baseUrl)
       || cleanImageCandidate(srcSet, baseUrl);
-    if (candidate && !isTrackingPixel(imgTag, candidate)) return candidate;
+    if (candidate && !isTrackingPixel(imgTag, candidate) && !isRejectedImageUrl(candidate)) return candidate;
   }
   return null;
 }

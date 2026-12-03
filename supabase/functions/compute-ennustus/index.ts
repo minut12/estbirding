@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v15 - 2026-11-30 - P190a ennustus_cache.list_summary (Toenaosus list: crown, month strip, recent cells)
 // redeploy-marker: v14 - 2026-11-29 - P189g meta.recent30 (records of the last 30 days, for the season cut)
 // redeploy-marker: v13 - 2026-11-28 - P189e fresh-report tier (Elurikkus distinct days since 2023) + FRESH_RATES into meta.fresh
 // redeploy-marker: v12 - 2026-11-27 - P189d years-based rate layer (prob_grid_years, GBIF + Elurikkus since 2016), meta v2
@@ -37,6 +38,7 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { buildRateMetaV2, tallinnToday, type YearRow, type RateMetaV2, type SpeciesObs } from './rateLayer.ts';
+import { buildListSummary, tallinnMonthIdx, type ListSummaryV1 } from './listSummary.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -675,6 +677,7 @@ function exitRow(speciesName: string, reason: 'A' | 'B' | 'C'): any {
     exit_reason: reason,
     best_period_pct: null,
     best_period_label: null,
+    list_summary: null,
     updated_at: new Date().toISOString(),
   };
 }
@@ -787,6 +790,14 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
     console.error('[rate-layer]', speciesName, e);
   }
 
+  // 13c. P190a list summary for the Toenaosus list popup. Best-effort, null on failure.
+  let listSummary: ListSummaryV1 | null = null;
+  try {
+    if (rateMeta) listSummary = buildListSummary(rateMeta, tallinnMonthIdx());
+  } catch (e) {
+    console.error('[list-summary]', speciesName, e);
+  }
+
   // 14. Result row (raw score only -- boosts stay render-side, gotcha #3).
   const summaryRow = {
     species_name: speciesName,
@@ -800,6 +811,7 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
     exit_reason: null,
     best_period_pct,
     best_period_label,
+    list_summary: listSummary,
     updated_at: new Date().toISOString(),
   };
 

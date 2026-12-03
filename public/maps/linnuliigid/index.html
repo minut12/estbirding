@@ -18237,6 +18237,7 @@ var __sharedDefaults = {};
       return (_efEntry && Array.isArray(_efEntry.obs)) ? _efEntry.obs : [];
     } catch (e) { return []; }
   }
+  window.__probRecentObs = _probRecentObs;
   async function _probRenderFromCache(speciesName){
     var fetched = await window.__fetchEnnCellsForSpecies(speciesName);
     if (activeProbSpecies !== speciesName) return; // toggled away during fetch
@@ -18255,6 +18256,7 @@ var __sharedDefaults = {};
       clearProbabilityLayer();
       probLayerGroup = L.layerGroup().addTo(map);
       var _st = window.__bmProbRate.render({ L: L, group: probLayerGroup, meta: fetched.meta, species: speciesName, oldCells: cells, legendEl: _lg, map: map, getRecent: function(){ return _probRecentObs(speciesName); } });
+      try { var _fc = window.__bmProbFocus; if (_fc && _fc.sp === speciesName && Date.now() - _fc.t < 20000) { window.__bmProbFocus = null; map.setView([_fc.lat, _fc.lon], Math.max(map.getZoom(), 10)); } } catch (_fe) {}
       if (typeof render === 'function') render();
       var _g = 0, _e = 0;
       cells.forEach(function(c){ _g += (c.gbifCount || 0); _e += (c.eluCount || 0); });
@@ -18620,7 +18622,7 @@ window.__ennCachePullFromCloud=async function(){
   if(!sbUrl||!anonKey) return{failed:true,reason:'no-config'};
 
   try{
-    var res=await fetch(sbUrl+'/rest/v1/ennustus_cache?select=*',{
+    var res=await fetch(sbUrl+'/rest/v1/ennustus_cache?select=species_name,computed_at,score,current_pct,cell_lat,cell_lon,season,no_data,exit_reason,best_period_pct,best_period_label',{
       headers:{'apikey':anonKey,'Authorization':'Bearer '+anonKey}
     });
     if(!res.ok){console.warn('[enn-cache] cloud pull HTTP',res.status);return{failed:true,reason:'http-'+res.status};}
@@ -19048,12 +19050,35 @@ body:not([data-admin="1"]) .bm-admin-only { display: none; }
   font-weight: 500;
   color: #1e293b;
 }
+/* P190b: Toenaosus list rows (mini map + month strip). Scoped to #ennBox; Kevadranne reuses .eR. */
+#ennBox .eLR{grid-template-columns:44px minmax(0,1fr) auto;align-items:start;padding:10px 12px}
+#ennBox .eLR .eAv{margin-top:2px}
+#ennBox .eLPct{font:780 22px system-ui;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:4px}
+#ennBox .eLKm{font-size:12px;font-weight:600;color:#17573a;margin-top:1px}
+#ennBox .eLDet{grid-column:2 / -1;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;margin-top:6px}
+#ennBox .eLMap{position:relative;display:block;width:120px;height:76px;border-radius:10px;background:#f1f5f2;overflow:hidden}
+#ennBox .eLMap svg{position:absolute;left:0;top:0;fill:#dfe9e2;stroke:#c3d3c8;stroke-width:.8}
+#ennBox .eLDot{position:absolute;width:5px;height:5px;border-radius:50%;background:#2d7a4b;opacity:.85}
+#ennBox .eLYou{position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #1f2a24;box-sizing:border-box;background:#fff}
+#ennBox .eLCrown{position:absolute;line-height:0}
+#ennBox .eLNo{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10.5px;color:#4a5852}
+#ennBox .eLMo{display:flex;flex-direction:column;gap:3px;min-width:0}
+#ennBox .eLBars,#ennBox .eLLet{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+#ennBox .eLBars{align-items:end;height:44px}
+#ennBox .eLBc{display:flex;align-items:flex-end;height:44px;border-radius:3px}
+#ennBox .eLBc.now{background:#eef1ef}
+#ennBox .eLBc i{display:block;width:100%;border-radius:2px}
+#ennBox .eLLet span{text-align:center;font:600 10px system-ui;color:#6c7f74}
+#ennBox .eLLet span.now{font-weight:800;color:#1f2a24}
+#ennBox .eLPk{font-size:11.5px;color:#4a5852}
+#ennBox .ennBand button.eLDense{margin-left:auto;background:#fff;color:#1f2a24;border-color:#d5ddd8}
+@media(max-width:900px){#ennBox .eLR{grid-template-columns:40px minmax(0,1fr) auto;padding:9px 8px}#ennBox .eLDet{grid-column:1 / -1}}
 </style>
 
 <div id="ennBg">
 <div id="ennBox">
 <div class="ennHdr">
-<div><h3>Tõenäosus<span class="bm-admin-only bm-admin-pill">ADMIN</span></h3><p class="sub">Tõenäosus praegusel perioodil</p></div>
+<div><h3>T&otilde;en&auml;osus<span class="bm-admin-only bm-admin-pill">ADMIN</span></h3><p class="sub">V&otilde;imalus n&auml;ha t&auml;na v&otilde;i homme</p></div>
 <button class="ennX" type="button" onclick="window.__closeEnn()" aria-label="Sulge">&#10005;</button>
 </div>
 <p class="ennFresh"><span id="ennFreshCount">—</span> liiki · uuendatud <span id="ennFreshTs">—</span> · järgmine <span id="ennFreshNext">—</span></p>
@@ -19502,158 +19527,185 @@ function _bmPillNow(){
 function _bmPillSoon(days){
   return ' <span style="display:inline-block;font-size:12px;font-weight:500;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;letter-spacing:0.02em;background:rgba(217,119,6,0.12);color:rgb(180,83,9)">'+days+' p\u00e4eva p\u00e4rast</span>';
 }
+// P190b: Toenaosus list = the map's "Praegu" chance per species (ennustus_cache.list_summary + 7-day payload),
+// grouped by evidence, with a mini map and a month strip per row. Old score / boosts / bands no longer shown.
+var ENN_MON=['jaanuar','veebruar','m\u00e4rts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'];
+var ENN_MON_IN=['jaanuaris','veebruaris','m\u00e4rtsis','aprillis','mais','juunis','juulis','augustis','septembris','oktoobris','novembris','detsembris'];
+var ENN_MON_L=['J','V','M','A','M','J','J','A','S','O','N','D'];
+var ENN_OUTLINE='<polygon points="31.8,18.2 41.8,10.9 56.4,8.3 69.1,5.0 87.3,6.6 103.6,9.9 115.5,10.9 110.9,19.8 99.1,25.4 104.5,38.0 106.4,54.5 109.1,62.8 103.6,73.7 87.3,73.4 79.1,64.4 65.5,56.2 49.1,61.8 47.3,51.2 50.9,45.3 37.3,46.3 32.7,38.0 33.6,26.4"/>'
+  +'<polygon points="2.7,41.3 10.9,37.3 23.6,38.0 30.0,41.3 16.4,51.2 6.4,60.5 4.5,47.9"/>'
+  +'<polygon points="7.3,27.4 16.4,22.1 23.6,29.1 14.5,34.7 9.1,31.4"/>';
+var ENN_CROWN='<svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 9h10L10 3 7.5 5.5 6 1 4.5 5.5 2 3z" fill="#c69a1b" stroke="#7a5a05" stroke-width=".6"/></svg>';
+var _ennDense=true;
+try{ _ennDense=localStorage.getItem('bm_enn_dense_v1')!=='0'; }catch(e){}
+function _ennXY(lat,lon){ return [(lon-21.7)/6.6*120,(59.75-lat)/2.3*76]; }
+function _ennKm(a,b,c,d){ var dy=(a-c)*110.57, dx=(b-d)*111.32*Math.cos(a*Math.PI/180); return Math.sqrt(dx*dx+dy*dy); }
+function _ennAgo(ds){ return ds===0?'t\u00e4na':ds===1?'eile':ds+' p\u00e4eva eest'; }
+function _ennEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _ennSum(n){
+  var all=window.__ennListSum||null; if(!all) return null;
+  if(all[n]) return all[n];
+  var c=_fix(n); if(all[c]) return all[c];
+  if(typeof slugifySpeciesKey==='function'){
+    if(!window.__ennListSlug){ var ix={}; for(var k in all){ if(Object.prototype.hasOwnProperty.call(all,k)) ix[slugifySpeciesKey(k)]=k; } window.__ennListSlug=ix; }
+    var hit=window.__ennListSlug[slugifySpeciesKey(n)]; if(hit) return all[hit];
+  }
+  return null;
+}
+function _ennRow(n,s,lc,recent,pos,nowM){
+  var nm=dn(n),aurl=av(n),sty=aurl?'background-image:url(\''+aurl+'\')':'';
+  var esc=n.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  var grp=lc?lc.group:'off', pct=lc?lc.pct:null, l1='', km=null, i;
+  var yrs=s&&s.yrs, mo=(s&&s.mo)||[];
+  if(grp==='fresh') l1='teade '+_ennAgo(lc.freshDs)+' \u00b7 7 p\u00e4evast '+lc.freshK+'-l';
+  else if(yrs&&yrs[1]>0&&yrs[0]>0) l1=ENN_MON_IN[nowM]+' n\u00e4htud '+yrs[0]+' aastal '+yrs[1]+'-st'+(yrs[2]?'':' \u00fcmbruses');
+  else if(!s) l1='andmed puuduvad';
+  else l1=ENN_MON_IN[nowM]+' pole n\u00e4htud';
+  // month strip: peak month, flat = "aasta labi"
+  var pk=-1,mx=-1,mn=2000; for(i=0;i<mo.length;i++){ if(mo[i]<0) continue; if(mo[i]>mx){mx=mo[i];pk=i;} if(mo[i]<mn) mn=mo[i]; }
+  var peakTxt=pk<0||mx<=0?'':(mx-mn<=150?'aasta l\u00e4bi':'tippkuu '+ENN_MON[pk]+(pk===nowM?' \u2013 praegu':''));
+  if(grp==='off'&&s&&!(yrs&&yrs[0]>0)&&peakTxt&&peakTxt.indexOf('tippkuu')===0) l1=peakTxt;
+  // dots: 30-day cells + 7-day reports snapped to the same grid (no exact points)
+  var dots='',seen={},cs=s&&s.cs;
+  function dot(lat,lon){
+    var key=Math.floor(lat/cs)+'|'+Math.floor(lon/cs); if(seen[key]) return; seen[key]=1;
+    var clat=(Math.floor(lat/cs)+0.5)*cs, clon=(Math.floor(lon/cs)+0.5)*cs, q=_ennXY(clat,clon);
+    dots+='<i class="eLDot" style="left:'+(q[0]-2.5).toFixed(1)+'px;top:'+(q[1]-2.5).toFixed(1)+'px"></i>';
+    if(pos){ var d=_ennKm(pos.lat,pos.lon,clat,clon); if(km===null||d<km) km=d; }
+  }
+  if(cs>0){
+    for(i=0;i<(s.rc||[]).length;i++) dot((s.rc[i][0]+0.5)*cs,(s.rc[i][1]+0.5)*cs);
+    for(i=0;i<(recent||[]).length;i++){ var o=recent[i]; if(o&&isFinite(Number(o.lat))&&isFinite(Number(o.lon))) dot(Number(o.lat),Number(o.lon)); }
+  }
+  var pc=pct==null?'#4a5852':pct>=40?'#17573a':pct>=20?'#2d7a4b':'#4a5852';
+  var h='<div class="eR eLR" role="button" tabindex="0" onclick="window.__ennOpen(\''+esc+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.__ennOpen(\''+esc+'\')}">'
+    +'<div class="eAv" style="'+sty+'"></div>'
+    +'<div class="eInf"><div class="eNm">'+nm+'</div><div class="eLt">'+_ennEsc(l1)+'</div>'
+    +(km!==null?'<div class="eLKm">l\u00e4him teade '+(km<1?'alla 1':Math.round(km))+' km sinust</div>':'')+'</div>'
+    +'<div class="eLPct" style="color:'+pc+'">'+(pct==null?(s?'pole':'\u2014'):'~'+pct+'%')+'</div>';
+  if(_ennDense&&s){
+    var you='',crown='';
+    if(pos){ var y=_ennXY(pos.lat,pos.lon); if(y[0]>=0&&y[0]<=120&&y[1]>=0&&y[1]<=76) you='<i class="eLYou" style="left:'+(y[0]-5).toFixed(1)+'px;top:'+(y[1]-5).toFixed(1)+'px"></i>'; }
+    if(lc&&lc.pct!=null){ var c=_ennXY(lc.lat,lc.lon); crown='<span class="eLCrown" style="left:'+(c[0]-6).toFixed(1)+'px;top:'+(c[1]-14).toFixed(1)+'px">'+ENN_CROWN+'</span>'; }
+    var bars='',lets='';
+    for(i=0;i<12;i++){
+      var v=mo[i]==null?-1:mo[i], col=i===nowM?'#1f2a24':i===pk?'#2d7a4b':'#b5d8c1';
+      bars+='<span class="eLBc'+(i===nowM?' now':'')+'"><i style="height:'+(v>0?Math.max(3,v/1000*40):2).toFixed(0)+'px;background:'+(v>0?col:'#e3e8e4')+'"></i></span>';
+      lets+='<span'+(i===nowM?' class="now"':'')+'>'+ENN_MON_L[i]+'</span>';
+    }
+    h+='<div class="eLDet"><span class="eLMap"><svg width="120" height="76" viewBox="0 0 120 76" aria-hidden="true">'+ENN_OUTLINE+'</svg>'+dots+you+crown
+      +(dots?'':'<span class="eLNo">30 p teateid pole</span>')+'</span>'
+      +'<span class="eLMo"><span class="eLBars">'+bars+'</span><span class="eLLet">'+lets+'</span><span class="eLPk">'+_ennEsc(peakTxt)+'</span></span></div>';
+  }
+  return h+'</div>';
+}
 function render(){
-  var allSpecies=sp(),dates=sd(),pts=pt();
+  var allSpecies=sp(),pts=pt();
   var q=(document.getElementById('ennQ')||{}).value||'';
   q=q.toLowerCase().trim();
-  var displayList=[];
-  var cachedCount=0;
+  var R=window.__bmProbRate, today=(R&&R.tallinnDay)?R.tallinnDay():new Date().toISOString().slice(0,10);
+  var nowM=(R&&R.tallinnMonth)?R.tallinnMonth(new Date()):new Date().getMonth();
+  var pos=window.__ennPos||null;
+  var list=[];
   for(var i=0;i<allSpecies.length;i++){
     var n=allSpecies[i];
     if(!isOnMap(n,pts)) continue;
     if(q&&n.toLowerCase().indexOf(q)===-1&&_fix(n).toLowerCase().indexOf(q)===-1) continue;
-    var clean=_fix(n);
-    var p=pts[n]||pts[clean]||{};
-    var _srcLo=String(p.src||'').toLowerCase();
-    var occ7Ebird=Number(p.occ7Ebird||0)||(!p.occ7Ebird&&_srcLo.indexOf('ebird')!==-1?Number(p.occ7||0):0);
-    // P44: no per-species scan value -> fall back to the regional eBird EE bulk (7-day count by eBird code),
-    // the same counts missing() reads. Admin scan values (p.occ7Ebird) still win when present.
-    var __ennEbirdFallback=false;
-    if(p.occ7Ebird==null&&window.__ennEbirdCountsUpdatedAt){
-      var _ebc=(typeof getEbirdCode==='function')?getEbirdCode(n):null;
-      if(!_ebc&&clean!==n&&typeof getEbirdCode==='function') _ebc=getEbirdCode(clean);
-      if(_ebc){ occ7Ebird=Number((window.__ennEbirdCounts||{})[_ebc])||0; __ennEbirdFallback=true; }
-    }
-    var occ7Elu=Number(p.occ7Elu||0)||(!p.occ7Elu&&_srcLo.indexOf('elurikkus')!==-1?Number(p.occ7||0):0);
-    var currentScore=getCurrentProbScore(n);
-    if(currentScore===null) currentScore=getCurrentProbScore(clean);
-    if(currentScore!==null) cachedCount++;
-    var springDate=getSpringDate(n,dates)||getSpringDate(clean,dates)||'';
-    var ebirdBoost=occ7Ebird>0?Math.min(5,Math.round(Math.log1p(occ7Ebird))):0;
-    var eluBoost=occ7Elu>0?Math.min(5,Math.round(Math.log1p(occ7Elu))):0;
-    var boost=ebirdBoost+eluBoost;
-    var _nbMeta   = (typeof window.getSpeciesMetaShared === 'function') ? window.getSpeciesMetaShared(n) : null;
-    var _nbRarity = (_nbMeta && typeof _nbMeta.rarityLevel === 'string') ? _nbMeta.rarityLevel : 'none';
-    var _nbIsRare = (_nbRarity === 'rare' || _nbRarity === 'super' || _nbRarity === 'mega');
-    var nbResult  = (currentScore !== null && _nbIsRare) ? _neighborBoost(n, _activeNeighborMap, new Date()) : { boost: 0, neighbors: [], season: 'other' };
-    var nbBoost   = Number(nbResult.boost) || 0;
-    var finalScore = (currentScore !== null) ? Math.min(95, currentScore + boost + nbBoost) : null;
-    if(finalScore!==null&&finalScore>=80){console.log('[PROB-FINAL]',n,{currentScore:currentScore,ebirdBoost:ebirdBoost,eluBoost:eluBoost,boost:boost,nbBoost:nbBoost,finalScore:finalScore});}
-    var ebirdScanned=p.occ7EbirdUpdated!=null||__ennEbirdFallback;
-    var eluScanned=p.occ7Elu!=null||_srcLo.indexOf('elurikkus')!==-1;
-    displayList.push({
-      name: n,
-      spring: springDate,
-      score: finalScore,
-      baseScore: currentScore,
-      occ7Ebird: occ7Ebird,
-      occ7Elu: occ7Elu,
-      ebirdScanned: ebirdScanned,
-      eluScanned: eluScanned,
-      neighborBoost: nbBoost,
-      neighborCountries: nbResult.neighbors.map(function(x){ return x.cc; }),
-      neighborSeason: nbResult.season,
-    });
+    var s=_ennSum(n);
+    var recent=(typeof window.__probRecentObs==='function')?window.__probRecentObs(n):[];
+    var lc=(s&&R&&R.listChance)?R.listChance(s,recent,today):null;
+    var near=null;
+    if(pos&&s&&s.cs>0){ for(var r=0;r<(s.rc||[]).length;r++){ var d=_ennKm(pos.lat,pos.lon,(s.rc[r][0]+0.5)*s.cs,(s.rc[r][1]+0.5)*s.cs); if(near===null||d<near) near=d; } }
+    list.push({ name:n, s:s, lc:lc, recent:recent, grp:lc?lc.group:'off', pct:lc?lc.pct:null, near:near });
   }
-  if(sort==='prob') displayList.sort(function(a,b){
-    var sa=a.score!==null?a.score:-1,sb=b.score!==null?b.score:-1;
-    return sb-sa;
-  });
-  else if(sort==='spring') displayList.sort(function(a,b){return ssk(a.spring)-ssk(b.spring);});
-  else displayList.sort(function(a,b){return a.name.localeCompare(b.name,'et');});
-
-  var el=document.getElementById('ennFreshCount');
-  if(el) el.textContent=displayList.length;
-
-  // P44b: latest eBird obs date per species from the regional cache (one obs per species, so "count" is presence).
-  var _ebLast={};
-  try{ var _ebRaw=localStorage.getItem('bm_ebird_obs_v1'); if(_ebRaw){ var _ebBy=(JSON.parse(_ebRaw)||{}).bySpecies||{}; for(var _ebn in _ebBy){ if(!Object.prototype.hasOwnProperty.call(_ebBy,_ebn)) continue; var _ebArr=_ebBy[_ebn]||[]; var _ebBest=''; for(var _ebi=0;_ebi<_ebArr.length;_ebi++){ var _ebd=String(_ebArr[_ebi].obsDt||''); if(_ebd>_ebBest) _ebBest=_ebd; } if(_ebBest) _ebLast[_ebn]=_ebBest; } } }catch(e){}
-  function _ebFmt(dt){ var m=String(dt).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?(m[3]+'.'+m[2]):''; }
-  var lst=document.getElementById('ennLst');
-  if(!lst) return;
-  // P43: band bucketing (display only). null score -> 'rare'.
-  function _bandOf(sc){ if(sc===null) return 'rare'; return sc>=80?'high':sc>=50?'mid':sc>=20?'low':'rare'; }
-  var _bc={all:displayList.length,high:0,mid:0,low:0,rare:0};
-  for(var _bi=0;_bi<displayList.length;_bi++){ _bc[_bandOf(displayList[_bi].score)]++; }
-  var _bandDefs=[
-    {id:'all',  lbl:'K\u00F5ik',                cls:''},
-    {id:'high', lbl:'V\u00E4ga t\u00F5en\u00E4oline', cls:'g1'},
-    {id:'mid',  lbl:'T\u00F5en\u00E4oline',      cls:'g2'},
-    {id:'low',  lbl:'V\u00F5imalik',             cls:'g3'},
-    {id:'rare', lbl:'Ebat\u00F5en\u00E4oline',   cls:'g4'}
-  ];
-  var _bandEl=document.getElementById('ennBand');
-  if(_bandEl){
-    var _bh='';
-    for(var _bd=0;_bd<_bandDefs.length;_bd++){ var _d=_bandDefs[_bd];
-      _bh+='<button type="button" aria-pressed="'+(band===_d.id?'true':'false')+'" onclick="window.__bandEnn(\''+_d.id+'\')">'+(_d.cls?'<i class="'+_d.cls+'"></i>':'')+_d.lbl+' <b>'+_bc[_d.id]+'</b></button>';
-    }
-    _bandEl.innerHTML=_bh;
+  function byPct(a,b){ var pa=a.pct==null?-1:a.pct, pb=b.pct==null?-1:b.pct; return pb-pa||a.name.localeCompare(b.name,'et'); }
+  if(sort==='az') list.sort(function(a,b){ return a.name.localeCompare(b.name,'et'); });
+  else if(sort==='near'&&pos) list.sort(function(a,b){ var na=a.near==null?1e9:a.near, nb=b.near==null?1e9:b.near; return na-nb||byPct(a,b); });
+  else list.sort(byPct);
+  var el=document.getElementById('ennFreshCount'); if(el) el.textContent=list.length;
+  var lst=document.getElementById('ennLst'); if(!lst) return;
+  var cnt={all:list.length,fresh:0,season:0,off:0};
+  for(var c=0;c<list.length;c++) cnt[list[c].grp]++;
+  var defs=[['all','K\u00f5ik'],['fresh','V\u00e4rske teade'],['season','Hooajal'],['off','Hooaeg m\u00f6\u00f6das']];
+  if(!cnt[band]&&band!=='all') band='all';
+  var bandEl=document.getElementById('ennBand');
+  if(bandEl){
+    var bh='';
+    for(var b=0;b<defs.length;b++) bh+='<button type="button" aria-pressed="'+(band===defs[b][0]?'true':'false')+'" onclick="window.__bandEnn(\''+defs[b][0]+'\')">'+defs[b][1]+' <b>'+cnt[defs[b][0]]+'</b></button>';
+    bh+='<button type="button" class="eLDense" aria-pressed="'+(_ennDense?'false':'true')+'" onclick="window.__ennDense()">'+(_ennDense?'Kompaktne':'Kaardid ja kuud')+'</button>';
+    bandEl.innerHTML=bh;
   }
-  var _sortMenu=document.getElementById('ennSortMenu');
-  if(_sortMenu){
-    _sortMenu.innerHTML='<button type="button" class="'+(sort==='prob'?'eSA':'')+'" onclick="window.__sortEnn(\'prob\')">% laskuv</button>'
-      +'<button type="button" class="'+(sort==='spring'?'eSA':'')+'" onclick="window.__sortEnn(\'spring\')">Kevad kp</button>'
+  var sm=document.getElementById('ennSortMenu');
+  if(sm){
+    sm.innerHTML='<button type="button" class="'+(sort==='prob'?'eSA':'')+'" onclick="window.__sortEnn(\'prob\')">% laskuv</button>'
+      +(pos?'<button type="button" class="'+(sort==='near'?'eSA':'')+'" onclick="window.__sortEnn(\'near\')">L\u00e4him</button>':'')
       +'<button type="button" class="'+(sort==='az'?'eSA':'')+'" onclick="window.__sortEnn(\'az\')">A-Z</button>';
   }
-  var _secTitle={high:['g1','V\u00E4ga t\u00F5en\u00E4oline','80\u2013100 %'],mid:['g2','T\u00F5en\u00E4oline','50\u201379 %'],low:['g3','V\u00F5imalik','20\u201349 %'],rare:['g4','Ebat\u00F5en\u00E4oline','< 20 %']};
-  var h='', _lastBand=null, _shown=0;
-  for(var k=0;k<displayList.length;k++){
-    var s=displayList[k];
-    var _b=_bandOf(s.score);
-    if(band!=='all'&&_b!==band) continue;
-    _shown++;
-    if(sort==='prob'&&_b!==_lastBand){ var _st=_secTitle[_b]; h+='<div class="eSec"><i class="'+_st[0]+'"></i>'+_st[1]+' <b>\u00b7 '+_st[2]+' \u00b7 '+_bc[_b]+'</b></div>'; _lastBand=_b; }
-    var nm=dn(s.name),aurl=av(s.name);
-    var hasScore=s.score!==null;
-    var sc=hasScore?s.score:0;
-    var sty=aurl?'background-image:url(\''+aurl+'\')':'';
-    var escName=s.name.replace(/'/g,"\\'");
-    // meta line: eBird n \u00b7 eElu n \u00b7 kevad dd.mm (\u00b7 Naabrid \u2026)
-    var _ebLastDt=_ebLast[s.name]||_ebLast[_fix(s.name)]||'';
-    var _ebTxt=!s.ebirdScanned?'eBird <b class="dim">\u2014</b>'
-      :(s.occ7Ebird>0?('<span title="eBird: viimane vaatlus '+_ebFmt(_ebLastDt)+'">eBird <b>\u2713'+(_ebLastDt?' '+_ebFmt(_ebLastDt):'')+'</b></span>')
-      :('<span title="eBird: 7 p\u00e4eva jooksul vaatlusi pole">eBird <b class="dim">0</b></span>'));
-    var _elTxt=s.eluScanned?('eElu <b>'+s.occ7Elu+'</b>'):'eElu <b class="dim">\u2014</b>';
-    var _isSpringFmt=s.spring&&/^\d{1,2}\.\d{2}$/.test(String(s.spring).trim());
-    var meta='<span class="eb">'+_ebTxt+'</span> \u00b7 <span class="el">'+_elTxt+'</span>'+(_isSpringFmt?' \u00b7 kevad '+s.spring:'');
-    var _nbPct=Number(s.neighborBoost)||0, _nbCCs=Array.isArray(s.neighborCountries)?s.neighborCountries:[];
-    if(_nbPct>0&&_nbCCs.length>0){ var _nbSeasonLbl=_neighborSeasonLabelEt(s.neighborSeason); meta+=' \u00b7 <span class="eNb">'+(_nbSeasonLbl?('Naabrid ('+_nbSeasonLbl+')'):'Naabrid')+' '+_nbCCs.join('\u00b7')+' <span class="eNbB">+'+_nbPct+'%</span></span>'; }
-    // status under the ring: praegu / parim <label> n% / stale / needs scan
-    var _bpd=(window.__probDataBySpecies||{})[s.name];
-    var _bpBest=null, _isNow=false;
-    if(_bpd&&!_bpd.noData){
-      _bpBest=_bpd.bestPeriod||null;
-      if(!_bpBest&&_bpd.periods&&_bpd.periods.length>=1){ var _bpTop=null;for(var _bpi=0;_bpi<_bpd.periods.length;_bpi++){if(!_bpTop||(_bpd.periods[_bpi].pct||0)>(_bpTop.pct||0))_bpTop=_bpd.periods[_bpi];} if(_bpTop&&(_bpTop.pct||0)>0) _bpBest={pct:_bpTop.pct,label:_bpTop.label}; }
-      if(_bpBest&&!(_bpBest.pct>0&&_bpBest.label&&_bpBest.label!=='current'&&_bpBest.label!=='best')) _bpBest=null;
-      if(_bpBest) _isNow=/Praegu/.test(_bmTimingPill(_bpBest.label));
+  var sec={fresh:['V\u00e4rske teade','viimase 3 p\u00e4eva jooksul','#17573a'],season:['Hooajal','v\u00e4rskeid teateid pole','#2d7a4b'],off:['Hooaeg m\u00f6\u00f6das','viimase 30 p\u00e4eva jooksul Eestis teateid pole','#6c7f74']};
+  var order=sort==='prob'?['fresh','season','off']:[null];
+  var h='',shown=0;
+  for(var g=0;g<order.length;g++){
+    var gid=order[g], head=false;
+    for(var k=0;k<list.length;k++){
+      var it=list[k];
+      if(gid&&it.grp!==gid) continue;
+      if(band!=='all'&&it.grp!==band) continue;
+      if(gid&&!head){ h+='<div class="eSec eLSec" style="color:'+sec[gid][2]+'">'+sec[gid][0]+' <b>\u00b7 '+sec[gid][1]+'</b></div>'; head=true; }
+      h+=_ennRow(it.name,it.s,it.lc,it.recent,pos,nowM); shown++;
     }
-    var st='';
-    if(!hasScore) st='<span class="eSt scan">Vajab skaneerimist</span>';
-    else if(_bpd&&_bpd.stale&&_bpd.computedAt) st='<span class="eSt stale">'+Math.ceil((Date.now()-_bpd.computedAt)/3600000)+' t vanad</span>';
-    else if(_isNow) st='<span class="eSt now">\u25CF praegu</span>';
-    else if(_bpBest){ var _mm=(String(_bpBest.label).match(/[A-Za-z]{3}/)||[''])[0]; var _MET={Jan:'jaan',Feb:'veebr',Mar:'m\u00E4rts',Apr:'apr',May:'mai',Jun:'juuni',Jul:'juuli',Aug:'aug',Sep:'sept',Oct:'okt',Nov:'nov',Dec:'dets'}; st='<span class="eSt best" title="Parim: '+_bpBest.label+' \u00b7 '+_bpBest.pct+'%">\u2605 '+(_MET[_mm]||'')+' '+_bpBest.pct+'%</span>'; }
-    var ringCol=hasScore?(_isNow||sc>=50?'#2d7a4b':'#6d4fd8'):'#dde4df';
-    var pctCol=hasScore?(_isNow||sc>=50?'#2d7a4b':'#4c35b3'):'#6c7f74';
-    var ring='<div class="eRing" style="background:conic-gradient('+ringCol+' '+(hasScore?Math.min(100,sc):0)+'%, #eef2ef 0)"><span style="color:'+pctCol+'">'+(hasScore?sc+'%':'\u2014')+'</span></div>';
-    h+='<div class="eR" role="button" tabindex="0" onclick="window.__ennProb(\''+escName+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();window.__ennProb(\''+escName+'\')}">'
-      +'<div class="eAv" style="'+sty+'"></div>'
-      +'<div class="eInf"><div class="eNm">'+nm+'</div><div class="eLt">'+meta+'</div></div>'
-      +'<div class="eRt">'+ring+st+'</div></div>';
   }
   if(!h){
-    if(q) h='<div style="padding:16px;text-align:center;color:#6c7f74">Liiki "'+q+'" ei leitud</div>';
-    else if(band!=='all') h='<div style="padding:16px;text-align:center;color:#6c7f74">Selles vahemikus liike pole</div>';
-    else h='<div style="padding:16px;text-align:center;color:#6c7f74">K\u00F5ik liigid on kaardil!</div>';
+    if(q) h='<div style="padding:16px;text-align:center;color:#6c7f74">Liiki "'+_ennEsc(q)+'" ei leitud</div>';
+    else if(!window.__ennListSum) h='<div style="padding:16px;text-align:center;color:#6c7f74">Laen andmeid\u2026</div>';
+    else h='<div style="padding:16px;text-align:center;color:#6c7f74">Selles r\u00fchmas liike pole</div>';
   }
   lst.innerHTML=h;
   var ft=document.getElementById('ennFt');
   if(ft){
     if(!_ennAdminBtns){ var _hold=document.getElementById('ennAdminHold'); if(_hold) _ennAdminBtns=_hold.innerHTML; }
-    ft.innerHTML='<span>N\u00E4itab '+_shown+' liiki</span><div style="display:flex;gap:6px;align-items:center">'+_ennAdminBtns+'</div>';
+    var loc=pos?'kaugus sinust':window.__bmGpsEnabled===true?(window.__ennPosErr?'asukoht pole lubatud':'asukohta otsin\u2026'):'asukoht on Seadetes v\u00e4lja l\u00fclitatud';
+    ft.innerHTML='<span>N\u00e4itab '+shown+' liiki \u00b7 '+loc+'</span><div style="display:flex;gap:6px;align-items:center">'+_ennAdminBtns+'</div>';
   }
   try { if(typeof window.__ennRenderFresh === 'function') window.__ennRenderFresh(); } catch(e){}
 }
+// List summaries: fetched when the panel opens, kept 30 min in memory.
+function _ennLoadList(){
+  if(window.__ennListLoading) return;
+  if(window.__ennListSum&&Date.now()-(window.__ennListAt||0)<30*60*1000) return;
+  var sbUrl=String(typeof __resolvedSupabaseUrl!=='undefined'?__resolvedSupabaseUrl:'').replace(/\/+$/,'');
+  var key=String(typeof __resolvedSupabaseAnonKey!=='undefined'?__resolvedSupabaseAnonKey:'').trim();
+  if(!sbUrl||!key) return;
+  window.__ennListLoading=true;
+  fetch(sbUrl+'/rest/v1/ennustus_cache?select=species_name,list_summary&list_summary=not.is.null',{headers:{apikey:key,Authorization:'Bearer '+key}})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(rows){
+      if(Array.isArray(rows)){ var m={}; rows.forEach(function(x){ if(x&&x.species_name) m[x.species_name]=x.list_summary; }); window.__ennListSum=m; window.__ennListAt=Date.now(); window.__ennListSlug=null; }
+    })
+    .catch(function(e){ console.warn('[enn-list] fetch failed',e); })
+    .then(function(){ window.__ennListLoading=false; try{ if(document.getElementById('ennBg').style.display!=='none') render(); }catch(e){} });
+}
+// Phone location for "lahim teade N km sinust": only with the Seaded GPS switch on (GPS_CONFIG from the parent).
+function _ennLocate(){
+  if(window.__bmGpsEnabled!==true||!navigator.geolocation) return;
+  if(window.__ennPos&&Date.now()-window.__ennPos.t<10*60*1000) return;
+  navigator.geolocation.getCurrentPosition(function(p){
+    window.__ennPos={lat:p.coords.latitude,lon:p.coords.longitude,t:Date.now()}; window.__ennPosErr=false;
+    try{ if(document.getElementById('ennBg').style.display!=='none') render(); }catch(e){}
+  },function(){ window.__ennPosErr=true; try{ render(); }catch(e){} },{maximumAge:600000,timeout:10000});
+}
+window.addEventListener('message',function(ev){
+  try{ if(ev.origin!==location.origin) return; var d=ev.data; if(d&&d.type==='GPS_CONFIG') window.__bmGpsEnabled=d.enabled===true; }catch(e){}
+});
+window.__ennDense=function(){ _ennDense=!_ennDense; try{ localStorage.setItem('bm_enn_dense_v1',_ennDense?'1':'0'); }catch(e){} render(); };
+// Row tap: open the species on the map and zoom to the list's crown cell once its layer is drawn.
+window.__ennOpen=function(n){
+  try{
+    var s=_ennSum(n), R=window.__bmProbRate;
+    var lc=(s&&R&&R.listChance)?R.listChance(s,(typeof window.__probRecentObs==='function')?window.__probRecentObs(n):[],R.tallinnDay()):null;
+    window.__bmProbFocus=(lc&&lc.pct!=null)?{sp:n,lat:lc.lat,lon:lc.lon,t:Date.now()}:null;
+  }catch(e){ window.__bmProbFocus=null; }
+  window.__ennProb(n);
+};
 
 function ssk(ds){if(!ds) return 999999;
   var m=String(ds).match(/^(\d{1,2})\.(\d{2})$/);
@@ -19679,6 +19731,7 @@ window.__openEnn=function(){
   if(bg) bg.style.display='flex';
   try{document.body.classList.add('enn-open');}catch(e){}
   render();
+  _ennLoadList(); _ennLocate();
   // P44: make sure the regional eBird counts exist (6h TTL, same as the scan gate) so rows can show eBird n
   // without an admin scan. Non-blocking: the panel opens at once and re-renders when the bulk resolves.
   try{

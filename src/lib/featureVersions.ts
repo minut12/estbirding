@@ -287,6 +287,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-19', ref: 'P44b', kind: 'minor', text: 'Read n\u00e4itavad eBirdi 7 p\u00e4eva vaatlusi' },
       { date: '2026-09-19', ref: 'P45c', kind: 'minor', text: 'Telefonis infokaart vasakus alanurgas' },
       { date: '2026-09-20', ref: 'P47', kind: 'patch', text: 'GBIF-i andmed ainult Eestist' },
+      { date: '2026-11-30', ref: 'P190', kind: 'major', text: 'Nimekiri sama arvutusega mis kaart: v\u00f5imalus t\u00e4na v\u00f5i homme, r\u00fchmad t\u00f5endite j\u00e4rgi, minikaart ja kuude riba' },
     ],
   },
   {

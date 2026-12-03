@@ -472,6 +472,38 @@
     hookZoomClose(o.map);
     return { count: drawn, withSp: dec.withSp };
   }
+  // P190: Toenaosus list. s = ennustus_cache.list_summary v1 (compute-ennustus listSummary.ts), recent = the
+  // species' 7-day payload [{ d, lat, lon }]. Same crown rule as render() "Praegu": past-years crown from the
+  // batch, cells with a fresh report recomputed with the fresh part (this year dropped, no season cut).
+  // Returns null without a summary; pct null = no chance anywhere this month.
+  function listChance(s, recent, today) {
+    if (!s || s.v !== 1 || !(s.cs > 0)) return null;
+    var fi = freshIndex({ cellSize: s.cs }, recent || [], today || tallinnDay());
+    var rcMap = {}, i, best = null, freshDs = null, freshK = 0, freshLast = null, anyFresh = false;
+    for (i = 0; i < (s.rc || []).length; i++) { var e = s.rc[i]; rcMap[cellKey(e[0], e[1])] = e; }
+    var topKey = s.top ? cellKey(s.top[0], s.top[1]) : null;
+    if (s.top && !fi[topKey]) best = { gi: s.top[0], gj: s.top[1], sc: [s.top[2], s.top[3], 0, s.top[5]] };
+    for (var k in fi) {
+      if (!Object.prototype.hasOwnProperty.call(fi, k)) continue;
+      var f = fi[k];
+      anyFresh = true;
+      if (f.ds <= FRESH_MAX_DS && (freshDs === null || f.ds < freshDs || (f.ds === freshDs && f.k > freshK))) { freshDs = f.ds; freshK = f.k; freshLast = f.last; }
+      var rc = rcMap[k];
+      var h0 = rc ? rc[2] / 10000 : (k === topKey ? s.top[6] / 10000 : 0);
+      var own = rc ? rc[3] : (k === topKey ? s.top[3] : 0);
+      var fp = freshPct({ fresh: s.fresh }, f) / 100;
+      var pct = Math.min(CHANCE_CAP, Math.round((1 - (1 - fp) * (1 - h0)) * 100));
+      var sc = [pct, own, f.k, Math.round(h0 * 100)];
+      if (sc[0] > 0 && (!best || cmpScore(sc, best.sc) > 0)) best = { gi: f.gi, gj: f.gj, sc: sc };
+    }
+    var group = freshDs !== null ? 'fresh' : (anyFresh || s.n30 > 0) ? 'season' : 'off';
+    return {
+      pct: best ? best.sc[0] : null,
+      gi: best ? best.gi : null, gj: best ? best.gj : null,
+      lat: best ? (best.gi + 0.5) * s.cs : null, lon: best ? (best.gj + 0.5) * s.cs : null,
+      group: group, freshDs: freshDs, freshK: freshK, freshLast: freshLast
+    };
+  }
   function setView(v) {
     if (v !== 'now' && v !== 'best') return;
     state.view = v;
@@ -486,7 +518,7 @@
     bestMonth: bestMonth, binOf: binOf, styleFor: styleFor, candidates: candidates, seasonLabelEt: seasonLabelEt,
     cellBounds: cellBounds, popupHtml: popupHtml, legendHtml: legendHtml, render: render, setView: setView,
     forget: forget, getView: function () { return state.view; },
-    rerender: rerender, seasonPresence: seasonPresence, ownMasks: ownMasks, yearChipsHtml: yearChipsHtml, freshIndex: freshIndex, freshPct: freshPct, chanceFor: chanceFor, tallinnDay: tallinnDay
+    rerender: rerender, seasonPresence: seasonPresence, ownMasks: ownMasks, yearChipsHtml: yearChipsHtml, freshIndex: freshIndex, freshPct: freshPct, chanceFor: chanceFor, tallinnDay: tallinnDay, listChance: listChance
   };
   if (typeof window !== 'undefined') window.__bmProbRate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v16 - 2026-12-03 - P193a rate meta counts only the years a capped species' GBIF history covers (coverageY0)
 // redeploy-marker: v15 - 2026-11-30 - P190a ennustus_cache.list_summary (Toenaosus list: crown, month strip, recent cells)
 // redeploy-marker: v14 - 2026-11-29 - P189g meta.recent30 (records of the last 30 days, for the season cut)
 // redeploy-marker: v13 - 2026-11-28 - P189e fresh-report tier (Elurikkus distinct days since 2023) + FRESH_RATES into meta.fresh
@@ -37,7 +38,7 @@
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { buildRateMetaV2, tallinnToday, type YearRow, type RateMetaV2, type SpeciesObs } from './rateLayer.ts';
+import { buildRateMetaV2, coverageStartYear, tallinnToday, type YearRow, type RateMetaV2, type SpeciesObs } from './rateLayer.ts';
 import { buildListSummary, tallinnMonthIdx, type ListSummaryV1 } from './listSummary.ts';
 
 const corsHeaders = {
@@ -785,6 +786,7 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
       obs: rateObs,
       today: tallinnToday(),
       eluDates: eluHistory.map((r: { date?: string }) => String(r.date || '')),
+      coverageY0: coverageStartYear(gbifRows.map((r: { observed_at?: string }) => String(r.observed_at || ''))),
     });
   } catch (e) {
     console.error('[rate-layer]', speciesName, e);

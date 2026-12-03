@@ -26,6 +26,8 @@ export type RateMetaV2 = {
   cells: RateCellV2[];
   fresh?: FreshMeta;
   recent30?: number[][];
+  // P193a: first year counted (both "years with data" and "years with the species"); RATE_Y0 when complete.
+  coverageY0?: number;
 };
 
 export type FreshTier = 'rare' | 'scarce' | 'common';
@@ -137,6 +139,27 @@ export function decodeMasks(hex: string): number[] {
   return out;
 }
 
+// P193a: gbif_occurrences holds only the newest ~3,000 rows per species (gbif-bulk-refresh page cap), so a
+// common species' GBIF history can start in 2024-2025 while the birding years come from every species since
+// 2016. Such a species could never score more than a few years out of ten. When the history is cut, count
+// only the years it covers: from the first full GBIF year, or 2023 (Elurikkus era) if that is earlier.
+export const GBIF_CAP_ROWS = 2500;
+export const ELU_FULL_FROM = 2023;
+export function coverageStartYear(gbifDates: string[]): number {
+  let first = 0;
+  for (const d of gbifDates) {
+    const y = Number(String(d || '').slice(0, 4));
+    if (y >= RATE_Y0 && (!first || y < first)) first = y;
+  }
+  if (gbifDates.length < GBIF_CAP_ROWS || !first || first <= RATE_Y0) return RATE_Y0;
+  return Math.min(ELU_FULL_FROM, first + 1);
+}
+function coverageMask(y0: number): number {
+  let m = 0;
+  for (let y = Math.max(y0, RATE_Y0); y <= RATE_Y0 + 15; y++) m |= 1 << (y - RATE_Y0);
+  return m;
+}
+
 // Shortest circular run of months holding at least `share` of the species' month-years.
 export function seasonMonthsFrom(monthYears: number[], share: number = RATE_SEASON_SHARE): number[] {
   const total = monthYears.reduce((s, v) => s + v, 0);
@@ -197,9 +220,18 @@ export function effortMasks(rows: YearRow[]): Map<string, number[]> {
 }
 
 // meta v2 for ennustus_cells_cache.meta. Null when the species has no usable record since 2016.
-export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string; eluDates?: string[] }): RateMetaV2 | null {
+export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string; eluDates?: string[]; coverageY0?: number }): RateMetaV2 | null {
   const { cellSize, yearRows, obs, today, eluDates } = args;
-  const { byCell: sp, monthYears } = speciesMasks(obs, cellSize);
+  const cov = args.coverageY0 && args.coverageY0 > RATE_Y0 ? args.coverageY0 : RATE_Y0;
+  const keep = coverageMask(cov);
+  const masked = speciesMasks(obs, cellSize);
+  const sp = new Map<string, number[]>();
+  for (const [k, arr] of masked.byCell) sp.set(k, arr.map((v) => v & keep));
+  const monthYears = masked.byCell.size ? new Array(12).fill(0).map((_, m) => {
+    let mm = 0;
+    for (const arr of sp.values()) mm |= arr[m];
+    return popcount(mm);
+  }) : masked.monthYears;
   if (monthYears.reduce((s, v) => s + v, 0) === 0) return null;
   const eff = effortMasks(yearRows);
   const keys = new Set<string>([...eff.keys(), ...sp.keys()]);
@@ -208,10 +240,10 @@ export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; o
     const e = eff.get(k) || new Array(12).fill(0);
     const s = sp.get(k);
     // A real record of this species always makes that year count (Kristian's rule).
-    const any = e.map((v, m) => v | (s ? s[m] : 0));
+    const any = e.map((v, m) => (v & keep) | (s ? s[m] : 0));
     if (any.every((v) => v === 0)) continue;
     const [gi, gj] = k.split('|').map(Number);
-    cells.push([gi, gj, encodeMasks(any), s ? encodeMasks(s) : '']);
+    cells.push([gi, gj, encodeMasks(any), s && s.some((v) => v) ? encodeMasks(s) : '']);
   }
   cells.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const seasonMonths = seasonMonthsFrom(monthYears);
@@ -228,6 +260,7 @@ export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; o
     cells,
   };
   meta.recent30 = recentPointsFrom(obs, today);
+  if (cov > RATE_Y0) meta.coverageY0 = cov;
   if (eluDates) {
     const { tier, days } = freshTierFrom(eluDates);
     meta.fresh = { tier, days, r: FRESH_RATES[tier].map((row) => [...row]) };

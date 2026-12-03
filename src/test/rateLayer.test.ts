@@ -11,6 +11,8 @@ import {
   popcount,
   radiusFor,
   recentPointsFrom,
+  coverageStartYear,
+  GBIF_CAP_ROWS,
   seasonLabelFrom,
   seasonMonthsFrom,
   speciesMasks,
@@ -131,6 +133,34 @@ describe('buildRateMetaV2', () => {
       obs: [...obs, { lat: 58.12345, lon: 25.54321, date: '2026-11-20', source: 'elurikkus' }],
     });
     expect(m?.recent30).toEqual([[58.123, 25.543]]);
+  });
+});
+
+// P193a: capped GBIF history -> count only the covered years
+describe('coverageStartYear + coverageY0', () => {
+  const dates = (n: number, first: string): string[] => [first, ...new Array(n - 1).fill('2025-06-01')];
+  it('complete history (few rows, or starts in 2016) keeps 2016', () => {
+    expect(coverageStartYear(dates(400, '2021-05-01'))).toBe(2016);
+    expect(coverageStartYear(dates(GBIF_CAP_ROWS + 100, '2016-04-01'))).toBe(2016);
+    expect(coverageStartYear([])).toBe(2016);
+  });
+  it('capped history starting 2025 -> 2023 (Elurikkus era); starting 2021 -> 2022', () => {
+    expect(coverageStartYear(dates(GBIF_CAP_ROWS, '2025-03-09'))).toBe(2023);
+    expect(coverageStartYear(dates(GBIF_CAP_ROWS + 500, '2021-01-01'))).toBe(2022);
+  });
+  it('masks years before coverageY0 out of both the birding and the species years', () => {
+    const rows = [{ gi: 577, gj: 260, month: 3, yr_mask: 2047 }]; // April 2016..2026 birded
+    const obs: { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' }[] = [];
+    for (const y of [2018, 2023, 2024, 2025]) obs.push({ lat: 57.75, lon: 26.05, date: y + '-04-15', source: 'gbif' });
+    const full = buildRateMetaV2({ cellSize: 0.1, yearRows: rows, obs, today: '2026-12-03' });
+    const cut = buildRateMetaV2({ cellSize: 0.1, yearRows: rows, obs, today: '2026-12-03', coverageY0: 2023 });
+    const cf = full?.cells.find((x) => x[0] === 577 && x[1] === 260);
+    const cc = cut?.cells.find((x) => x[0] === 577 && x[1] === 260);
+    expect([popcount(decodeMasks(cf?.[3] || '')[3]), popcount(decodeMasks(cf?.[2] || '')[3])]).toEqual([4, 11]);
+    expect([popcount(decodeMasks(cc?.[3] || '')[3]), popcount(decodeMasks(cc?.[2] || '')[3])]).toEqual([3, 4]);
+    expect(cut?.coverageY0).toBe(2023);
+    expect(full?.coverageY0).toBeUndefined();
+    expect(cut?.monthYears[3]).toBe(3);
   });
 });
 

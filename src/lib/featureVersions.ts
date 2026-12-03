@@ -288,6 +288,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-19', ref: 'P45c', kind: 'minor', text: 'Telefonis infokaart vasakus alanurgas' },
       { date: '2026-09-20', ref: 'P47', kind: 'patch', text: 'GBIF-i andmed ainult Eestist' },
       { date: '2026-11-30', ref: 'P190', kind: 'major', text: 'Nimekiri sama arvutusega mis kaart: v\u00f5imalus t\u00e4na v\u00f5i homme, r\u00fchmad t\u00f5endite j\u00e4rgi, minikaart ja kuude riba' },
+      { date: '2026-12-03', ref: 'P190c', kind: 'patch', text: 'Minikaart p\u00e4ris kaardil (OpenStreetMap), rea vajutus avab t\u00f5en\u00e4osuse kaardi, varjatud kohaga teated hooaja r\u00fchmas' },
     ],
   },
   {

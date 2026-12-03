@@ -19066,8 +19066,11 @@ body:not([data-admin="1"]) .bm-admin-only { display: none; }
 #ennBox .eLNo{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10.5px;color:#4a5852}
 #ennBox .eLMo{display:flex;flex-direction:column;gap:3px;min-width:0}
 #ennBox .eLBars,#ennBox .eLLet{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
-#ennBox .eLBars{align-items:end;height:44px}
-#ennBox .eLBc{display:flex;align-items:flex-end;height:44px;border-radius:3px}
+#ennBox .eLBars{align-items:end;height:56px}
+#ennBox .eLBc{position:relative;display:flex;align-items:flex-end;height:56px;border-radius:3px}
+#ennBox .eLPv{position:absolute;left:50%;transform:translateX(-50%);font:500 9px system-ui;letter-spacing:-.04em;white-space:nowrap;color:#6c7f74}
+#ennBox .eLPv.pk{font-weight:700;color:#2d7a4b}
+#ennBox .eLPv.now{font-weight:700;color:#1f2a24}
 #ennBox .eLBc.now{background:#eef1ef}
 #ennBox .eLBc i{display:block;width:100%;border-radius:2px}
 #ennBox .eLLet span{text-align:center;font:600 10px system-ui;color:#6c7f74}
@@ -19606,12 +19609,15 @@ function _ennRow(n,s,lc,recent,pos,nowM,ov){
     var bars='',lets='';
     for(i=0;i<12;i++){
       var v=mo[i]==null?-1:mo[i], col=i===nowM?'#1f2a24':i===pk?'#2d7a4b':'#b5d8c1';
-      bars+='<span class="eLBc'+(i===nowM?' now':'')+'"><i style="height:'+(v>0?Math.max(3,v/1000*40):2).toFixed(0)+'px;background:'+(v>0?col:'#e3e8e4')+'"></i></span>';
+      // P190d: % above every month bar (same rule as the map popup: shown only when the share is > 0)
+      var bh=v>0?Math.max(3,Math.round(v/1000*40)):2, pv=v>0?Math.round(v/10):0;
+      bars+='<span class="eLBc'+(i===nowM?' now':'')+'"><i style="height:'+bh+'px;background:'+(v>0?col:'#e3e8e4')+'"></i>'
+        +(pv>0?'<b class="eLPv'+(i===nowM?' now':i===pk?' pk':'')+'" style="bottom:'+(bh+2)+'px">'+pv+'%</b>':'')+'</span>';
       lets+='<span'+(i===nowM?' class="now"':'')+'>'+ENN_MON_L[i]+'</span>';
     }
     h+='<div class="eLDet"><span class="eLMap">'+ENN_TILES+marks+crown+you
       +(marks?'':'<span class="eLNo">30 p teateid pole</span>')+'</span>'
-      +'<span class="eLMo"><span class="eLBars">'+bars+'</span><span class="eLLet">'+lets+'</span><span class="eLPk">'+_ennEsc(peakTxt)+'</span></span></div>';
+      +'<span class="eLMo"><span class="eLBars">'+bars+'</span><span class="eLLet">'+lets+'</span><span class="eLPk">'+_ennEsc(peakTxt)+(peakTxt?' \u00b7 ':'')+'% = mitmel aastal sel kuul n\u00e4htud</span></span></div>';
   }
   return h+'</div>';
 }

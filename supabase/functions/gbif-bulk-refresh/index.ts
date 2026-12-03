@@ -1,3 +1,4 @@
+// redeploy-marker: P193b-2 2026-12-03 - mode "cellyears": paged GBIF history -> gbif_cell_years (runCellYears)
 // P3 2026-09-05: country/year_from/rarity filter/density gate/country_code (ennustus P3)
 // gbif-bulk-refresh
 // GBIF occurrence ingest → public.gbif_occurrences (HISTORY backbone).
@@ -7,12 +8,15 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  aggregateCellYears,
   buildCountUrl,
+  buildYearPageUrl,
   buildOccurrenceUrl,
   type CountryCode,
   DENSITY_YEAR_FROM,
   isCountry,
   MAX_CELL_ROWS_DEFAULT,
+  nextPageState,
   selectSpecies,
   YEAR_FROM_MIN,
 } from "./lib.ts";
@@ -78,6 +82,7 @@ Deno.serve(async (req) => {
   const yearTo = nowY;
 
   const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
+  if (body?.mode === "cellyears") return json(await runCellYears(sb, body));
 
   const metaResp = await fetch(SPECIES_META_URL + "?t=" + Date.now());
   if (!metaResp.ok) return json({ error: "species_meta_fetch_failed", status: metaResp.status }, 500);
@@ -218,4 +223,81 @@ async function fetchWithBackoff(url: string, tries = 4): Promise<Response> {
     delay *= 2;
   }
   return fetch(url);
+}
+
+// ---------------------------------------------------------------------------
+// P193b-2: mode "cellyears". Works through public.gbif_backfill_state (species x year), one GBIF
+// page (300 records) at a time, ~1 request per second, until the time budget is used up. Each page
+// is folded into 0.05 deg cell x month year masks and ORed into public.gbif_cell_years.
+// Body: { mode: "cellyears", budget_ms?: 10000..140000, delay_ms?: 250..5000, reset_year?: number }
+// reset_year (monthly refresh): every row of that year starts again from offset 0.
+type StateRow = { species_name: string; taxon_key: number; year: number; next_offset: number; rows_seen: number };
+type CellYearsResult = {
+  ok: boolean; mode: "cellyears"; pages: number; records: number; cells_merged: number;
+  items_done: number; pending_left: number | null; stopped: string; reset_rows?: number;
+  last?: { species_name: string; year: number; next_offset: number; total: number | null } | null;
+};
+// deno-lint-ignore no-explicit-any
+async function runCellYears(sb: any, body: Record<string, unknown>): Promise<CellYearsResult> {
+  const clamp = (v: unknown, lo: number, hi: number, d: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+  };
+  const budget = clamp(body.budget_ms, 10000, 140000, 100000);
+  const delay = clamp(body.delay_ms, 250, 5000, 1000);
+  const t0 = Date.now();
+  const res: CellYearsResult = { ok: true, mode: "cellyears", pages: 0, records: 0, cells_merged: 0, items_done: 0, pending_left: null, stopped: "budget", last: null };
+
+  const resetYear = Number(body.reset_year);
+  if (Number.isInteger(resetYear) && resetYear >= 2016) {
+    const { data, error } = await sb.from("gbif_backfill_state")
+      .update({ next_offset: 0, rows_seen: 0, total: null, done: false, last_error: null, updated_at: new Date().toISOString() })
+      .eq("year", resetYear).select("species_name");
+    if (error) return { ...res, ok: false, stopped: "reset_failed: " + error.message };
+    res.reset_rows = (data || []).length;
+  }
+
+  let cur: StateRow | null = null;
+  while (Date.now() - t0 < budget - 8000) {
+    if (!cur) {
+      const { data, error } = await sb.from("gbif_backfill_state")
+        .select("species_name,taxon_key,year,next_offset,rows_seen")
+        .eq("done", false).order("species_name").order("year").limit(1).maybeSingle();
+      if (error) { res.ok = false; res.stopped = "state_read_failed: " + error.message; break; }
+      if (!data) { res.stopped = "nothing_pending"; break; }
+      cur = data as StateRow;
+    }
+    const r = await fetchWithBackoff(buildYearPageUrl(cur.taxon_key, cur.year, cur.next_offset));
+    if (!r.ok) {
+      await sb.from("gbif_backfill_state").update({ last_error: "http " + r.status, updated_at: new Date().toISOString() })
+        .eq("species_name", cur.species_name).eq("year", cur.year);
+      res.stopped = "gbif_http_" + r.status;
+      break;
+    }
+    const j = await r.json() as { results?: unknown[]; count?: number; endOfRecords?: boolean };
+    const results = (j.results || []) as Parameters<typeof aggregateCellYears>[1];
+    const cells = aggregateCellYears(cur.species_name, results);
+    if (cells.length) {
+      const { data: merged, error: mErr } = await sb.rpc("gbif_cell_years_merge", { p: cells });
+      if (mErr) { res.ok = false; res.stopped = "merge_failed: " + mErr.message; break; }
+      res.cells_merged += Number(merged) || 0;
+    }
+    const total = Number(j.count) || 0;
+    const st = nextPageState(cur.next_offset, results.length, total, !!j.endOfRecords);
+    const upd: { next_offset: number; rows_seen: number; total: number; done: boolean; last_error: string | null; updated_at: string } = {
+      next_offset: st.nextOffset, rows_seen: cur.rows_seen + results.length, total, done: st.done,
+      last_error: st.capped ? "offset_cap_100k" : null, updated_at: new Date().toISOString(),
+    };
+    const { error: uErr } = await sb.from("gbif_backfill_state").update(upd)
+      .eq("species_name", cur.species_name).eq("year", cur.year);
+    if (uErr) { res.ok = false; res.stopped = "state_write_failed: " + uErr.message; break; }
+    res.pages++;
+    res.records += results.length;
+    res.last = { species_name: cur.species_name, year: cur.year, next_offset: st.nextOffset, total };
+    if (st.done) { res.items_done++; cur = null; } else { cur = { ...cur, next_offset: st.nextOffset, rows_seen: upd.rows_seen }; }
+    await new Promise((ok) => setTimeout(ok, delay));
+  }
+  const { count } = await sb.from("gbif_backfill_state").select("species_name", { count: "exact", head: true }).eq("done", false);
+  res.pending_left = typeof count === "number" ? count : null;
+  return res;
 }

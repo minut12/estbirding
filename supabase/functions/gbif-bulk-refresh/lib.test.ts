@@ -95,3 +95,61 @@ Deno.test("isCountry: narrows only the six known codes", () => {
   assertFalse(isCountry(1));
   assertFalse(isCountry(null));
 });
+
+// P193b-2: cellyears helpers
+import {
+  aggregateCellYears,
+  buildYearPageUrl,
+  cellIndex,
+  nextPageState,
+  recordYearMonth,
+} from "./lib.ts";
+
+Deno.test("buildYearPageUrl: EE, single year, page offset", () => {
+  const url = buildYearPageUrl(2492942, 2019, 600);
+  assertStringIncludes(url, "taxonKey=2492942");
+  assertStringIncludes(url, "country=EE");
+  assertStringIncludes(url, "&year=2019&");
+  assertStringIncludes(url, "limit=300&offset=600");
+});
+
+Deno.test("cellIndex: 0.05 deg cells nest in 0.10 / 0.15 / 0.20", () => {
+  assertEquals(cellIndex(58.38), 1167);
+  assertEquals(cellIndex(58.35), 1167);
+  for (const v of [58.0001, 58.149, 58.151, 26.72, 21.95]) {
+    const c = (cellIndex(v) + 0.5) * 0.05;
+    for (const s of [0.1, 0.15, 0.2]) assertEquals(Math.floor(c / s + 1e-9), Math.floor(v / s));
+  }
+});
+
+Deno.test("recordYearMonth: uses year/month fields, drops 1 January and pre-2016", () => {
+  assertEquals(recordYearMonth({ year: 2019, month: 4, day: 12 }), { y: 2019, m: 4 });
+  assertEquals(recordYearMonth({ year: 2019, month: 1, day: 1 }), null);
+  assertEquals(recordYearMonth({ year: 2019, month: 1, day: 2 }), { y: 2019, m: 1 });
+  assertEquals(recordYearMonth({ year: 2015, month: 6, day: 1 }), null);
+  assertEquals(recordYearMonth({ eventDate: "2021-05-03T08:00" }), { y: 2021, m: 5 });
+  assertEquals(recordYearMonth({ eventDate: "2021" }), null);
+});
+
+Deno.test("aggregateCellYears: one row per cell and month, years ORed, out-of-Estonia dropped", () => {
+  const rows = aggregateCellYears("Kablik", [
+    { decimalLatitude: 58.38, decimalLongitude: 26.72, year: 2019, month: 4, day: 3 },
+    { decimalLatitude: 58.37, decimalLongitude: 26.73, year: 2019, month: 4, day: 9 },
+    { decimalLatitude: 58.38, decimalLongitude: 26.72, year: 2021, month: 4, day: 3 },
+    { decimalLatitude: 58.38, decimalLongitude: 26.72, year: 2021, month: 5, day: 3 },
+    { decimalLatitude: 60.5, decimalLongitude: 26.72, year: 2021, month: 5, day: 3 },
+    { decimalLatitude: null, decimalLongitude: 26.72, year: 2021, month: 5, day: 3 },
+  ]);
+  assertEquals(rows.length, 2);
+  const apr = rows.find((r) => r.month === 3)!;
+  assertEquals(apr.yr_mask, (1 << 3) | (1 << 5));
+  assertEquals([apr.gi, apr.gj], [1167, 534]);
+  assert(rows.every((r) => r.species_name === "Kablik"));
+});
+
+Deno.test("nextPageState: endOfRecords, count reached, and the 100k offset ceiling", () => {
+  assertEquals(nextPageState(0, 300, 1000, false), { nextOffset: 300, done: false, capped: false });
+  assertEquals(nextPageState(900, 100, 1000, true), { nextOffset: 1000, done: true, capped: false });
+  assertEquals(nextPageState(600, 300, 900, false).done, true);
+  assertEquals(nextPageState(99600, 300, 150000, false), { nextOffset: 99900, done: true, capped: true });
+});

@@ -1,3 +1,4 @@
+// redeploy-marker: P193b-2b 2026-12-04 - cellyears: month paging for species-years over GBIF's 10k offset limit, 25 s fetch timeout
 // redeploy-marker: P193b-2 2026-12-03 - mode "cellyears": paged GBIF history -> gbif_cell_years (runCellYears)
 // P3 2026-09-05: country/year_from/rarity filter/density gate/country_code (ennustus P3)
 // gbif-bulk-refresh
@@ -16,8 +17,9 @@ import {
   DENSITY_YEAR_FROM,
   isCountry,
   MAX_CELL_ROWS_DEFAULT,
-  nextPageState,
+  nextCursor,
   selectSpecies,
+  yearTooBig,
   YEAR_FROM_MIN,
 } from "./lib.ts";
 
@@ -213,16 +215,17 @@ async function pullOccurrences(
 }
 
 // Retry GBIF on 429 / 5xx with exponential backoff.
-async function fetchWithBackoff(url: string, tries = 4): Promise<Response> {
+async function fetchWithBackoff(url: string, timeoutMs = 0, tries = 4): Promise<Response> {
   let delay = 500;
+  const opts = () => (timeoutMs > 0 ? { signal: AbortSignal.timeout(timeoutMs) } : {});
   for (let i = 0; i < tries; i++) {
-    const r = await fetch(url);
+    const r = await fetch(url, opts());
     if (r.status !== 429 && r.status < 500) return r;
     if (i === tries - 1) return r;
     await new Promise((res) => setTimeout(res, delay));
     delay *= 2;
   }
-  return fetch(url);
+  return fetch(url, opts());
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +234,7 @@ async function fetchWithBackoff(url: string, tries = 4): Promise<Response> {
 // is folded into 0.05 deg cell x month year masks and ORed into public.gbif_cell_years.
 // Body: { mode: "cellyears", budget_ms?: 10000..140000, delay_ms?: 250..5000, reset_year?: number }
 // reset_year (monthly refresh): every row of that year starts again from offset 0.
-type StateRow = { species_name: string; taxon_key: number; year: number; next_offset: number; rows_seen: number };
+type StateRow = { species_name: string; taxon_key: number; year: number; next_offset: number; rows_seen: number; total: number | null; month_cursor: number | null };
 type CellYearsResult = {
   ok: boolean; mode: "cellyears"; pages: number; records: number; cells_merged: number;
   items_done: number; pending_left: number | null; stopped: string; reset_rows?: number;
@@ -261,13 +264,27 @@ async function runCellYears(sb: any, body: Record<string, unknown>): Promise<Cel
   while (Date.now() - t0 < budget - 8000) {
     if (!cur) {
       const { data, error } = await sb.from("gbif_backfill_state")
-        .select("species_name,taxon_key,year,next_offset,rows_seen")
+        .select("species_name,taxon_key,year,next_offset,rows_seen,total,month_cursor")
         .eq("done", false).order("species_name").order("year").limit(1).maybeSingle();
       if (error) { res.ok = false; res.stopped = "state_read_failed: " + error.message; break; }
       if (!data) { res.stopped = "nothing_pending"; break; }
       cur = data as StateRow;
+      // A year already known to be too big (e.g. stuck at offset 10,200) goes straight to month mode.
+      if (cur.month_cursor == null && cur.total != null && yearTooBig(cur.total)) {
+        cur = { ...cur, month_cursor: 1, next_offset: 0 };
+        await sb.from("gbif_backfill_state").update({ month_cursor: 1, next_offset: 0, last_error: "month_mode", updated_at: new Date().toISOString() })
+          .eq("species_name", cur.species_name).eq("year", cur.year);
+      }
     }
-    const r = await fetchWithBackoff(buildYearPageUrl(cur.taxon_key, cur.year, cur.next_offset));
+    let r: Response;
+    try {
+      r = await fetchWithBackoff(buildYearPageUrl(cur.taxon_key, cur.year, cur.next_offset, cur.month_cursor), 25000);
+    } catch (e) {
+      await sb.from("gbif_backfill_state").update({ last_error: "fetch " + String(e).slice(0, 80), updated_at: new Date().toISOString() })
+        .eq("species_name", cur.species_name).eq("year", cur.year);
+      res.stopped = "gbif_fetch_error";
+      break;
+    }
     if (!r.ok) {
       await sb.from("gbif_backfill_state").update({ last_error: "http " + r.status, updated_at: new Date().toISOString() })
         .eq("species_name", cur.species_name).eq("year", cur.year);
@@ -282,19 +299,21 @@ async function runCellYears(sb: any, body: Record<string, unknown>): Promise<Cel
       if (mErr) { res.ok = false; res.stopped = "merge_failed: " + mErr.message; break; }
       res.cells_merged += Number(merged) || 0;
     }
-    const total = Number(j.count) || 0;
-    const st = nextPageState(cur.next_offset, results.length, total, !!j.endOfRecords);
-    const upd: { next_offset: number; rows_seen: number; total: number; done: boolean; last_error: string | null; updated_at: string } = {
-      next_offset: st.nextOffset, rows_seen: cur.rows_seen + results.length, total, done: st.done,
-      last_error: st.capped ? "offset_cap_100k" : null, updated_at: new Date().toISOString(),
+    const count = Number(j.count) || 0;
+    const st = nextCursor(cur, results.length, count, !!j.endOfRecords);
+    // total keeps the whole year's count (year mode) so a stuck big year can be recognised later.
+    const total: number = cur.month_cursor == null ? count : (cur.total ?? count);
+    const upd: { next_offset: number; month_cursor: number | null; rows_seen: number; total: number; done: boolean; last_error: string | null; updated_at: string } = {
+      next_offset: st.next_offset, month_cursor: st.month_cursor, rows_seen: cur.rows_seen + results.length, total, done: st.done,
+      last_error: st.note, updated_at: new Date().toISOString(),
     };
     const { error: uErr } = await sb.from("gbif_backfill_state").update(upd)
       .eq("species_name", cur.species_name).eq("year", cur.year);
     if (uErr) { res.ok = false; res.stopped = "state_write_failed: " + uErr.message; break; }
     res.pages++;
     res.records += results.length;
-    res.last = { species_name: cur.species_name, year: cur.year, next_offset: st.nextOffset, total };
-    if (st.done) { res.items_done++; cur = null; } else { cur = { ...cur, next_offset: st.nextOffset, rows_seen: upd.rows_seen }; }
+    res.last = { species_name: cur.species_name, year: cur.year, next_offset: st.next_offset, total };
+    if (st.done) { res.items_done++; cur = null; } else { cur = { ...cur, next_offset: st.next_offset, month_cursor: st.month_cursor, rows_seen: upd.rows_seen, total }; }
     await new Promise((ok) => setTimeout(ok, delay));
   }
   const { count } = await sb.from("gbif_backfill_state").select("species_name", { count: "exact", head: true }).eq("done", false);

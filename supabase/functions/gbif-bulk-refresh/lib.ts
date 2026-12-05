@@ -81,7 +81,9 @@ export function selectSpecies(
 export const CELL_DEG = 0.05;
 export const CELL_Y0 = 2016;
 export const CELL_BBOX = { minLat: 57.3, maxLat: 59.9, minLon: 21.3, maxLon: 28.5 };
-export const GBIF_OFFSET_MAX = 100000; // GBIF search: offset + limit must stay <= 100,000
+// P193b-2b: GBIF search does not answer past offset 10,000 in practice (offset 10,200 hangs, 9,600 works),
+// so a species-year with more records is paged month by month instead.
+export const GBIF_OFFSET_MAX = 10000;
 
 export interface GbifRecord {
   decimalLatitude?: number | null;
@@ -104,9 +106,9 @@ export function cellIndex(v: number): number {
   return Math.floor(v / CELL_DEG + 1e-9);
 }
 
-export function buildYearPageUrl(taxonKey: number, year: number, offset: number): string {
+export function buildYearPageUrl(taxonKey: number, year: number, offset: number, month?: number | null): string {
   return `https://api.gbif.org/v1/occurrence/search?taxonKey=${taxonKey}&country=EE&hasCoordinate=true` +
-    `&year=${year}&limit=300&offset=${offset}`;
+    `&year=${year}${month ? `&month=${month}` : ""}&limit=300&offset=${offset}`;
 }
 
 // Year and month (1..12) of a record; null when unusable. GBIF turns partial dates into
@@ -152,4 +154,34 @@ export function nextPageState(
   const nextOffset = prevOffset + pageLen;
   const capped = !endOfRecords && nextOffset + 300 > GBIF_OFFSET_MAX && nextOffset < count;
   return { nextOffset, done: endOfRecords || pageLen === 0 || nextOffset >= count || capped, capped };
+}
+
+// P193b-2b: cursor for one species-year. Year mode (month null) pages the whole year; when the year has
+// more records than fit under GBIF's offset ceiling, it switches to month mode (1..12), each month paged
+// from offset 0. Re-fetching pages is harmless: masks are ORed in.
+export interface Cursor {
+  next_offset: number;
+  month_cursor: number | null;
+  done: boolean;
+  note: string | null;
+}
+export function yearTooBig(count: number): boolean {
+  return count > GBIF_OFFSET_MAX - 300;
+}
+export function nextCursor(
+  cur: { next_offset: number; month_cursor: number | null },
+  pageLen: number,
+  count: number,
+  endOfRecords: boolean,
+): Cursor {
+  if (cur.month_cursor == null) {
+    if (yearTooBig(count)) return { next_offset: 0, month_cursor: 1, done: false, note: "month_mode" };
+    const st = nextPageState(cur.next_offset, pageLen, count, endOfRecords);
+    return { next_offset: st.nextOffset, month_cursor: null, done: st.done, note: st.capped ? "offset_cap" : null };
+  }
+  const st = nextPageState(cur.next_offset, pageLen, count, endOfRecords);
+  if (!st.done) return { next_offset: st.nextOffset, month_cursor: cur.month_cursor, done: false, note: null };
+  const note = st.capped ? "offset_cap_month_" + cur.month_cursor : null;
+  if (cur.month_cursor >= 12) return { next_offset: st.nextOffset, month_cursor: 12, done: true, note };
+  return { next_offset: 0, month_cursor: cur.month_cursor + 1, done: false, note };
 }

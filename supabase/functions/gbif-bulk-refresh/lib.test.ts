@@ -101,6 +101,7 @@ import {
   aggregateCellYears,
   buildYearPageUrl,
   cellIndex,
+  nextCursor,
   nextPageState,
   recordYearMonth,
 } from "./lib.ts";
@@ -147,9 +148,25 @@ Deno.test("aggregateCellYears: one row per cell and month, years ORed, out-of-Es
   assert(rows.every((r) => r.species_name === "Kablik"));
 });
 
-Deno.test("nextPageState: endOfRecords, count reached, and the 100k offset ceiling", () => {
+Deno.test("nextPageState: endOfRecords, count reached, and the 10k offset ceiling", () => {
   assertEquals(nextPageState(0, 300, 1000, false), { nextOffset: 300, done: false, capped: false });
   assertEquals(nextPageState(900, 100, 1000, true), { nextOffset: 1000, done: true, capped: false });
   assertEquals(nextPageState(600, 300, 900, false).done, true);
-  assertEquals(nextPageState(99600, 300, 150000, false), { nextOffset: 99900, done: true, capped: true });
+  assertEquals(nextPageState(9600, 300, 11475, false), { nextOffset: 9900, done: true, capped: true });
+});
+
+Deno.test("buildYearPageUrl: month filter only in month mode", () => {
+  assertFalse(buildYearPageUrl(2494422, 2025, 0).includes("month="));
+  assertStringIncludes(buildYearPageUrl(2494422, 2025, 300, 4), "&year=2025&month=4&limit=300&offset=300");
+});
+
+Deno.test("nextCursor: small year pages through; big year switches to months 1..12", () => {
+  assertEquals(nextCursor({ next_offset: 0, month_cursor: null }, 300, 1000, false), { next_offset: 300, month_cursor: null, done: false, note: null });
+  assertEquals(nextCursor({ next_offset: 900, month_cursor: null }, 100, 1000, true).done, true);
+  // Metsvint 2025: 11,475 records -> month mode from January
+  assertEquals(nextCursor({ next_offset: 0, month_cursor: null }, 300, 11475, false), { next_offset: 0, month_cursor: 1, done: false, note: "month_mode" });
+  // inside a month: keep paging, then move to the next month, done after December
+  assertEquals(nextCursor({ next_offset: 0, month_cursor: 5 }, 300, 2100, false), { next_offset: 300, month_cursor: 5, done: false, note: null });
+  assertEquals(nextCursor({ next_offset: 1800, month_cursor: 5 }, 300, 2100, true), { next_offset: 0, month_cursor: 6, done: false, note: null });
+  assertEquals(nextCursor({ next_offset: 0, month_cursor: 12 }, 40, 40, true).done, true);
 });

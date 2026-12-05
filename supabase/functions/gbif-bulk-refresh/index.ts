@@ -1,3 +1,4 @@
+// redeploy-marker: P193b-2c 2026-12-05 - reset_year also clears month_cursor
 // redeploy-marker: P193b-2b 2026-12-04 - cellyears: month paging for species-years over GBIF's 10k offset limit, 25 s fetch timeout
 // redeploy-marker: P193b-2 2026-12-03 - mode "cellyears": paged GBIF history -> gbif_cell_years (runCellYears)
 // P3 2026-09-05: country/year_from/rarity filter/density gate/country_code (ennustus P3)
@@ -254,7 +255,7 @@ async function runCellYears(sb: any, body: Record<string, unknown>): Promise<Cel
   const resetYear = Number(body.reset_year);
   if (Number.isInteger(resetYear) && resetYear >= 2016) {
     const { data, error } = await sb.from("gbif_backfill_state")
-      .update({ next_offset: 0, rows_seen: 0, total: null, done: false, last_error: null, updated_at: new Date().toISOString() })
+      .update({ next_offset: 0, month_cursor: null, rows_seen: 0, total: null, done: false, last_error: null, updated_at: new Date().toISOString() })
       .eq("year", resetYear).select("species_name");
     if (error) return { ...res, ok: false, stopped: "reset_failed: " + error.message };
     res.reset_rows = (data || []).length;

@@ -164,6 +164,27 @@ describe('coverageStartYear + coverageY0', () => {
   });
 });
 
+describe('extraMasks (P193b-4)', () => {
+  it('ORs gbif_cell_years masks into the species years without a coverage cut', () => {
+    const rows = [{ gi: 577, gj: 260, month: 3, yr_mask: 2047 }]; // April 2016..2026 birded
+    const obs: { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' }[] = [
+      { lat: 57.75, lon: 26.05, date: '2025-04-15', source: 'gbif' },
+    ];
+    // full history says the species was there in April 2016..2023 (bits 0..7)
+    const extra = [{ gi: 577, gj: 260, month: 3, yr_mask: 0xff }, { gi: 577, gj: 260, month: 12, yr_mask: 1 }];
+    const m = buildRateMetaV2({ cellSize: 0.1, yearRows: rows, obs, today: '2026-12-05', extraMasks: extra });
+    const c = m?.cells.find((x) => x[0] === 577 && x[1] === 260);
+    expect(popcount(decodeMasks(c?.[3] || '')[3])).toBe(9); // 2016..2023 + 2025
+    expect(popcount(decodeMasks(c?.[2] || '')[3])).toBe(11);
+    expect(m?.monthYears[3]).toBe(9);
+    expect(m?.coverageY0).toBeUndefined();
+  });
+  it('extra masks alone are enough for a meta (species with no capped points)', () => {
+    const m = buildRateMetaV2({ cellSize: 0.1, yearRows: [], obs: [], today: '2026-12-05', extraMasks: [{ gi: 580, gj: 250, month: 4, yr_mask: 3 }] });
+    expect(m?.monthYears[4]).toBe(2);
+  });
+});
+
 describe('recentPointsFrom (P189g)', () => {
   type O = { lat: number; lon: number; date: string; source: 'gbif' | 'elurikkus' };
   const o = (lat: number, lon: number, date: string): O => ({ lat, lon, date, source: 'elurikkus' });

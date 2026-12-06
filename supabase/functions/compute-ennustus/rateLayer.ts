@@ -220,11 +220,25 @@ export function effortMasks(rows: YearRow[]): Map<string, number[]> {
 }
 
 // meta v2 for ennustus_cells_cache.meta. Null when the species has no usable record since 2016.
-export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string; eluDates?: string[]; coverageY0?: number }): RateMetaV2 | null {
+// P193b-4: extraMasks = the species' own years per cell and month from gbif_cell_years (full GBIF history,
+// already rolled up to cellSize by the gbif_cell_years_for RPC). ORed into the masks from point records.
+export function mergeExtraMasks(byCell: Map<string, number[]>, extra: YearRow[]): void {
+  for (const r of extra) {
+    const m = Number(r.month);
+    if (!(m >= 0 && m <= 11)) continue;
+    const k = key(r.gi, r.gj);
+    const arr = byCell.get(k) || new Array(12).fill(0);
+    arr[m] |= Number(r.yr_mask) || 0;
+    byCell.set(k, arr);
+  }
+}
+
+export function buildRateMetaV2(args: { cellSize: number; yearRows: YearRow[]; obs: SpeciesObs[]; today: string; eluDates?: string[]; coverageY0?: number; extraMasks?: YearRow[] }): RateMetaV2 | null {
   const { cellSize, yearRows, obs, today, eluDates } = args;
   const cov = args.coverageY0 && args.coverageY0 > RATE_Y0 ? args.coverageY0 : RATE_Y0;
   const keep = coverageMask(cov);
   const masked = speciesMasks(obs, cellSize);
+  if (args.extraMasks && args.extraMasks.length) mergeExtraMasks(masked.byCell, args.extraMasks);
   const sp = new Map<string, number[]>();
   for (const [k, arr] of masked.byCell) sp.set(k, arr.map((v) => v & keep));
   const monthYears = masked.byCell.size ? new Array(12).fill(0).map((_, m) => {

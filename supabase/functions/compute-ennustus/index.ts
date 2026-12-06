@@ -1,4 +1,5 @@
 // compute-ennustus
+// redeploy-marker: v17 - 2026-12-05 - P193b-4 species with a complete gbif_cell_years history use it (full 2016+ years) and drop coverageY0
 // redeploy-marker: v16 - 2026-12-03 - P193a rate meta counts only the years a capped species' GBIF history covers (coverageY0)
 // redeploy-marker: v15 - 2026-11-30 - P190a ennustus_cache.list_summary (Toenaosus list: crown, month strip, recent cells)
 // redeploy-marker: v14 - 2026-11-29 - P189g meta.recent30 (records of the last 30 days, for the season cut)
@@ -655,6 +656,20 @@ async function fetchYears(supabase: any, cellSize: number): Promise<YearRow[]> {
   }
   return out;
 }
+// P193b-4: the species' own years from gbif_cell_years, rolled up to cellSize server-side. The RPC returns
+// one jsonb array [[gi, gj, month, yr_mask], ...] (no PostgREST row cap) and [] unless every year of the
+// species has completed at least once in gbif_backfill_state.
+async function loadCellYears(supabase: any, speciesName: string, cellSize: number): Promise<YearRow[]> {
+  const { data, error } = await supabase.rpc('gbif_cell_years_for', { p_species: speciesName, p_size: cellSize });
+  if (error) throw new Error('gbif_cell_years_for failed: ' + error.message);
+  if (!Array.isArray(data)) return [];
+  const out: YearRow[] = [];
+  for (const r of data) {
+    if (!Array.isArray(r) || r.length < 4) continue;
+    out.push({ gi: Number(r[0]), gj: Number(r[1]), month: Number(r[2]), yr_mask: Number(r[3]) });
+  }
+  return out;
+}
 function loadYears(supabase: any, cellSize: number): Promise<YearRow[]> {
   let p = yearsCache.get(cellSize);
   if (!p) {
@@ -776,6 +791,8 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
   let rateMeta: RateMetaV2 | null = null;
   try {
     const yearRows = await loadYears(supabase, probCellSize);
+    // P193b-4: full GBIF history for backfilled species (empty until all 11 years have completed once).
+    const extraMasks = await loadCellYears(supabase, speciesName, probCellSize);
     const rateObs: SpeciesObs[] = [
       ...gbifRows.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.observed_at || ''), source: 'gbif' })),
       ...eluHistory.map((r: any): SpeciesObs => ({ lat: Number(r.lat), lon: Number(r.lon), date: String(r.date || ''), source: 'elurikkus' })),
@@ -786,7 +803,8 @@ async function computeSpecies(supabase: any, speciesName: string, taxonKey: any)
       obs: rateObs,
       today: tallinnToday(),
       eluDates: eluHistory.map((r: { date?: string }) => String(r.date || '')),
-      coverageY0: coverageStartYear(gbifRows.map((r: { observed_at?: string }) => String(r.observed_at || ''))),
+      coverageY0: extraMasks.length ? undefined : coverageStartYear(gbifRows.map((r: { observed_at?: string }) => String(r.observed_at || ''))),
+      extraMasks,
     });
   } catch (e) {
     console.error('[rate-layer]', speciesName, e);

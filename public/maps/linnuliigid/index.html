@@ -12355,7 +12355,7 @@ function __bmHistModal(sec, name){
       slot.innerHTML = '<div class="bm-sim-l">Vaatlused n&auml;dalate kaupa</div>'
         + '<svg class="bm-sim-histsvg" viewBox="0 -14 520 94" role="img" aria-label="Vaatlused n&auml;dalate kaupa">' + svg + '</svg>'
         + '<div class="bm-sim-cred">Elurikkus, k&otilde;ik aastad &middot; ' + total + (total === 1 ? ' vaatlus' : ' vaatlust')
-        + ' &middot; roheline = praegune n&auml;dal</div>';
+        + (wk[cur - 1] > 0 ? ' &middot; roheline = praegune n&auml;dal' : '') + '</div>'; // P194: legend only when the current week has a bar
     }).catch(function(){});
   } catch (e) {}
 }

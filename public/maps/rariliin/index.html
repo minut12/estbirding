@@ -431,6 +431,21 @@ html:not(.sb-classic) #hideSeenToggle{width:42px;height:24px;padding:0;border-ra
 html:not(.sb-classic) #hideSeenToggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--sb-bg);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
 html:not(.sb-classic) #hideSeenToggle.on{background:var(--sb-primary)}
 html:not(.sb-classic) #hideSeenToggle.on::after{transform:translateX(18px)}
+/* P195 Talverarid: switch, note, list section, pin badge, card tag */
+html{--rl-winter:#3a6ea5;--rl-winter-soft:#e6eef8}
+html:not(.sb-classic) #winterToggle{width:42px;height:24px;padding:0;border-radius:12px;border:0;background:var(--sb-line);position:relative;font-size:0;color:transparent;cursor:pointer;box-shadow:none}
+html:not(.sb-classic) #winterToggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--sb-bg);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
+html:not(.sb-classic) #winterToggle.on{background:var(--sb-primary)}
+html:not(.sb-classic) #winterToggle.on::after{transform:translateX(18px)}
+html:not(.sb-classic) #winterToggle:disabled{opacity:.45;cursor:default}
+html:not(.sb-classic) .sb-wnote{margin-top:-6px;font-size:12px;line-height:1.35;color:var(--sb-muted)}
+html:not(.sb-classic) .sb-sec.w{color:var(--rl-winter)}
+html:not(.sb-classic) .sb-sec.w .n{background:var(--rl-winter-soft);color:var(--rl-winter)}
+html:not(.sb-classic) .sb-wsub{padding:2px 12px 6px;font-size:12px;color:var(--sb-muted);border-bottom:1px solid var(--sb-line2)}
+html:not(.sb-classic) .sb-wsub:empty{display:none}
+.bm-pin.is-winter:not(.is-d0):not(.is-d1):not(.is-approx) .bm-pin-shape{border-color:var(--rl-winter)}
+.bm-pin-wf{position:absolute;right:-4px;top:32px;z-index:2;width:16px;height:16px;border-radius:50%;background:var(--rl-winter);color:#fff;font:700 12px/16px system-ui,Arial,sans-serif;text-align:center;box-shadow:0 0 0 1.5px #fff}
+.bm-card-wt{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:var(--rl-winter-soft);color:var(--rl-winter);font:600 12px/1.4 system-ui,Arial,sans-serif}
 /* Allikas segment */
 html:not(.sb-classic) .sb-seg{display:inline-flex;height:28px;border:1px solid var(--sb-line);border-radius:9px;overflow:hidden;background:var(--sb-bg)}
 html:not(.sb-classic) .sb-seg button{height:100%;border:0;border-left:1px solid var(--sb-line);background:transparent;color:var(--sb-ink2);font:500 12px system-ui;padding:0 9px;cursor:pointer}
@@ -542,6 +557,8 @@ html:not(.sb-classic) .sbh-body p{margin:0;color:var(--sb-ink2);font-size:13.5px
   <button id="btnStopFetch" class="btn stop" style="display:none" title="Stop polling">Stop</button>
 </div>
 <div class="sb-seen-row sb-rl-new"><span>Peida n&auml;htud liigid</span><button id="hideSeenToggle" type="button" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid" title="Peida l&auml;bikriipsutatud liigid nimekirjast"></button></div>
+<div class="sb-seen-row sb-rl-new"><span>&#10052; Talverarid</span><button id="winterToggle" type="button" role="switch" class="on" aria-checked="true" aria-label="Talverarid" title="Talvised teated 1. detsembrist veebruari l&otilde;puni"></button></div>
+<div class="sb-wnote sb-rl-new">Talvised teated 1. detsembrist veebruari l&otilde;puni</div>
 <div class="sb-src-row sb-rl-new"><span>Allikas</span><div class="sb-seg" id="srcSeg" role="group" aria-label="Allikas"><button type="button" data-src="all" class="on" aria-pressed="true">K&otilde;ik</button><button type="button" data-src="elu" aria-pressed="false">Elurikkus</button><button type="button" data-src="ebird" aria-pressed="false">eBird</button></div></div>
 <div class="sb-src-row sb-rl-new"><span>J&auml;rjestus</span><div class="sb-seg" id="sortSeg" role="group" aria-label="J&auml;rjestus"><button type="button" data-sort="date" class="on" aria-pressed="true">Uusim enne</button><button type="button" data-sort="az" aria-pressed="false">T&auml;hestikuline</button></div></div>
 <div id="sbUpdated" class="sb-updated sb-rl-new"></div>
@@ -584,7 +601,7 @@ html:not(.sb-classic) .sbh-body p{margin:0;color:var(--sb-ink2);font-size:13.5px
 
 <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-<template id="rlStr" data-today="T&auml;na" data-yesterday="Eile" data-daysago="p&auml;eva tagasi" data-recent="Viimased 7 p&auml;eva" data-earlier="Varasemad" data-noloc="Asukoht puudub" data-seen="n&auml;htud" data-species="liiki" data-last7="viimase 7 p" data-place="Koht" data-muni="Vald" data-county="Maakond" data-count="Isendeid" data-beh="K&auml;itumine" data-obs="Vaatleja" data-code="Kood" data-sci="Teaduslik nimi" data-note="Teate m&auml;rkus" data-loc="Asukoht" data-obsh="Vaatlus" data-remark="M&auml;rkus" data-openelu="Ava Elurikkuses" data-openeb="Ava eBirdis" data-more="Rohkem" data-fotoga="Fotoga vaatlus" data-heliga="Heliga vaatlus" data-videoga="Videoga vaatlus" data-eluremark="Elurikkuse m&auml;rkus" data-ebremark="eBirdi m&auml;rkus" data-approx="ligikaudne" data-vkoht="vaatluskoht" data-obs7="vaatlust 7 p" data-ind="isendit" data-ind1="isend" data-waze="Ava Waze&#39;is" data-copy="Kopeeri koordinaadid" data-srcelu="Elurikkus" data-srceb="eBird &middot; EE" data-ntcsub="viimase 7 p&auml;eva jooksul" data-ntcnew="uusim" data-species1="liik"></template>
+<template id="rlStr" data-today="T&auml;na" data-yesterday="Eile" data-daysago="p&auml;eva tagasi" data-recent="Viimased 7 p&auml;eva" data-earlier="Varasemad" data-noloc="Asukoht puudub" data-seen="n&auml;htud" data-species="liiki" data-last7="viimase 7 p" data-place="Koht" data-muni="Vald" data-county="Maakond" data-count="Isendeid" data-beh="K&auml;itumine" data-obs="Vaatleja" data-code="Kood" data-sci="Teaduslik nimi" data-note="Teate m&auml;rkus" data-loc="Asukoht" data-obsh="Vaatlus" data-remark="M&auml;rkus" data-openelu="Ava Elurikkuses" data-openeb="Ava eBirdis" data-more="Rohkem" data-fotoga="Fotoga vaatlus" data-heliga="Heliga vaatlus" data-videoga="Videoga vaatlus" data-eluremark="Elurikkuse m&auml;rkus" data-ebremark="eBirdi m&auml;rkus" data-approx="ligikaudne" data-vkoht="vaatluskoht" data-obs7="vaatlust 7 p" data-ind="isendit" data-ind1="isend" data-waze="Ava Waze&#39;is" data-copy="Kopeeri koordinaadid" data-srcelu="Elurikkus" data-srceb="eBird &middot; EE" data-ntcsub="viimase 7 p&auml;eva jooksul" data-ntcnew="uusim" data-species1="liik" data-winter="Talverarid" data-wintertag="Talvine teade" data-wintersub="Talve %s vaatlused"></template>
 
 <div id="sbHelp" class="hidden-in-export"><div class="sbh" role="dialog" aria-modal="true" aria-labelledby="sbHelpTitle">
   <div class="sbh-head"><h2 id="sbHelpTitle">Rariliin</h2><button type="button" class="sbh-x" aria-label="Sulge">&times;</button></div>
@@ -816,6 +833,23 @@ function rlField(p, name){ var x = p && p.eluExtra; var v = (x && x[name] != nul
   syncBtn();
   b.addEventListener('click', function(){ window.__setHideSeen(!window.__hideSeen); });
 })();
+/* P195 Talverarid switch: shows/hides winter-report species (list section + pins). Not persisted; disabled while no window is open. */
+(function(){
+  window.__rlWinter = true;
+  var b = document.getElementById('winterToggle');
+  if (!b) return;
+  function sync(){ var on = window.__rlWinter !== false; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  try { b.disabled = !(rlSeasonStart('x') || rlSeasonStart('Habekakk')); } catch(e) {}
+  sync();
+  b.addEventListener('click', function(){
+    if (b.disabled) return;
+    window.__rlWinter = !(window.__rlWinter !== false);
+    sync();
+    try { RL_WINTER_LIST.forEach(function(n){ try { updateMarker(_normText(n)); } catch(e) {} }); } catch(e) {}
+    try { if (typeof refreshEbirdEEMarkers === 'function') refreshEbirdEEMarkers(); } catch(e) {}
+    if (typeof render === 'function') render();
+  });
+})();
 /* Allikas segment: list filter (render) + marker layers (rlApplySrcToMarkers). */
 (function(){
   var seg = document.getElementById('srcSeg');
@@ -864,6 +898,10 @@ function rlField(p, name){ var x = p && p.eluExtra; var v = (x && x[name] != nul
 
 // === Species ===
 const SPECIES = ["Väike-lumehani", "Väike-laukhani", "Tulipart", "Kuninghahk", "Ida-mustvaeras", "Prillvaeras", "Siberi tõmmuvaeras", "Punanokk-vart", "Valgesilm-vart", "Lannuvart", "Sini-rägapart", "Ameerika viupart", "Mustkael-pütt", "Suurtrapp", "Väiketrapp", "Stepivuril", "Suur-turteltuvi", "Kanada kurg", "Neitsikurg", "Väikehuik", "Värbhuik", "Jämejalg", "Karkjalg", "Tundrarüüt", "Roosterind-tüll", "Stepikiivitaja", "Valgesaba-kiivitaja", "Kõrbetüll", "Mustjalg-tüll", "Tundra-neppvigle", "Hallkibu", "Ameerika vihitaja", "Suur-veetallaja", "Puna-veetallaja", "Älverüdi", "Pikkjalg-rüdi", "Ruugerüdi", "Kiripugu-rüdi", "Hallrüdi", "Stepi-pääsujooksur", "Kõnnu-pääsujooksur", "Pikksaba-änn", "Laisaba-änn", "Suuränn", "Väikealk", "Naerutiir", "Habeviires", "Valgetiib-viires", "Roosakajakas", "Kaljukajakas", "Harksaba-kajakas", "Vandelkajakas", "Karbuskajakas", "Lõuna-hõbekajakas", "Jääkajakas", "Ohhoota hõbekajakas", "Polaarkajakas", "Jääkaur", "Tundrakaur", "Põhja-tormipääsu", "Peegel-tormilind", "Põhja-tormilind", "Vahemere tormilind", "Suula", "Tõmmuiibis", "Luitsnokk-iibis", "Pelikan", "Väikehüüp", "Siidhaigur", "Ööhaigur", "Veisehaigur", "Purpurhaigur", "Suurpiiritaja", "Randpiiritaja", "Loorkakk", "Kivikakk", "Vöötkakk", "Lumekakk", "Hõbehaugas", "Raipekotkas", "Raisakotkas", "Kumai-kaeluskotkas", "Kaeluskotkas", "Madukotkas", "Kääbuskotkas", "Stepikotkas", "Kääpakotkas", "Stepi-loorkull", "Stepiviu", "Siniraag", "Mesilasenäpp", "Roherähn", "Stepi-tuuletallaja", "Jahipistrik", "Stepipistrik", "Mustlauk-õgija", "Punapea-õgija", "Mongoolia kõnnuõgija", "Punasaba-kõnnuõgija", "Laanenäär", "Lasuurtihane", "Taigatihane", "Tuttlõoke", "Sarviklõoke", "Välja-väikelõoke", "Stepilõoke", "Leet-käosulane", "Tarna-roolind", "Padu-roolind", "Kivipääsuke", "Roostepääsuke", "Vööt-lehelind", "Tuhk-lehelind", "Kuld-lehelind", "Siberi lehelind", "Tõmmu-lehelind", "Põhja-lehelind", "Kõrbe-põõsalind", "Punakurk-põõsalind", "Roosa-kuldnokk", "Kaelusrästas", "Mustpugu-rästas", "Ruskerästas", "Rubiinööbik", "Kaelus-kärbsenäpp", "Sinisaba", "Kivisiirak", "Niidu-kaelustäks", "Euroopa kaelustäks", "Kõrbe-kivitäks", "Nunn-kivitäks", "Liiv-kivitäks", "Mägiraat", "Mustkurk-raat", "Siberi raat", "Idahänilane", "Mongoolia kiur", "Nõmmekiur", "Niidukiur", "Taigakiur", "Mägikiur", "Männileevike", "Kõrbeleevike", "Vööt-käbilind", "Kuldtsiitsitaja", "Väiketsiitsitaja", "Põhjatsiitsitaja", "Mustpea-tsiitsitaja", "Punapea-tsiitsitaja", "Halltsiitsitaja", "Rebassidrik", "Mustluik", "Eskimo lagle", "Vööthani", "Lumehani", "Mõrsjapart", "Vaaraohani", "Sõnnpea-sõtkas", "Läänesõtkas", "Kübarkoskel", "Kuupart", "Puna-rägapart", "Heleflamingo", "Hiid-merikotkas", "Tutt-karakaara", "Ameerika tuuletallaja"];
+/* P195 Talverarid: winter-report species (Rariliin sheet "talvised teated 01.12-29.02"). Shown only for records from
+   1 Dec to the end of February of the current winter; Habekakk Sep-Jan at county precision only. */
+var RL_WINTER_LIST = ["Punakael-lagle","Mandariinpart","Luitsnokk-part","P\u00f5ldvutt","Turteltuvi","Merisk","Pl\u00fc\u00fc","R\u00fc\u00fct","Liivat\u00fcll","V\u00e4ikekoovitaja","Suurkoovitaja","V\u00f6\u00f6tsaba-vigle","Vihitaja","Metstilder","Punajalg-tilder","Heletilder","Kivirullija","Suurr\u00fcdi","Soor\u00fcdi","S\u00f6\u00f6dik\u00e4nn","R\u00e4usktiir","Tutt-tiir","Koldjalg-h\u00f5bekajakas","T\u00f5mmukajakas","Valge-toonekurg","H\u00fc\u00fcp","Soor\u00e4ts","Habekakk","Roo-loorkull","Puna-harksaba","Must-harksaba","Vaenuk\u00e4gu","Tuuletallaja","Rabapistrik","Kukkurtihane","Suitsup\u00e4\u00e4suke","V\u00e4ike-lehelind","Mustpea-p\u00f5\u00f5salind","V\u00e4ike-p\u00f5\u00f5salind","L\u00e4\u00e4ne-p\u00f6ialpoiss","Must-lepalind","Lepalind","Kivit\u00e4ks","V\u00f5saraat","J\u00f5giv\u00e4strik","Randkiur","Koldvint","Lapi tsiitsitaja"];
+SPECIES.push.apply(SPECIES, RL_WINTER_LIST);
 
 function _fixMojibake(s){
   var v = String(s || "");
@@ -880,6 +918,64 @@ for (let i = 0; i < SPECIES.length; i++) SPECIES[i] = _normText(SPECIES[i]);
 
 const DATA = SPECIES.map(name => ({ est: _normText(name), url: 'https://elurikkus.ee/app/occurrences/search?text=' + encodeURIComponent(_normText(name)) }));
 const SPECIES_WHITELIST = new Set(SPECIES.map(function(name){ return _normText(name); }));
+/* P195 Talverarid helpers (function declarations: hoisted, safe to call from earlier IIFEs) */
+var RL_WINTER_SET = new Set(RL_WINTER_LIST.map(function(n){ return _normText(n); }));
+function rlIsWinter(name){ return !!(typeof RL_WINTER_SET !== 'undefined' && RL_WINTER_SET && RL_WINTER_SET.has(_normText(name))); }
+function rlIsHabekakk(name){ return _normText(name) === 'Habekakk'; }
+function rlTodayStr(){ try{ return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(new Date()); }catch(e){ return new Date().toISOString().slice(0, 10); } }
+function rlDayStr(t){
+  var ts = (typeof _parseObservedTs === 'function') ? _parseObservedTs(t) : Date.parse(String(t || ''));
+  if(!Number.isFinite(ts)) return '';
+  try{ return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(new Date(ts)); }catch(e){ return new Date(ts).toISOString().slice(0, 10); }
+}
+/* Season start (YYYY-MM-DD, Europe/Tallinn) of the species' open window, or '' when closed today. */
+function rlSeasonStart(name){
+  var d = rlTodayStr(), y = +d.slice(0, 4), m = +d.slice(5, 7);
+  if(rlIsHabekakk(name)){ if(m >= 9) return y + '-09-01'; if(m === 1) return (y - 1) + '-09-01'; return ''; }
+  if(m === 12) return y + '-12-01';
+  if(m <= 2) return (y - 1) + '-12-01';
+  return '';
+}
+function rlDaysSince(start){
+  if(!start) return 0;
+  var a = Date.parse(start + 'T00:00:00Z'), b = Date.parse(rlTodayStr() + 'T00:00:00Z');
+  return (Number.isFinite(a) && Number.isFinite(b) && b >= a) ? Math.round((b - a) / 86400000) + 1 : 0;
+}
+function rlWinterOn(){ return window.__rlWinter !== false; }
+/* true when a record dated t may be shown (always true for non-winter species) */
+function rlWinterPtOk(name, t){
+  if(!rlIsWinter(name)) return true;
+  if(!rlWinterOn()) return false;
+  var s = rlSeasonStart(name), day = rlDayStr(t);
+  return !!(s && day && day >= s);
+}
+/* winter species: listed / counted only with an in-window Elurikkus or eBird record */
+function rlWinterShown(name){
+  if(!rlIsWinter(name)) return true;
+  var p = points[name];
+  var ep = (typeof ebirdEEPoints !== 'undefined' && ebirdEEPoints) ? ebirdEEPoints[name] : null;
+  return !!((p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && rlWinterPtOk(name, p.t)) || (ep && rlWinterPtOk(name, ep.t)));
+}
+function rlWinterSubLabel(){
+  var s = rlSeasonStart('x');
+  if(!s) return '';
+  var y = +s.slice(0, 4);
+  return String(rlStr('wintersub') || 'Talve %s vaatlused').replace('%s', y + '/' + String(y + 1).slice(2));
+}
+/* Habekakk: county precision only. Moves the point to its county centroid (no pin when the county is unknown),
+   clears the locality and marks it restricted (dashed pin, no Waze). Idempotent; run before any display. */
+function rlHabekakkCounty(key){
+  if(!rlIsHabekakk(key)) return;
+  var p = points[key];
+  if(!p) return;
+  var c = _countyCentroids[_normalizePlaceKey(String(rlField(p, 'county') || ''))];
+  p.lat = c ? c.lat : NaN;
+  p.lon = c ? c.lon : NaN;
+  p.coords_status = 'restricted_county';
+  p.coordLock = '';
+  p.locality = '';
+  if(p.eluExtra) p.eluExtra.locality = '';
+}
 
 function isWhitelistedSpecies(name){
   return SPECIES_WHITELIST.has(_normText(name));
@@ -4127,8 +4223,9 @@ function rlEbIsRecent(ep){
 function getRecentRaritiesItems(){
   const eb = (typeof ebirdEEPoints !== 'undefined' && ebirdEEPoints) ? ebirdEEPoints : {};
   return SPECIES.map(function(name){
+    rlHabekakkCounty(name);   // P195
     const point = points[name];
-    if(point && Number.isFinite(point.lat) && Number.isFinite(point.lon) && hasRecentObservation(point)){
+    if(point && Number.isFinite(point.lat) && Number.isFinite(point.lon) && hasRecentObservation(point) && rlWinterPtOk(name, point.t)){
       const iso = getEffectiveRecentDate(point);
       const ts = _parseObservedTs(iso);
       return {
@@ -4143,7 +4240,7 @@ function getRecentRaritiesItems(){
     }
     /* P84d: eBird-only item = no recent Elurikkus item for the species, but an eBird EE record within 7 days. */
     const ep = eb[name];
-    if(!rlEbIsRecent(ep)) return null;
+    if(!rlEbIsRecent(ep) || !rlWinterPtOk(name, ep.t)) return null;   // P195
     const ebIso = String(ep.t);
     const ebTs = _parseObservedTs(ebIso);
     return {
@@ -8081,11 +8178,12 @@ function _markerIcon(avatarUrl, borderColor, count7d, rarityLevel, opts){
     : '';
   const bg = avatarUrl ? "background-image:url('" + avatarUrl + "')" : "background-color:#29c";
   const srcTag = (o.srcTag === 'ebird') ? '<div class="bm-pin-src eb">eBird</div>' : '';
-  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + '">'
+  const wf = o.winter ? '<div class="bm-pin-wf" title="Talvine teade">&#10052;</div>' : '';   // P195
+  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + (o.winter ? ' is-winter' : '') + '">'
     + ((fresh === 'd0' || fresh === 'd1') ? '<div class="bm-pin-halo"></div>' : '')
     + '<div class="bm-pin-shape"' + shapeStyle + '></div>'
     + '<div class="bm-pin-head" style="' + bg + '"></div>'
-    + srcTag
+    + srcTag + wf
     + rarityBadge + count
     + '<div class="bm-pin-tip"></div>'
     + '</div>';
@@ -8096,6 +8194,7 @@ function avatarIcon(url, borderColor, count7d, rarityLevel) { return _markerIcon
 
 // ===== eBird EE layer (Rariliin) — mirrors Linnuliigid, whitelist-only, additive =====
 var RARILIIN_EBIRD_CODES = {"Väike-laukhani":"lwfgoo","Kuninghahk":"kineid","Ida-mustvaeras":"blksco2","Prillvaeras":"sursco","Punanokk-vart":"recpoc","Valgesilm-vart":"ferduc","Mustkael-pütt":"eargre","Väiketrapp":"litbus1","Väikehuik":"litcra1","Jämejalg":"eutkne1","Karkjalg":"bkwsti","Roosterind-tüll":"eurdot","Stepikiivitaja":"soclap1","Mustjalg-tüll":"kenplo1","Hallkibu":"tersan","Puna-veetallaja":"redpha1","Ruugerüdi":"bubsan","Kiripugu-rüdi":"pecsan","Hallrüdi":"semsan","Pikksaba-änn":"lotjae","Laisaba-änn":"pomjae","Suuränn":"gresku1","Väikealk":"doveki","Naerutiir":"gubter2","Habeviires":"whiter2","Valgetiib-viires":"whwter","Roosakajakas":"rosgul","Kaljukajakas":"bklkit","Karbuskajakas":"medgul1","Lõuna-hõbekajakas":"yelgul1","Jääkajakas":"glagul","Ohhoota hõbekajakas":"slbgul","Polaarkajakas":"y00478","Jääkaur":"comloo","Tundrakaur":"yebloo","Põhja-tormipääsu":"lcspet","Peegel-tormilind":"sooshe","Suula":"norgan","Tõmmuiibis":"gloibi","Luitsnokk-iibis":"eurspo1","Pelikan":"grwpel1","Väikehüüp":"litbit1","Siidhaigur":"litegr","Ööhaigur":"bcnher","Veisehaigur":"categr1","Purpurhaigur":"purher1","Loorkakk":"webowl1","Kivikakk":"litowl1","Vöötkakk":"nohowl","Lumekakk":"snoowl1","Hõbehaugas":"bkskit1","Raisakotkas":"cinvul1","Kaeluskotkas":"eurgri1","Madukotkas":"shteag1","Kääbuskotkas":"booeag1","Stepikotkas":"steeag1","Stepi-loorkull":"palhar1","Stepiviu":"lolbuz1","Siniraag":"eurrol1","Mesilasenäpp":"eubeat1","Roherähn":"eugwoo2","Jahipistrik":"gyrfal","Stepipistrik":"sakfal1","Mustlauk-õgija":"legshr2","Punapea-õgija":"wooshr1","Laanenäär":"sibjay1","Lasuurtihane":"azutit2","Tuttlõoke":"crelar1","Sarviklõoke":"horlar","Välja-väikelõoke":"gstlar1","Padu-roolind":"padwar1","Roostepääsuke":"rerswa8","Tuhk-lehelind":"humwar1","Kuld-lehelind":"palwar5","Siberi lehelind":"radwar1","Tõmmu-lehelind":"duswar","Põhja-lehelind":"arcwar1","Kõrbe-põõsalind":"asdwar1","Roosa-kuldnokk":"rossta2","Kaelusrästas":"rinouz1","Mustpugu-rästas":"datthr1","Rubiinööbik":"sibrub","Kaelus-kärbsenäpp":"colfly1","Sinisaba":"refblu1","Niidu-kaelustäks":"sibsto1","Euroopa kaelustäks":"stonec4","Kõrbe-kivitäks":"deswhe1","Nunn-kivitäks":"piewhe1","Liiv-kivitäks":"isawhe1","Mustkurk-raat":"bltacc1","Siberi raat":"sibacc","Nõmmekiur":"tawpip1","Niidukiur":"ricpip1","Mägikiur":"watpip1","Männileevike":"pingro","Vööt-käbilind":"whwcro","Kuldtsiitsitaja":"yebbun","Väiketsiitsitaja":"litbun","Põhjatsiitsitaja":"rusbun","Mustpea-tsiitsitaja":"blhbun1","Halltsiitsitaja":"corbun1","Vööthani":"bahgoo","Lumehani":"snogoo","Vaaraohani":"egygoo"};
+Object.assign(RARILIIN_EBIRD_CODES, {"Punakael-lagle":"rebgoo1","Mandariinpart":"manduc","Luitsnokk-part":"norsho","P\u00f5ldvutt":"comqua1","Turteltuvi":"eutdov","Merisk":"euroys1","Pl\u00fc\u00fc":"bkbplo","R\u00fc\u00fct":"eugplo","Liivat\u00fcll":"corplo","V\u00e4ikekoovitaja":"whimbr","Suurkoovitaja":"eurcur","V\u00f6\u00f6tsaba-vigle":"batgod","Vihitaja":"comsan","Metstilder":"grnsan","Punajalg-tilder":"comred1","Heletilder":"comgre","Kivirullija":"rudtur","Suurr\u00fcdi":"redkno","Soor\u00fcdi":"dunlin","S\u00f6\u00f6dik\u00e4nn":"parjae","R\u00e4usktiir":"caster1","Tutt-tiir":"santer1","Koldjalg-h\u00f5bekajakas":"casgul2","T\u00f5mmukajakas":"lbbgul","Valge-toonekurg":"whisto1","H\u00fc\u00fcp":"grebit1","Soor\u00e4ts":"sheowl","Roo-loorkull":"wemhar1","Puna-harksaba":"redkit1","Must-harksaba":"blakit1","Vaenuk\u00e4gu":"hoopoe","Tuuletallaja":"eurkes","Rabapistrik":"perfal","Kukkurtihane":"euptit1","Suitsup\u00e4\u00e4suke":"barswa","V\u00e4ike-lehelind":"comchi1","Mustpea-p\u00f5\u00f5salind":"blackc1","V\u00e4ike-p\u00f5\u00f5salind":"leswhi4","L\u00e4\u00e4ne-p\u00f6ialpoiss":"firecr1","Must-lepalind":"blared1","Lepalind":"comred2","Kivit\u00e4ks":"norwhe","V\u00f5saraat":"dunnoc1","J\u00f5giv\u00e4strik":"grywag","Randkiur":"rocpip1","Koldvint":"eurser1","Lapi tsiitsitaja":"laplon"});   /* P195 Talverarid (no Habekakk: county precision only) */
 
 var LS_EBIRD_EE_POINTS = 'bm_rariliin_ebird_ee_points';
 var ebirdEEPoints = {};
@@ -8103,9 +8202,9 @@ try { ebirdEEPoints = JSON.parse(localStorage.getItem(LS_EBIRD_EE_POINTS) || '{}
 function _saveEbirdEE(){ try { localStorage.setItem(LS_EBIRD_EE_POINTS, JSON.stringify(ebirdEEPoints)); } catch(e){} }
 var ebirdEEMarkers = new Map();
 
-function _ebirdMarkerIcon(avatarUrl, count7d, rarityLevel, fresh){
+function _ebirdMarkerIcon(avatarUrl, count7d, rarityLevel, fresh, winter){
   /* P84c: same pin v2 as the Elurikkus pins, eBird source tag under the tip. P186: + freshness tier. */
-  return _markerIcon(avatarUrl, '#2e7d32', count7d, rarityLevel, { srcTag: 'ebird', fresh: fresh });
+  return _markerIcon(avatarUrl, '#2e7d32', count7d, rarityLevel, { srcTag: 'ebird', fresh: fresh, winter: !!winter });
 }
 
 /* P84c: thin wrapper; the eBird EE card is the same species card (buildPopupHtml) with source 'ebird'. */
@@ -8197,6 +8296,7 @@ function refreshEbirdEEMarkers(){
     var key = keys[i]; var ep = ebirdEEPoints[key];
     if(!ep || !Number.isFinite(ep.lat) || !Number.isFinite(ep.lon)) continue;
     if(typeof isWhitelistedSpecies === 'function' && !isWhitelistedSpecies(key)) continue;   // whitelist safety
+    if(!rlWinterPtOk(key, ep.t)) continue;   // P195 Talverarid window
     if(window.__recentOnly){
       var occ7 = Number(ep.occ7 || 0); var dateRecent = false;
       if(ep.t){ var ms = (typeof _toDay === 'function') ? _toDay(ep.t) : Date.parse(ep.t); if(ms && (now-ms) >= 0 && (now-ms) <= win7) dateRecent = true; }
@@ -8207,7 +8307,7 @@ function refreshEbirdEEMarkers(){
     var avatar = (typeof getDisplayAvatar === 'function') ? getDisplayAvatar(key) : ((typeof avatars !== 'undefined' && avatars[key]) || '');
     var metaCfg = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : { rarityLevel:'none' };
     var _frE = _bmFreshTier(ep.t);   // P186
-    var icon = _ebirdMarkerIcon(avatar, Number(ep.occ7 || 0), metaCfg.rarityLevel || 'none', _frE);
+    var icon = _ebirdMarkerIcon(avatar, Number(ep.occ7 || 0), metaCfg.rarityLevel || 'none', _frE, rlIsWinter(key));
     var html = ebirdEEPopupHtml(key, ep);
     var m = ebirdEEMarkers.get(key);
     keep[key] = true;
@@ -8475,10 +8575,11 @@ function updateMarker(key) {
     return;
   }
 
+  rlHabekakkCounty(key);   // P195
   const hasCoords = Number.isFinite(p.lat) && Number.isFinite(p.lon);
   const markerCount = getMarkerCount(p);
   const passesRecent = (!window.__recentOnly) || hasRecentObservation(p);
-  const isVisible = (p.visible !== false) && passesRecent && hasCoords;
+  const isVisible = (p.visible !== false) && passesRecent && hasCoords && rlWinterPtOk(key, p.t);   // P195 Talverarid window
   if (!isVisible) {
     if(prevMarker){
       try{
@@ -8495,7 +8596,7 @@ function updateMarker(key) {
   const metaCfg = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : { rarityLevel: 'none' };
   const c7 = Number.isFinite(markerCount) && markerCount >= 1 ? markerCount : null;
   var _fr = _bmFreshTier(p.t);   // P186
-  const icon = _markerIcon(getDisplayAvatar(key), bcol, c7, metaCfg.rarityLevel || 'none', { approx: rlIsApprox(p), fresh: _fr });   // P84c: pin v2 + approx (avatarIcon untouched)
+  const icon = _markerIcon(getDisplayAvatar(key), bcol, c7, metaCfg.rarityLevel || 'none', { approx: rlIsApprox(p), fresh: _fr, winter: rlIsWinter(key) });   // P84c: pin v2 + approx (avatarIcon untouched)
   const popupHtml = buildPopupHtml(key, p);
   const old = prevMarker && prevMarker.getLatLng ? prevMarker.getLatLng() : null;
   const moved = !old || Math.abs(Number(old.lat) - Number(p.lat)) > 1e-6 || Math.abs(Number(old.lng) - Number(p.lon)) > 1e-6;
@@ -8746,6 +8847,7 @@ function rlHistRepaint(src, key){
 function rlHistEnsure(src, key){
   var h = rlHistGet(src, key);
   if (h && (h.state === 'ok' || h.state === 'loading')) return;
+  if (rlIsHabekakk(key)) return;   // P195: county precision only, no exact-place history
   if (src === 'eb' && !rlEbCode(key)) return;
   __rlHist[src][key] = { state: 'loading', val: null };
   rlHistRepaint(src, key);
@@ -8845,6 +8947,7 @@ function buildPopupHtml(key, p, opts){
       + '<div class="bm-card-head"><div class="bm-card-av" style="border-color:' + ring + ';' + avCss + '"></div>'
         + '<div class="bm-card-id"><div class="bm-card-name">' + escapeHtml(key) + '</div>'
         + (sci && sci !== '-' ? '<div class="bm-card-sci">' + escapeHtml(sci) + '</div>' : '')
+        + (rlIsWinter(key) ? '<div class="bm-card-wt">&#10052; ' + escapeHtml(rlStr('wintertag') || 'Talvine teade') + '</div>' : '')   // P195
         + (dateLine ? '<div class="bm-card-date">' + dateLine + ((isEb && o.pending) ? '<span class="bm-pend">kinnitamata</span>' : '') + '</div>' : '')
       + '</div></div>'
       + ((isEb && o.pending) ? '<div class="bm-pend-note">Vaatlus ootab eBirdi kinnitust.</div>' : '')
@@ -8911,6 +9014,7 @@ function rlPaintCounts(){
       var k = DATA[i] && DATA[i].est;
       if (!k) continue;
       if (typeof isWhitelistedSpecies === 'function' && !isWhitelistedSpecies(k)) continue;
+      if (!rlWinterShown(k)) continue;   // P195
       total++;
       var p = points[k];
       if (rlIsRecent(p, k)) recent++;
@@ -9182,6 +9286,7 @@ function render() {
     const rariliinCode = String(meta.rariliinCode || '').toLowerCase().trim();
     const matchesFilter = !q || speciesName.includes(q) || (rariliinCode && rariliinCode.includes(q));
     if(!matchesFilter) return false;
+    if(!rlWinterShown(x.est)) return false;   // P195
     if(!rlClassic){
       const pS = points[x.est];
       if(window.__hideSeen && pS && pS.visible === false) return false;
@@ -9197,7 +9302,10 @@ function render() {
     }
     return true;
   });
-  arr.sort(rlClassic ? compareRariliinSidebarSpecies : rlCompareSidebar);   // P84e: Jarjestus segment in the new UI; classic keeps A-Z
+  arr.sort(rlClassic ? compareRariliinSidebarSpecies : rlCompareSidebar);
+  /* P195: winter species go to their own section at the end (new UI) */
+  const rlWin = [];
+  if(!rlClassic){ for(let i = arr.length - 1; i >= 0; i--){ if(rlIsWinter(arr[i].est)) rlWin.unshift(arr.splice(i, 1)[0]); } }   // P84e: Jarjestus segment in the new UI; classic keeps A-Z
   if(!rlClassic && !recent7){
     /* P84b: split into last-7-days (same predicate as the 7p filter) and the rest, each keeping the sorted (rlCompareSidebar) order */
     const rlRecent = [], rlRest = [];
@@ -9212,6 +9320,11 @@ function render() {
     }
   } else {
     for (const o of arr) list.insertAdjacentHTML('beforeend', rowHTML(o));
+  }
+  if(rlWin.length){
+    list.insertAdjacentHTML('beforeend', '<div class="sb-sec w">&#10052; ' + escapeHtml(rlStr('winter') || 'Talverarid') + ' <span class="n">' + rlWin.length + '</span></div>'
+      + '<div class="sb-wsub">' + escapeHtml(rlWinterSubLabel()) + '</div>');
+    for (const o of rlWin) list.insertAdjacentHTML('beforeend', rowHTML(o));
   }
   const firstRow = list.querySelector('.row[data-key]');
   const syncedPredictionSpecies = getPredictionSpeciesPreference();
@@ -9468,9 +9581,16 @@ async function loadElurikkusPrimary(){
     const CHUNK = 50, DAYS = 45;
     const names = (typeof SPECIES !== 'undefined' && Array.isArray(SPECIES)) ? SPECIES.slice() : [];
     const merged = {};
-    for(let i = 0; i < names.length; i += CHUNK){
-      const group = names.slice(i, i + CHUNK);
-      const url = base + '/functions/v1/get-elurikkus-recent-obs?days=' + DAYS +
+    /* P195: winter species only while their window is open, fetched from the season start (server caps days at 90) */
+    const tasks = [];
+    const plain = names.filter(function(n){ return !rlIsWinter(n); });
+    for(let i = 0; i < plain.length; i += CHUNK) tasks.push({ group: plain.slice(i, i + CHUNK), days: DAYS });
+    const wByDays = {};
+    names.filter(rlIsWinter).forEach(function(n){ const d = rlDaysSince(rlSeasonStart(n)); if(d > 0) (wByDays[d] = wByDays[d] || []).push(n); });
+    Object.keys(wByDays).forEach(function(d){ const g = wByDays[d]; for(let i = 0; i < g.length; i += CHUNK) tasks.push({ group: g.slice(i, i + CHUNK), days: Math.min(90, +d) }); });
+    for(let ti = 0; ti < tasks.length; ti++){
+      const group = tasks[ti].group;
+      const url = base + '/functions/v1/get-elurikkus-recent-obs?days=' + tasks[ti].days +
         '&species=' + encodeURIComponent(group.join(','));
       let res = null;
       try{ res = await fetch(url, { cache: 'no-store' }); }
@@ -9492,6 +9612,7 @@ async function loadElurikkusPrimary(){
         const o = obs[j] || {};
         const lat = Number(o.lat), lon = Number(o.lon);
         if(!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        if(!rlWinterPtOk(name, String(o.d || ''))) continue;   // P195 Talverarid window
         items.push({ coordsStatus:'public', lat:lat, lon:lon, eventDate:String(o.d || ''), observedAt:String(o.d || ''), occurrenceUrl:null, coordSource:'elurikkus_observations',
           loc:String(o.loc || ''), cty:String(o.cty || ''), obr:String(o.obr || ''), n:o.n, bhv:String(o.bhv || '') });
       }
@@ -9516,6 +9637,7 @@ async function loadElurikkusPrimary(){
             if(window.points[name]) window.points[name].eluExtra = ex;
           }
           if(typeof points[name].visible !== 'boolean') points[name].visible = true;
+          rlHabekakkCounty(name);   // P195
         }
         applied++;
       }catch(e){ console.warn('[rariliin P4b] apply failed', name, e && e.message); }

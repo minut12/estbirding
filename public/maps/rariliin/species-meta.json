@@ -994,5 +994,293 @@
     "scientificName": "Falco sparverius",
     "rariliinCode": "FALSPA",
     "notificationNote": "kõik teated"
+  },
+  {
+    "estonianName": "Punakael-lagle",
+    "scientificName": "Branta ruficollis",
+    "rariliinCode": "BRARUF",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Mandariinpart",
+    "scientificName": "Aix galericulata",
+    "rariliinCode": "AIXGAL",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Luitsnokk-part",
+    "scientificName": "Spatula clypeata",
+    "rariliinCode": "SPACLY",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Põldvutt",
+    "scientificName": "Coturnix coturnix",
+    "rariliinCode": "COTCOT",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Turteltuvi",
+    "scientificName": "Streptopelia turtur",
+    "rariliinCode": "STRTUR",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Merisk",
+    "scientificName": "Haematopus ostralegus",
+    "rariliinCode": "HAEOST",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Plüü",
+    "scientificName": "Pluvialis squatarola",
+    "rariliinCode": "PLUSQU",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Rüüt",
+    "scientificName": "Pluvialis apricaria",
+    "rariliinCode": "PLUAPR",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Liivatüll",
+    "scientificName": "Charadrius hiaticula",
+    "rariliinCode": "CHAHIA",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Väikekoovitaja",
+    "scientificName": "Numenius phaeopus",
+    "rariliinCode": "NUMPHA",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Suurkoovitaja",
+    "scientificName": "Numenius arquata",
+    "rariliinCode": "NUMARQ",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Vöötsaba-vigle",
+    "scientificName": "Limosa lapponica",
+    "rariliinCode": "LIMLAP",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Vihitaja",
+    "scientificName": "Actitis hypoleucos",
+    "rariliinCode": "ACTHYP",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Metstilder",
+    "scientificName": "Tringa ochropus",
+    "rariliinCode": "TRIOCH",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Punajalg-tilder",
+    "scientificName": "Tringa totanus",
+    "rariliinCode": "TRITOT",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Heletilder",
+    "scientificName": "Tringa nebularia",
+    "rariliinCode": "TRINEB",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Kivirullija",
+    "scientificName": "Arenaria interpres",
+    "rariliinCode": "AREINT",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Suurrüdi",
+    "scientificName": "Calidris canutus",
+    "rariliinCode": "CALCAN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Soorüdi",
+    "scientificName": "Calidris alpina",
+    "rariliinCode": "CALALP",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Söödikänn",
+    "scientificName": "Stercorarius parasiticus",
+    "rariliinCode": "STECUS",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Räusktiir",
+    "scientificName": "Hydroprogne caspia",
+    "rariliinCode": "HYDCAS",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Tutt-tiir",
+    "scientificName": "Thalasseus sandvicensis",
+    "rariliinCode": "THASAN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Koldjalg-hõbekajakas",
+    "scientificName": "Larus cachinnans",
+    "rariliinCode": "LARCAC",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Tõmmukajakas",
+    "scientificName": "Larus fuscus",
+    "rariliinCode": "LARFUS",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Valge-toonekurg",
+    "scientificName": "Ciconia ciconia",
+    "rariliinCode": "CICCIC",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Hüüp",
+    "scientificName": "Botaurus stellaris",
+    "rariliinCode": "BOTSTE",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Sooräts",
+    "scientificName": "Asio flammeus",
+    "rariliinCode": "ASIFLA",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Habekakk",
+    "scientificName": "Strix nebulosa",
+    "rariliinCode": "STRNEB",
+    "notificationNote": "teated ainult september-jaanuar ja maakonna täpsusega"
+  },
+  {
+    "estonianName": "Roo-loorkull",
+    "scientificName": "Circus aeruginosus",
+    "rariliinCode": "CIRAER",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Puna-harksaba",
+    "scientificName": "Milvus milvus",
+    "rariliinCode": "MILMIL",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Must-harksaba",
+    "scientificName": "Milvus migrans",
+    "rariliinCode": "MILMIG",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Vaenukägu",
+    "scientificName": "Upupa epops",
+    "rariliinCode": "UPUEPO",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Tuuletallaja",
+    "scientificName": "Falco tinnunculus",
+    "rariliinCode": "FALTIN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Rabapistrik",
+    "scientificName": "Falco peregrinus",
+    "rariliinCode": "FALPER",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Kukkurtihane",
+    "scientificName": "Remiz pendulinus",
+    "rariliinCode": "REMPEN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Suitsupääsuke",
+    "scientificName": "Hirundo rustica",
+    "rariliinCode": "HIRRUS",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Väike-lehelind",
+    "scientificName": "Phylloscopus collybita",
+    "rariliinCode": "PHYCOL",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Mustpea-põõsalind",
+    "scientificName": "Sylvia atricapilla",
+    "rariliinCode": "SYLATR",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Väike-põõsalind",
+    "scientificName": "Curruca curruca",
+    "rariliinCode": "CURCUR",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Lääne-pöialpoiss",
+    "scientificName": "Regulus ignicapilla",
+    "rariliinCode": "REGIGN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Must-lepalind",
+    "scientificName": "Phoenicurus ochruros",
+    "rariliinCode": "PHOOCH",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Lepalind",
+    "scientificName": "Phoenicurus phoenicurus",
+    "rariliinCode": "PHOPHO",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Kivitäks",
+    "scientificName": "Oenanthe oenanthe",
+    "rariliinCode": "OENOEN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Võsaraat",
+    "scientificName": "Prunella modularis",
+    "rariliinCode": "PRUMOD",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Jõgivästrik",
+    "scientificName": "Motacilla cinerea",
+    "rariliinCode": "MOTCIN",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Randkiur",
+    "scientificName": "Anthus petrosus",
+    "rariliinCode": "ANTPET",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Koldvint",
+    "scientificName": "Serinus serinus",
+    "rariliinCode": "SERSER",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
+  },
+  {
+    "estonianName": "Lapi tsiitsitaja",
+    "scientificName": "Calcarius lapponicus",
+    "rariliinCode": "CALLAP",
+    "notificationNote": "kõik talvised teated (01.12-29.02)"
   }
 ]

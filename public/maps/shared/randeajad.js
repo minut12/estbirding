@@ -5,6 +5,7 @@
    P116 (2026-10-10): fillGaps() lets curated windows (migration-windows.json) fill halves the data cannot show.
    P117 (2026-10-10): last fallback = neighbour-country eBird windows (entry.nb), src:"ebird".
    P118 (2026-10-10): entry.oneOff forces the few-data note (Mandariinpart: one bird, one winter).
+   P197b (2026-12-09): yearPeak() = this year's busiest week inside the spring window.
    Pure logic, ES5. Exposes window.__bmRandeajad and module.exports when present. */
 (function () {
   var MONTHS = ["jaan", "veebr", "m\u00e4rts", "apr", "mai", "juuni", "juuli", "aug", "sept", "okt", "nov", "dets"];
@@ -326,7 +327,26 @@
     return { kind: "migrant", spring: spring, autumn: autumn };
   }
 
+  /* P197b: this year's busiest week (wk[k-1], 26 spring weeks) inside the spring window, capped at lastWeek.
+     Ties -> earliest week. null when win is not a real window, wk is not an array, or no week has a count. */
+  function yearPeak(wk, win, lastWeek) {
+    if (!isWindow(win) || Object.prototype.toString.call(wk) !== "[object Array]") return null;
+    var hi = Math.min(win.b, 26);
+    if (typeof lastWeek === "number") hi = Math.min(hi, lastWeek);
+    var best = null;
+    var bestN = 0;
+    for (var k = Math.max(1, win.a); k <= hi; k++) {
+      var n = Number(wk[k - 1]) || 0;
+      if (n > bestN) {
+        bestN = n;
+        best = k;
+      }
+    }
+    return best;
+  }
+
   var api = {
+    yearPeak: yearPeak,
     analyse: analyse,
     series: series,
     isResident: isResident,

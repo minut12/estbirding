@@ -18,6 +18,7 @@ type Randeajad = {
   isNow: (win: Win, week: number) => boolean;
   isNowWinter: (win: Win, week: number) => boolean;
   fillGaps: (result: Record<string, unknown>, curated: Curated | null) => Record<string, unknown>;
+  yearPeak: (wk: number[], win: Win | { diffuse: true } | null, lastWeek?: number) => number | null;
 };
 
 type Half = number[] | null;
@@ -150,6 +151,29 @@ describe("randeajad module", () => {
   it("handles winter windows that wrap the year end", () => {
     expect(R.isNowWinter({ a: 43, b: 15 }, 2)).toBe(true);
     expect(R.isNowWinter({ a: 43, b: 15 }, 30)).toBe(false);
+  });
+});
+
+describe("yearPeak", () => {
+  const R = loadRandeajad().fromWindow;
+  const wk = [1, 0, 1, 0, 0, 0, 0, 0, 80, 250, 273, 195, 101, 110, 142, 117, 91, 145, 173, 137, 262, 153, 167, 106, 72, 42];
+  const win = { a: 10, b: 14, pk: 12 };
+
+  it("returns the busiest week inside the spring window (Kiivitaja 2026)", () => {
+    expect(R.yearPeak(wk, win)).toBe(11);
+  });
+
+  it("ignores weeks after lastWeek", () => {
+    expect(R.yearPeak(wk, win, 10)).toBe(10);
+  });
+
+  it("returns null when there is no real window", () => {
+    expect(R.yearPeak(wk, null)).toBeNull();
+    expect(R.yearPeak(wk, { diffuse: true })).toBeNull();
+  });
+
+  it("returns null when no week in range has a count", () => {
+    expect(R.yearPeak(new Array(26).fill(0), win)).toBeNull();
   });
 });
 

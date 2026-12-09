@@ -475,7 +475,8 @@ a.bm-card-recent-row:hover .bm-card-recent-place{text-decoration:underline}
   /* P197b: winter stub, this year's peak week, winter-count chip, peak line, Talvitajad tile and section. */
   .kTl .wz{left:0;width:7%;top:2px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,#cfe0f3 0 3px,#eef4fb 3px 6px)}
   .kTl .yp{top:-1px;height:16px;box-sizing:border-box;border:2px solid #d98a1c;border-radius:4px;background:rgba(217,138,28,.12)}
-  .kWc{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px;border-radius:999px;background:#eaf2fb;color:#2f5f93;font:600 11.5px/18px system-ui;vertical-align:1px}
+  .kWl{margin-top:3px;line-height:18px}
+  .kWc{display:inline-flex;align-items:center;gap:3px;margin-left:0;padding:0 7px;border-radius:999px;background:#eaf2fb;color:#2f5f93;font:600 11.5px/18px system-ui;vertical-align:1px}
   .kPk{font-size:12.5px;color:var(--eb-moss-600);margin-top:1px}
   .kPk .y{color:#9a5c06;font-weight:600}
   .kCal.s{border-color:#c9d7ea}
@@ -15448,7 +15449,8 @@ document.addEventListener('DOMContentLoaded', function(){
     var a = kvMd((k - 1) * 7 + 1), b = kvMd(k * 7);
     return a.m === b.m ? a.d + '.\u2013' + b.d + '. ' + KV_MON[a.m] : a.d + '. ' + KV_MON[a.m] + ' \u2013 ' + b.d + '. ' + KV_MON[b.m];
   }
-  function kvWc(n){ return '<span class="kWc">&#10052; talvel ' + n + (n === 1 ? ' vaatlus' : ' vaatlust') + '</span>'; }
+  function kvSeason(yr){ return (yr - 1) + '/' + String(yr).slice(2); }
+  function kvWc(n, yr){ return '<div class="kWl"><span class="kWc">&#10052; talv ' + kvSeason(yr) + ': ' + n + (n === 1 ? ' vaatlus' : ' vaatlust') + '</span></div>'; }
   /* P197b: x = { f: first spring record iso, win: spring window, yp: this year's peak week|null, wint: seen in winter }. */
   function kvTl(x){
     var s = '<div class="kTl">', w = x.win, fd = kvDoy(x.f);
@@ -15533,10 +15535,10 @@ document.addEventListener('DOMContentLoaded', function(){
       var usual = (kvIsWin(x.win) && typeof x.win.pk === 'number') ? 'tavaliselt ' + kvWkRange(x.win.pk) : '';
       var pk = (x.yp ? '<span class="y">tipp ' + kvWkRange(x.yp) + '</span>' + (usual ? ' \u00b7 ' : '') : '') + usual;
       return kvRowHTML(x.n,
-        'esimene kevadine vaatlus <b>' + kvDdMm(x.f) + '</b>' + (x.p ? ' \u00b7 ' + escapeHtml(x.p) : ''),
+        'esimene kevadine vaatlus <b>' + kvDdMm(x.f) + '</b>',
         kvCal(x.f) + (tag ? '<span class="eSt now">\u25CF uus</span>' : ''),
-        (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }),
-        x.w > 0 ? kvWc(x.w) : '');
+        (x.p ? '<div class="eLt">' + escapeHtml(x.p) + '</div>' : '') + (x.w > 0 ? kvWc(x.w, yr) : '')
+          + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }));
     }
     var h = '';
     if((kvBand === 'all' || kvBand === 'new') && fresh7.length){
@@ -15556,7 +15558,7 @@ document.addEventListener('DOMContentLoaded', function(){
         var leap = (yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0;
         h += kvSec('Talvitajad', '1.12\u2013' + (leap ? '29' : '28') + '.02 \u00b7 ' + tr.length + ' liiki', 'ks');
         tr.forEach(function(x){
-          h += kvRowHTML(x.n, 'talvel <b>' + x.w + '</b> ' + (x.w === 1 ? 'vaatlus' : 'vaatlust') + ' \u00b7 viimane <b>' + kvDdMm(x.wl) + '</b>',
+          h += kvRowHTML(x.n, 'talv ' + kvSeason(yr) + ': <b>' + x.w + '</b> ' + (x.w === 1 ? 'vaatlus' : 'vaatlust') + ' \u00b7 viimane <b>' + kvDdMm(x.wl) + '</b>',
             '<div class="kCal s"><b>' + x.w + '</b><span>talvel</span></div>',
             '<div class="eLt">kevadist saabumist loetakse p\u00e4rast talveperioodi</div>');
         });

@@ -327,15 +327,21 @@
     return { kind: "migrant", spring: spring, autumn: autumn };
   }
 
-  /* P197b: this year's busiest week (wk[k-1], 26 spring weeks) inside the spring window, capped at lastWeek.
-     Ties -> earliest week. null when win is not a real window, wk is not an array, or no week has a count. */
+  /* P197b: this year's busiest week (wk[k-1], 26 spring weeks), capped at lastWeek.
+     Ties -> earliest week. null when win is not a real window, wk is not an array, or no week has a count.
+     Searched inside the spring window, at most 3 weeks from the usual peak (P197b-4). */
   function yearPeak(wk, win, lastWeek) {
     if (!isWindow(win) || Object.prototype.toString.call(wk) !== "[object Array]") return null;
+    var lo = win.a;
     var hi = Math.min(win.b, 26);
+    if (typeof win.pk === "number") {
+      lo = Math.max(lo, win.pk - 3);
+      hi = Math.min(hi, win.pk + 3);
+    }
     if (typeof lastWeek === "number") hi = Math.min(hi, lastWeek);
     var best = null;
     var bestN = 0;
-    for (var k = Math.max(1, win.a); k <= hi; k++) {
+    for (var k = Math.max(1, lo); k <= hi; k++) {
       var n = Number(wk[k - 1]) || 0;
       if (n > bestN) {
         bestN = n;

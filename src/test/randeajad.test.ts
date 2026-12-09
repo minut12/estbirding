@@ -175,6 +175,16 @@ describe("yearPeak", () => {
   it("returns null when no week in range has a count", () => {
     expect(R.yearPeak(new Array(26).fill(0), win)).toBeNull();
   });
+
+  const wkPoldloke = [6, 1, 2, 0, 1, 0, 0, 0, 57, 325, 241, 194, 137, 147, 139, 142, 111, 193, 230, 185, 421, 213, 239, 178, 169, 131]; // Poldloke 2026
+
+  it("searches at most 3 weeks from the usual peak (P197b-4)", () => {
+    expect(R.yearPeak(wkPoldloke, { a: 9, b: 22, pk: 10 })).toBe(10);
+  });
+
+  it("searches the whole window when there is no usual peak", () => {
+    expect(R.yearPeak(wkPoldloke, { a: 9, b: 22 })).toBe(21);
+  });
 });
 
 describe("P116 fillGaps (curated windows fill what the data cannot show)", () => {

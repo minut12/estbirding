@@ -1,4 +1,4 @@
-// redeploy-marker: P123 2026-10-11 (Alverudi -> correct EOU name)
+// redeploy-marker: P196b 2026-12-09
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -1759,17 +1759,6 @@ async function runRefresh(
     for (const r of (cRows ?? []) as P91CacheRow[]) p91Cache.set(r.species_name, r);
     console.log("[p91b] cache rows:", p91Cache.size);
   }
-  // --- NOTIFICATION PREP: snapshot previous points (t + occ7 only) for later comparison ---
-  const previousPoints: Record<string, { t?: string; occ7?: number }> = {};
-  try {
-    for (const [k, v] of Object.entries(points)) {
-      const vv = v as { t?: string; occ7?: number };
-      previousPoints[k] = { t: vv?.t, occ7: vv?.occ7 };
-    }
-    console.log("[notify-prep] Snapshot previous state:", Object.keys(previousPoints).length, "species");
-  } catch (e) {
-    console.warn("[notify-prep] Could not snapshot previous points:", (e as Error).message);
-  }
 
   let done = startIndex;
   let lastError: string | null = null;
@@ -1912,65 +1901,6 @@ async function runRefresh(
         upstreamDataMaxAt: upstreamMaxTs > 0 ? new Date(upstreamMaxTs).toISOString() : null,
         partial, speciesSkipped,
       };
-    }
-  }
-
-  // --- NOTIFICATION TRIGGER: detect newly spotted species after a full refresh ---
-  if (done >= total) {
-    try {
-      console.log(`[notify-check] done=${done} total=${total}`);
-      const newlySpottedSpecies: string[] = [];
-      for (const [name, newData] of Object.entries(points)) {
-        const nd = newData as { t?: string; occ7?: number };
-        const prev = previousPoints[name];
-
-        if (!prev) {
-          if (nd.t || (nd.occ7 || 0) > 0) {
-            newlySpottedSpecies.push(name);
-          }
-          continue;
-        }
-
-        if (nd.t && nd.t !== prev.t && nd.t > (prev.t || "")) {
-          newlySpottedSpecies.push(name);
-          continue;
-        }
-
-        if ((nd.occ7 || 0) > 0 && (prev.occ7 || 0) === 0) {
-          newlySpottedSpecies.push(name);
-        }
-      }
-
-      // P91b: burst guard. A catch-up build (first cache-based build after the 29 Sep outage, or any long gap)
-      // can see dozens of "new" species at once; send no pushes for that build instead of spamming.
-      if (newlySpottedSpecies.length > 30) {
-        console.log("[notify] P91b burst guard: skipping pushes for", newlySpottedSpecies.length, "species");
-        newlySpottedSpecies.length = 0;
-      }
-      if (newlySpottedSpecies.length > 0) {
-        console.log(
-          "[notify] Newly spotted:",
-          newlySpottedSpecies.length,
-          "species:",
-          newlySpottedSpecies.slice(0, 15).join(", "),
-        );
-        const notifyUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push-notifications`;
-        const notifyRes = await fetch(notifyUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Webhook-Secret": Deno.env.get("VAATLUSTE_WEBHOOK_SECRET") ?? "",
-          },
-          body: JSON.stringify({ species: newlySpottedSpecies }),
-        });
-        const notifyResult = await notifyRes.json().catch(() => ({}));
-        console.log("[notify] Push result:", JSON.stringify(notifyResult));
-      } else {
-        console.log("[notify] No newly spotted species in this refresh");
-      }
-    } catch (e) {
-      // CRITICAL: must NEVER break the snapshot refresh
-      console.warn("[notify] Push notification trigger failed:", (e as Error).message);
     }
   }
 

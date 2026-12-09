@@ -1,3 +1,4 @@
+// redeploy-marker: P196b 2026-12-09
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
@@ -42,6 +43,7 @@ Deno.serve(async (req) => {
     lng?: number;
     locName?: string;
     subId?: string;
+    speciesCode?: string;
   }> = body?.observations;
 
   if (!Array.isArray(observations) || observations.length === 0) {
@@ -65,6 +67,7 @@ Deno.serve(async (req) => {
         lon: number;
         location_name: string;
         sub_id: string;
+        species_code: string | null;
       }
     >();
 
@@ -81,6 +84,7 @@ Deno.serve(async (req) => {
           lon: obs.lng ?? 0,
           location_name: obs.locName || "",
           sub_id: obs.subId || "",
+          species_code: obs.speciesCode || existing?.species_code || null,
         });
       } else {
         existing.occ7++;
@@ -103,6 +107,7 @@ Deno.serve(async (req) => {
         lon: d.lon,
         occ7: d.occ7,
         t: d.t,
+        species_code: d.species_code,
         location_name: d.location_name,
         sub_id: d.sub_id,
         fetched_at: new Date().toISOString(),

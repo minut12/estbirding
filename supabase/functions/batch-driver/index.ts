@@ -1,3 +1,4 @@
+// redeploy-marker: P196b 2026-12-09
 // P3b 2026-09-05: 429 retry (Retry-After) + MIN_CALL_INTERVAL_MS (ennustus P3b)
 // P3 2026-09-05: per-country gbif_* jobs, JobState mode/year_from passthrough (ennustus P3)
 // batch-driver
@@ -22,6 +23,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type JobState, normalizeState } from "./state.ts";
+import EBIRD_CODE_ET from "../_shared/ebird-code-et.json" with { type: "json" };
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
@@ -480,6 +482,111 @@ async function fullSweepRunning(sb: Admin): Promise<boolean> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// P196b: species push alerts, server-side after each elurikkus_recent tick.
+// Candidates come from elurikkus_cache (Estonian names) and ebird_cache (eBird
+// codes mapped via _shared/ebird-code-et.json; unmapped codes are skipped).
+// species_alert_commit returns the species that are new since the last check.
+// ---------------------------------------------------------------------------
+
+const codeEt: Record<string, string> = EBIRD_CODE_ET;
+const ALERT_MAX_AGE_DAYS = 3;
+const ALERT_PUSH_CAP = 100;
+const ALERT_READ_LIMIT = 1000;
+
+type AlertCandidate = { species_name: string; t: string; src: "elurikkus" | "ebird" };
+type AlertCandidates = { candidates: AlertCandidate[]; unmapped: string[] };
+
+function warnIfCapped(rows: unknown[], table: string): void {
+  if (rows.length === ALERT_READ_LIMIT) {
+    console.log(`[species-alert] WARN read hit ${ALERT_READ_LIMIT} rows: ${table}`);
+  }
+}
+
+async function buildAlertCandidates(sb: Admin): Promise<AlertCandidates> {
+  const elu = await sb.from("elurikkus_cache").select("species_name, t")
+    .not("t", "is", null).order("species_name");
+  if (elu.error) throw new Error(`elurikkus_cache: ${elu.error.message}`);
+  const eluRows = (elu.data ?? []) as { species_name: string; t: string }[];
+  warnIfCapped(eluRows, "elurikkus_cache");
+  const candidates: AlertCandidate[] = eluRows.map((r) => ({ species_name: r.species_name, t: r.t, src: "elurikkus" }));
+
+  const eb = await sb.from("ebird_cache").select("species_code, t")
+    .not("t", "is", null).order("species_name");
+  if (eb.error) throw new Error(`ebird_cache: ${eb.error.message}`);
+  const ebRows = (eb.data ?? []) as { species_code: string | null; t: string }[];
+  warnIfCapped(ebRows, "ebird_cache");
+  const unmapped: string[] = [];
+  for (const r of ebRows) {
+    const code = r.species_code;
+    if (code === null || !Object.hasOwn(codeEt, code)) {
+      unmapped.push(code ?? "(null)");
+      continue;
+    }
+    candidates.push({ species_name: codeEt[code], t: r.t, src: "ebird" });
+  }
+  return { candidates, unmapped };
+}
+
+async function postSpeciesPush(names: string[]): Promise<string> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/send-push-notifications`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-webhook-secret": Deno.env.get("VAATLUSTE_WEBHOOK_SECRET") ?? "",
+    },
+    body: JSON.stringify({ species: names }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const text = await res.text();
+  let body: unknown = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = text;
+  }
+  return JSON.stringify({ status: res.status, body });
+}
+
+async function runSpeciesAlerts(sb: Admin): Promise<void> {
+  const { count, error } = await sb.from("species_alert_state")
+    .select("species_key", { count: "exact", head: true });
+  if (error) throw new Error(`species_alert_state: ${error.message}`);
+  const seed = count === 0;
+
+  const { candidates, unmapped } = await buildAlertCandidates(sb);
+  const rpc = await sb.rpc("species_alert_commit", {
+    p_candidates: candidates,
+    p_max_age_days: seed ? -1 : ALERT_MAX_AGE_DAYS,
+  });
+  if (rpc.error) throw new Error(`species_alert_commit: ${rpc.error.message}`);
+  const rows = (rpc.data ?? []) as { species_name: string; obs_date: string; src: string }[];
+  const names = rows.map((r) => r.species_name);
+
+  let push: string;
+  if (seed) push = '"seed"';
+  else if (names.length === 0) push = '"none"';
+  else if (names.length > ALERT_PUSH_CAP) {
+    console.log(`[species-alert] anomaly cap: ${names.length} new, push skipped`);
+    push = '"skipped"';
+  } else push = await postSpeciesPush(names);
+
+  if (unmapped.length > 0) {
+    console.log("[species-alert] unmapped ebird codes (first 10): " + unmapped.slice(0, 10).join(", "));
+  }
+  console.log(
+    `[species-alert] candidates=${candidates.length} unmapped=${unmapped.length} new=${names.length} names=${names.join(", ")} push=${push}`,
+  );
+}
+
+async function speciesAlertsSafe(sb: Admin): Promise<void> {
+  try {
+    await runSpeciesAlerts(sb);
+  } catch (e) {
+    console.warn("[species-alert] failed:", e instanceof Error ? e.message : String(e));
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -548,6 +655,8 @@ Deno.serve(async (req) => {
   if (job === "elurikkus_recent" && hop === 0 && await fullSweepRunning(sb)) {
     const skipState = { ...state, stopped: "yield_full_sweep", chained: false };
     await closeRun(sb, rowId, { calls: 0, ok: true, state: skipState, error: null });
+    const skipTookMs = Date.now() - started;
+    await speciesAlertsSafe(sb);
     return json(200, {
       ok: true,
       job,
@@ -557,7 +666,7 @@ Deno.serve(async (req) => {
       state,
       stopped: "yield_full_sweep",
       chained: false,
-      took_ms: Date.now() - started,
+      took_ms: skipTookMs,
       error: null,
     });
   }
@@ -643,6 +752,7 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (job === "elurikkus_recent" && !chained) await speciesAlertsSafe(sb);
   return json(ok ? 200 : 500, {
     ok,
     job,

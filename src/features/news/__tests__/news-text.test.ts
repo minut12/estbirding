@@ -13,6 +13,8 @@ import {
   getCanonicalSourceValue,
   stripFeedFooterHtml,
   stripFeedFooterText,
+  WP_POST_FOOTER_HTML_RE,
+  WP_POST_FOOTER_TEXT_RE,
 } from "../newsText";
 
 describe("getCanonicalSourceValue", () => {
@@ -87,6 +89,45 @@ describe("stripFeedFooterHtml", () => {
   });
 });
 
+// P199: tails modelled on birdlife.lt and otop.org.pl content_html.
+describe("WordPress post footer (P199)", () => {
+  const LT_HTML = '<p>Pirmas paragrafas.</p>\n<p>The post <a href="https://birdlife.lt/es-gamtos-atkurimo">ES gamtos atk\u016brimo reglamentas</a> appeared first on <a href="https://birdlife.lt">Birdlife</a>.</p>\n';
+  const PL_HTML = '<p>Odcinek podcastu.</p><p class="wp-footer">The post <a href="https://otop.org.pl/podcast-rooted">Podcast ROOTED \u2013 odcinek 3</a> first appeared on <a href="https://otop.org.pl">OTOP</a>.</p>';
+
+  it("removes the birdlife.lt 'appeared first on' paragraph", () => {
+    expect(stripFeedFooterHtml(LT_HTML)).toBe("<p>Pirmas paragrafas.</p>");
+  });
+
+  it("removes the otop.org.pl 'first appeared on' paragraph with a class", () => {
+    expect(stripFeedFooterHtml(PL_HTML)).toBe("<p>Odcinek podcastu.</p>");
+  });
+
+  it("keeps a normal last HTML paragraph", () => {
+    const html = "<p>Pirmas.</p><p>The post office reopened on Monday.</p>";
+    expect(stripFeedFooterHtml(html)).toBe(html);
+  });
+
+  it("removes the plain-text footer on its own line", () => {
+    const body = "Pirmas paragrafas.\n\nThe post ES gamtos atk\u016brimo reglamentas appeared first on Birdlife.";
+    expect(stripFeedFooterText(body)).toBe("Pirmas paragrafas.");
+  });
+
+  it("removes the plain-text 'first appeared on' footer inline after a sentence", () => {
+    const body = "Odcinek podcastu. The post Podcast ROOTED \u2013 odcinek 3 first appeared on OTOP.";
+    expect(stripFeedFooterText(body)).toBe("Odcinek podcastu.");
+  });
+
+  it("keeps an earlier 'The post' sentence when stripping the footer", () => {
+    const body = "The post office closed early. Birds were seen. The post X appeared first on Y.";
+    expect(stripFeedFooterText(body)).toBe("The post office closed early. Birds were seen.");
+  });
+
+  it("keeps a normal last sentence", () => {
+    const text = "Lind n\u00e4hti K\u00f5pu poolsaarel. The post-breeding moult starts in July.";
+    expect(stripFeedFooterText(text)).toBe(text);
+  });
+});
+
 describe("firstSentence", () => {
   it("appends the next sentence when the first is shorter than 25 chars", () => {
     expect(firstSentence("Esimene lause. Teine lause.")).toBe("Esimene lause. Teine lause.");
@@ -155,6 +196,8 @@ describe("twin guard: supabase/functions/_shared/news-text.ts", () => {
     ["FEED_FOOTER_TEXT_RE", FEED_FOOTER_TEXT_RE],
     ["FEED_FOOTER_EN_RE", FEED_FOOTER_EN_RE],
     ["FETCHRSS_ANCHOR_RE", FETCHRSS_ANCHOR_RE],
+    ["WP_POST_FOOTER_TEXT_RE", WP_POST_FOOTER_TEXT_RE],
+    ["WP_POST_FOOTER_HTML_RE", WP_POST_FOOTER_HTML_RE],
   ])("contains %s verbatim", (name, re) => {
     expect(twin).toContain(re.source);
     expect(twin).toContain(`export const ${name} = /${re.source}/${re.flags};`);

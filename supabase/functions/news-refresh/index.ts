@@ -1,5 +1,6 @@
 ﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fetchSourceItems, normalizeSourceUrl, SourceFetchError } from "../_shared/source-fetch.ts";
+// redeploy-marker: P199 2026-12-10 - strip WordPress "The post X appeared first on Y." footer at import.
 // redeploy-marker: P191 2026-12-01 - og:image first for RSS items (direct page fetch), WordPress emoji / tiny icons rejected.
 import { corsHeaders } from "../_shared/cors.ts";
 import { stripFeedFooterHtml, stripFeedFooterText } from "../_shared/news-text.ts";

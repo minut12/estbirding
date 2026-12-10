@@ -266,12 +266,11 @@ self.addEventListener('notificationclick', function(event) {
   );
 });
 
-// Same iOS/Android/Desktop convention the linnuliigid iframe writes.
+// iOS/Android/Desktop + host, same format as src/lib/bellSpecies.ts formatDeviceLabel.
 function swDeviceLabel() {
   var ua = (self.navigator && self.navigator.userAgent) || '';
-  if (/iPhone|iPad/.test(ua)) return 'iOS';
-  if (/Android/.test(ua)) return 'Android';
-  return 'Desktop';
+  var platform = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'Desktop';
+  return platform + ' - ' + self.location.host;
 }
 
 // P35: write the rotated subscription to push_subscriptions from the SW itself.

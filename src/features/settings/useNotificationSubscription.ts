@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deletePushSub, upsertPushSub } from '@/lib/pushSubscriptionApi';
+import { buildBellSpecies, formatDeviceLabel } from '@/lib/bellSpecies';
 
 // Exported for src/lib/pushReconcile.ts (P35) — the app-shell reconcile must use
 // the same key and the same default species list as this hook.
 export const VAPID_PUBLIC_KEY =
   'BMcJJwiQiFdVYrzz8wpoMp0kA2zbw4o4QHgebWs1WV0LexhjNPek5JX1ZHM8xswOXP_VJqUl_1UoA83tKEtpldI';
-
-const SPECIES_META_URL =
-  'https://rfjhrosxbaihyrnbmmbl.supabase.co/storage/v1/object/public/bird-avatars/meta/species_meta_v1.json';
 
 export type SubscriptionState =
   | { status: 'unsupported' }
@@ -31,25 +29,6 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const out = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
-}
-
-export async function fetchRareSpeciesList(): Promise<string[]> {
-  const res = await fetch(SPECIES_META_URL);
-  if (!res.ok) throw new Error(`species_meta fetch failed: HTTP ${res.status}`);
-  const data = await res.json();
-  const items = (data && typeof data === 'object' && data.items) || {};
-  const names: string[] = [];
-  for (const key of Object.keys(items)) {
-    const entry = items[key];
-    if (!entry || typeof entry !== 'object') continue;
-    const name = typeof entry.name === 'string' && entry.name.trim()
-      ? entry.name.trim()
-      : key;
-    if (['rare', 'super', 'mega'].includes(entry.rarityLevel)) {
-      names.push(name);
-    }
-  }
-  return Array.from(new Set(names));
 }
 
 function isSupported(): boolean {
@@ -149,20 +128,14 @@ export function useNotificationSubscription(): SubscriptionAPI {
         throw new Error('Push-tellimuse võtmed puuduvad.');
       }
 
-      let speciesList: string[] = [];
-      try {
-        speciesList = await fetchRareSpeciesList();
-      } catch (err) {
-        console.warn('[push] species_meta fetch failed, subscribing with empty list', err);
-      }
-
-      const deviceLabel = (navigator.userAgent || '').slice(0, 100);
+      const bell = buildBellSpecies();
+      const deviceLabel = formatDeviceLabel(navigator.userAgent || '', location.host);
 
       const upsertErr = await upsertPushSub({
         endpoint,
         p256dh,
         auth,
-        species: speciesList,
+        species: bell.length > 0 ? bell : null,
         deviceLabel,
       });
       if (upsertErr) throw new Error(upsertErr);

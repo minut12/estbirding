@@ -5,90 +5,22 @@
 // deleted the 410'd row, and nothing on the client ever re-registered, because
 // the only reconcile lived inside that iframe. This one runs from the app shell.
 //
-// It never overwrites a non-empty subscribed_species: it writes only when the
-// row is missing, or when the stored list is empty and we have something better.
+// Reconcile re-saves the endpoint keys + device label on every run. It writes the
+// species list only when the bell set is non-empty and differs from the stored
+// one (P196c); it never writes an empty list.
 import { log } from '@/lib/eventLog';
 import { getPushSub, upsertPushSub } from '@/lib/pushSubscriptionApi';
-import { normalizeSpeciesName } from '@/lib/textNormalize';
+import { buildBellSpecies, formatDeviceLabel, planReconcileUpsert } from '@/lib/bellSpecies';
 import {
   VAPID_PUBLIC_KEY,
-  fetchRareSpeciesList,
   urlBase64ToUint8Array,
 } from '@/features/settings/useNotificationSubscription';
 
 export type ReconcileResult = 'ok' | 'resubscribed' | 'upserted' | 'patched' | 'skipped';
 
-const NOTIFY_SPECIES_KEY = 'bm_notify_species';
-const SPECIES_META_KEY = 'estbirding.speciesMeta.v1';
-
 function isPushSupported(): boolean {
   if (typeof window === 'undefined') return false;
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-}
-
-function deviceLabel(): string {
-  const ua = navigator.userAgent || '';
-  if (/iPhone|iPad/.test(ua)) return 'iOS';
-  if (/Android/.test(ua)) return 'Android';
-  return 'Desktop';
-}
-
-/**
- * Repair mojibake (the iframe's bell keys have arrived as `VÃ¤rbrÃ¼di` before)
- * and put the result in canonical NFC, so the same species from two sources
- * dedupes to one entry. NOT slugifySpeciesKey: that is lossy (`varbrudi`) and
- * the EF matches subscribed_species against real snapshot names.
- */
-function normalizeSpecies(name: string): string {
-  return normalizeSpeciesName(name).normalize('NFC');
-}
-
-/** The bell list the linnuliigid map maintains. Tolerates missing/garbage JSON. */
-function readBellSpecies(): string[] {
-  const out: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(NOTIFY_SPECIES_KEY) || '[]');
-    if (!Array.isArray(parsed)) return out;
-    for (const item of parsed) {
-      if (typeof item !== 'string') continue;
-      const name = normalizeSpecies(item);
-      if (name) out.push(name);
-    }
-  } catch {
-    // Garbage in localStorage is not an error here — the other sources cover us.
-  }
-  return out;
-}
-
-/** Species carrying notify === true in the shared speciesMeta blob. */
-function readMetaNotifySpecies(): string[] {
-  const out: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(SPECIES_META_KEY) || '{}');
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out;
-    for (const [name, entry] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!entry || typeof entry !== 'object') continue;
-      if ((entry as { notify?: unknown }).notify !== true) continue;
-      const normalized = normalizeSpecies(name);
-      if (normalized) out.push(normalized);
-    }
-  } catch {
-    // Same as above.
-  }
-  return out;
-}
-
-async function buildSpeciesUnion(): Promise<string[]> {
-  const union = new Set<string>([...readBellSpecies(), ...readMetaNotifySpecies()]);
-  try {
-    for (const name of await fetchRareSpeciesList()) {
-      const normalized = normalizeSpecies(name);
-      if (normalized) union.add(normalized);
-    }
-  } catch (err) {
-    console.warn('[push-reconcile] species_meta fetch failed', err);
-  }
-  return Array.from(union);
 }
 
 function skipped(reason: string, silent = false): ReconcileResult {
@@ -128,32 +60,32 @@ export async function reconcilePushSubscription(): Promise<ReconcileResult> {
   const auth = json.keys?.auth;
   if (!endpoint || !p256dh || !auth) return skipped('tellimuse võtmed puuduvad');
 
-  const species = await buildSpeciesUnion();
+  const bell = buildBellSpecies();
+  const deviceLabel = formatDeviceLabel(navigator.userAgent || '', location.host);
 
   const { row, error: selectErr } = await getPushSub(endpoint);
-  if (selectErr) return skipped(`select: ${selectErr}`);
+  if (selectErr) {
+    // Unknown stored list: refresh keys + label only, never touch species.
+    log(`\u267b\ufe0f push-reconcile: select failed (${selectErr}), keys refreshed only`);
+    const keysOnly = planReconcileUpsert({ endpoint, p256dh, auth, bell: [], stored: null, deviceLabel });
+    const keysErr = await upsertPushSub(keysOnly);
+    if (keysErr) return skipped(`upsert: ${keysErr}`);
+    return finish('ok');
+  }
+
+  const stored = row ? (Array.isArray(row.subscribed_species) ? row.subscribed_species : []) : null;
+  const args = planReconcileUpsert({ endpoint, p256dh, auth, bell, stored, deviceLabel });
+  const upsertErr = await upsertPushSub(args);
+  if (upsertErr) return skipped(`upsert: ${upsertErr}`);
 
   if (!row) {
-    const upsertErr = await upsertPushSub({
-      endpoint,
-      p256dh,
-      auth,
-      species,
-      deviceLabel: deviceLabel(),
-    });
-    if (upsertErr) return skipped(`upsert: ${upsertErr}`);
     log('♻️ push-reconcile: row upserted');
     return finish('upserted');
   }
-
-  const stored = Array.isArray(row.subscribed_species) ? row.subscribed_species : [];
-  if (stored.length === 0 && species.length > 0) {
-    const patchErr = await upsertPushSub({ endpoint, p256dh, auth, species });
-    if (patchErr) return skipped(`patch: ${patchErr}`);
-    log('♻️ push-reconcile: species patched');
+  if (args.species !== null) {
+    log('\u267b\ufe0f push-reconcile: species updated');
     return finish('patched');
   }
-
-  log('♻️ push-reconcile: ok');
+  log('\u267b\ufe0f push-reconcile: keys refreshed');
   return finish('ok');
 }

@@ -12535,8 +12535,8 @@ function _syncNotifyToSupabase(subscription, speciesList) {
       key_p256dh: subJson.keys.p256dh,
       key_auth: subJson.keys.auth,
       subscribed_species: speciesList,
-      device_label: /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' :
-                    /Android/.test(navigator.userAgent) ? 'Android' : 'Desktop',
+      device_label: (/iPhone|iPad/.test(navigator.userAgent) ? 'iOS' :
+                    /Android/.test(navigator.userAgent) ? 'Android' : 'Desktop') + ' - ' + location.host,
       updated_at: new Date().toISOString()
     };
     // P181: one endpoint-keyed upsert RPC replaces PATCH-then-POST on the table.

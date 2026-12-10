@@ -1,3 +1,4 @@
+// redeploy-marker: P196c 2026-12-10 - rarity pushes broadcast to every subscription
 // redeploy-marker: 2026-11-27 - P184j raport always written: no-LLM fallback (sonnet / parse / budget)
 // redeploy-marker: 2026-11-26 - P184i vagrants count from any direction, near 10 days
 // redeploy-marker: 2026-11-21 - P184h11 sedentary species skip Lahenemas
@@ -3078,6 +3079,8 @@ async function notifyNearEstoniaRarities(sb: Admin): Promise<NotifySummary> {
         "send-push-notifications",
         {
           species: [speciesName],
+          // P196c: subscriptions now hold bell species only; broadcast keeps rarity reach.
+          broadcast: true,
           notification_title: title,
           notification_body: body,
           // M7.5 C4: n8n sent "/ulevaade/toenaosus", which is not an app route (404); the Tõenäosus subtab is local state in OverviewTab. Deep link (?section=) is a Cleanup item.

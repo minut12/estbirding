@@ -658,6 +658,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-13', ref: 'P181b', kind: 'patch', text: 'Teavitustellimused salvestatakse turvalise p\u00e4ringu kaudu' },
       { date: '2026-11-13', ref: 'P181e', kind: 'minor', text: 'Haldurile teavitus andmevoogude t\u00f5rgetest' },
       { date: '2026-12-09', ref: 'P196b', kind: 'minor', text: 'Teavitused tulevad n\u00fc\u00fcd serverist: kaarti ei pea avama ja arvesse l\u00e4hevad ka eBirdi vaatlused.' },
+      { date: '2026-12-10', ref: 'P196c', kind: 'minor', text: 'Teavitused tulevad ainult nende liikide kohta, millel on teavitus sisse l\u00fclitatud.' },
     ],
   },
   {

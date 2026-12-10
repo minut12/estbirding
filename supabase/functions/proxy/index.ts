@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-10 - P198 allow website-RSS news image hosts (birdlife.fi, otop.org.pl, birdlife.lt, lob.lv)
 // redeploy-marker: 2026-10-01 - P89 Claude -> Gemini fallback via _shared/llm.ts (reactive + LLM_FORCE_PROVIDER)
 // redeploy-marker: 2026-10-01 - P86d0 drop temperature on the Claude path (rejected by claude-sonnet-5-5)
 // redeploy-marker: 2026-09-30 - P85i default model claude-sonnet-5 -> claude-sonnet-5-5 (env override unchanged)
@@ -20,6 +21,10 @@ const ALLOWED_DOMAINS = [
   "facebook.com",
   "fbsbx.com",
   "external-preview.redd.it",
+  "birdlife.fi",
+  "otop.org.pl",
+  "birdlife.lt",
+  "lob.lv",
 ] as const;
 const BROWSER_UA = "Mozilla/5.0 (Linux; Android 14; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
 const corsHeaders = {

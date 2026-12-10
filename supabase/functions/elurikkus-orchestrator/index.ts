@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-10 - P197c arrivals carry winter_count / last_winter_date (Randeajad rule upstream)
 // redeploy-marker: 2026-11-13 - P182a no kevadranne narrative when the arrivals list is empty (out of season)
 // redeploy-marker: 2026-10-01 - P89 Claude -> Gemini fallback via _shared/llm.ts (reactive + LLM_FORCE_PROVIDER)
 // redeploy-marker: 2026-09-30 - P85i default model claude-sonnet-5 -> claude-sonnet-5-5 (env override unchanged)
@@ -460,6 +461,8 @@ interface ArrivalIn {
   observer?: string | null;
   filter_source?: string;
   is_migrant_override?: boolean | null;
+  winter_count?: number;
+  last_winter_date?: string | null;
 }
 
 interface ArrivalOut {
@@ -472,6 +475,8 @@ interface ArrivalOut {
   obs_count_in_period: number;
   filter_source: string;
   is_migrant_override: boolean | null;
+  winter_count: number;
+  last_winter_date: string | null;
 }
 
 interface ParsedEntry {
@@ -637,10 +642,12 @@ async function runCodeNode(triggerSource: string): Promise<CodeCtx> {
         county: a.county || null,
         observer: a.observer || null,
         obs_count_in_period: 1,
-        filter_source: a.filter_source || "heuristic",
+        filter_source: a.filter_source || "randeajad",
         is_migrant_override: typeof a.is_migrant_override === "boolean"
           ? a.is_migrant_override
           : null,
+        winter_count: typeof a.winter_count === "number" ? a.winter_count : 0,
+        last_winter_date: a.last_winter_date ?? null,
       }));
       arrivalsMeta = {
         fetched: true,

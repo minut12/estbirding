@@ -1,19 +1,21 @@
-// redeploy-marker: 2026-11-13 - P182a Tallinn year + season gate + get_elurikkus_spring_arrivals RPC (no row scan)
+// redeploy-marker: 2026-12-10 - P197c arrivals from get_kevadranne_v2 + Randeajad rule (one source with the map panel)
 // supabase/functions/get-elurikkus-arrivals-2026/index.ts
 //
-// Public endpoint returning species that arrived in Estonia in 2026.
-// "Arrival" = species with first 2026 observation, excluding year-round residents.
+// Public endpoint returning species that arrived in Estonia this spring (Tallinn year).
 //
-// Heuristic for resident filtering:
-//   Species with ANY obs in Dec 2025 OR Jan 1-15 2026 = resident, EXCLUDE.
-//   Species with NO winter obs AND first 2026 obs after Jan 15 = migrant, INCLUDE.
+// P197c rule, one source with the Kevadranne map panel (rulings 2, 6, 12):
+//   - Arrival data: rpc get_kevadranne_v2(p_year) -> first spring record after the winter
+//     period (1.12 - end of February), its place, and the winter count.
+//   - "Is it a migrant": the Randeajad rule (public/maps/shared/randeajad.js, synced to
+//     _shared/randeajad.ts) on rpc get_species_week_histograms, with the curated residents.
+//   - Manual override (bird-avatars/meta/species_meta_v1.json): is_migrant true/false wins.
+//   The old RESIDENT_EXCLUSIONS list and the 1.12-15.01 winter heuristic are gone.
 //
-// Manual override (in species_meta_v1.json bird-avatars/meta/):
-//   is_migrant: true  → force include even if heuristic says resident
-//   is_migrant: false → force exclude even if heuristic says migrant
+// Optional ?asof=YYYY-MM-DD replaces today (read-only check out of season).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { kevadranneKind, type HistRow } from "../_shared/kevadranneKind.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,54 +34,72 @@ function tallinnToday(): string {
   }).format(new Date());
 }
 
-// One element of public.get_elurikkus_spring_arrivals(p_year).
-interface ArrivalAggRow {
-  species_name: string;
-  obs_count: number;
-  has_winter_obs: boolean;
-  first_obs_date: string | null;
-  locality: string | null;
-  county: string | null;
-  observer: string | null;
-}
+const ASOF_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+// One species in get_kevadranne_v2(p_year).s
+type KevadEntry = {
+  w: number;
+  wl: string | null;
+  f: string | null;
+  fp: string | null;
+  fc: string | null;
+  fo: string | null;
+  wk: number[];
+};
 
 interface SpeciesMetaItem {
   is_migrant?: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// RESIDENT_EXCLUSIONS — species that the migrant heuristic misclassifies.
-// Treated as `is_migrant: false` unless an explicit per-species override
-// in species_meta_v1.json says otherwise (explicit override wins).
-//
-// Categories:
-//   - Year-round residents: present in Estonia all 12 months.
-//   - Winter visitors: present Nov–Mar, depart in spring (NOT arrivals).
-//
-// To override per-species without code change, set is_migrant on the entry
-// in storage://bird-avatars/meta/species_meta_v1.json.
-// ─────────────────────────────────────────────────────────────────────────
-const RESIDENT_EXCLUSIONS: ReadonlySet<string> = new Set([
-  // Year-round residents
-  "Rabapistrik",          // Falco peregrinus
-  "Kassikakk",            // Bubo bubo
-  "Kaelus-turteltuvi",    // Streptopelia decaocto
-  "Laanerähn",            // Picoides tridactylus
-  "Kõrvukräts",           // Asio otus (partial migrant; main pop. resident)
-  "Mänsak",               // Nucifraga caryocatactes
-  "Pasknäär",             // Garrulus glandarius
-  "Habekakk",             // Strix nebulosa
-  "Värbkakk",             // Glaucidium passerinum
-  "Kodukakk",             // Strix aluco
-  "Händkakk",             // Strix uralensis
-  "Laanenäär",            // Perisoreus infaustus
-  "Musträhn",             // Dryocopus martius
+type Arrival = {
+  species_et: string;
+  first_obs_date: string;
+  locality: string | null;
+  county: string | null;
+  observer: string | null;
+  winter_count: number;
+  last_winter_date: string | null;
+  filter_source: "manual" | "randeajad";
+  is_migrant_override: boolean | null;
+};
 
-  // Winter visitors (depart, not arrive, in spring)
-  "Kirjuhahk",            // Polysticta stelleri
-  "Hangelind",            // Plectrophenax nivalis
-  "Mägi-kanepilind",      // Linaria flavirostris
-]);
+function jsonResponse(body: unknown, status: number, cache: boolean): Response {
+  const headers: Record<string, string> = { ...corsHeaders, "Content-Type": "application/json" };
+  if (cache) headers["Cache-Control"] = "public, max-age=600";
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function normKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
+}
+
+function isLeap(y: number): boolean {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+}
+
+// species_meta_v1.json wraps entries under `items`; older format had keys at top level.
+// Storage fetch optional: a missing file means no overrides.
+type MetaStorage = {
+  from: (bucket: string) => { download: (path: string) => Promise<{ data: Blob | null }> };
+};
+
+async function loadSpeciesMeta(storage: MetaStorage): Promise<Record<string, SpeciesMetaItem>> {
+  try {
+    const { data: metaFile } = await storage
+      .from("bird-avatars")
+      .download("meta/species_meta_v1.json");
+    if (!metaFile) return {};
+    const parsed: unknown = JSON.parse(await metaFile.text());
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const obj = parsed as Record<string, unknown>;
+    const items = obj.items;
+    return (items && typeof items === "object" && !Array.isArray(items))
+      ? items as Record<string, SpeciesMetaItem>
+      : obj as Record<string, SpeciesMetaItem>;
+  } catch (_e) {
+    return {};
+  }
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -91,169 +111,96 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const today = tallinnToday();
+  const asofParam = new URL(req.url).searchParams.get("asof");
+  const asof = asofParam && ASOF_RE.test(asofParam) ? asofParam : null;
+  const today = asof ?? tallinnToday();
   const YEAR = Number(today.slice(0, 4));
-  const YEAR_START = `${YEAR}-01-01`;
-  const PREV_DEC_START = `${YEAR - 1}-12-01`;
-  const EARLY_JAN_END = `${YEAR}-01-15`;
+  const WINTER_WINDOW = `${YEAR - 1}-12-01 to ${YEAR}-02-${isLeap(YEAR) ? 29 : 28}`;
   // Season gate: spring arrivals are only reported 1 Jan - 1 Jul (Tallinn).
   const SEASON_END = `${YEAR}-07-01`;
   const seasonActive = today <= SEASON_END;
+  const RULE = "P197 get_kevadranne_v2 + randeajad";
 
   if (!seasonActive) {
-    return new Response(
-      JSON.stringify({
-        arrivals: [],
-        meta: {
-          year: YEAR,
-          baseline: YEAR_START,
-          winter_window: `${PREV_DEC_START} to ${EARLY_JAN_END}`,
-          season_active: false,
-          season_end: SEASON_END,
-          today,
-          total_obs_scanned: 0,
-          species_evaluated: 0,
-          arrivals_returned: 0,
-          manual_overrides_applied: 0,
-        },
-      }),
-      {
-        status: 200,
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=600",
-        },
+    return jsonResponse({
+      arrivals: [],
+      meta: {
+        year: YEAR,
+        today,
+        asof,
+        season_active: false,
+        season_end: SEASON_END,
+        winter_window: WINTER_WINDOW,
+        rule: RULE,
+        species_evaluated: 0,
+        hist_species: 0,
+        arrivals_returned: 0,
+        manual_overrides_applied: 0,
       },
-    );
+    }, 200, true);
   }
 
-  // One SQL aggregate (first obs + winter flag per species) instead of a
-  // paged row scan; the scan's 100k cap used to cut the year off in April.
-  const { data: aggData, error: aggError } = await supabase.rpc(
-    "get_elurikkus_spring_arrivals",
-    { p_year: YEAR },
-  );
-  if (aggError) {
-    return new Response(
-      JSON.stringify({ error: aggError.message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+  const [kvRes, histRes, speciesMeta] = await Promise.all([
+    supabase.rpc("get_kevadranne_v2", { p_year: YEAR }),
+    supabase.rpc("get_species_week_histograms"),
+    loadSpeciesMeta(supabase.storage),
+  ]);
+  if (kvRes.error) return jsonResponse({ error: kvRes.error.message }, 500, false);
+  if (histRes.error) return jsonResponse({ error: histRes.error.message }, 500, false);
+
+  const kvData = kvRes.data as { s?: Record<string, KevadEntry> } | null;
+  const species: Record<string, KevadEntry> =
+    kvData && kvData.s && typeof kvData.s === "object" ? kvData.s : {};
+  const hist: Record<string, HistRow[]> =
+    histRes.data && typeof histRes.data === "object" && !Array.isArray(histRes.data)
+      ? histRes.data as Record<string, HistRow[]>
+      : {};
+  const histByNorm = new Map<string, HistRow[]>();
+  for (const [name, rows] of Object.entries(hist)) {
+    const k = normKey(name);
+    if (!histByNorm.has(k)) histByNorm.set(k, rows);
   }
-  const aggRows: ArrivalAggRow[] = Array.isArray(aggData)
-    ? aggData as ArrivalAggRow[]
-    : [];
+  const histFor = (name: string): HistRow[] | undefined =>
+    Object.prototype.hasOwnProperty.call(hist, name) ? hist[name] : histByNorm.get(normKey(name));
 
-  type SpeciesState = {
-    has_winter_obs: boolean;
-    first_obs: ArrivalAggRow | null;
-  };
-  const bySpecies = new Map<string, SpeciesState>();
-  let totalObsScanned = 0;
-
-  for (const r of aggRows) {
-    const sp = r.species_name;
-    if (!sp) continue;
-    totalObsScanned += Number(r.obs_count) || 0;
-    bySpecies.set(sp, {
-      has_winter_obs: r.has_winter_obs === true,
-      first_obs: r.first_obs_date ? r : null,
-    });
-  }
-
-  // Fetch species_meta_v1.json from storage for manual overrides
-  let speciesMeta: Record<string, SpeciesMetaItem> = {};
-  try {
-    const { data: metaFile } = await supabase
-      .storage
-      .from("bird-avatars")
-      .download("meta/species_meta_v1.json");
-    if (metaFile) {
-      const text = await metaFile.text();
-      const parsed = JSON.parse(text);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        // species_meta_v1.json wraps entries under `items`; older format had keys at top level.
-        // Defensive: try `items` first, fall back to the parsed object itself.
-        speciesMeta = (parsed.items && typeof parsed.items === "object" && !Array.isArray(parsed.items))
-          ? parsed.items
-          : parsed;
-      }
-    }
-  } catch (_e) {
-    // Storage fetch optional — heuristic alone is fine fallback
-  }
-
-  const arrivals: Array<{
-    species_et: string;
-    first_obs_date: string;
-    locality: string | null;
-    county: string | null;
-    observer: string | null;
-    filter_source: "manual" | "heuristic";
-    is_migrant_override: boolean | null;
-  }> = [];
-
-  for (const [species_et, state] of bySpecies) {
-    if (!state.first_obs || !state.first_obs.first_obs_date) continue;
-
-    const meta = speciesMeta[species_et];
-    // Explicit species_meta override always wins. If absent, fall back to
-    // hardcoded RESIDENT_EXCLUSIONS (treated as is_migrant: false).
-    const explicitOverride = meta?.is_migrant;
-    const manualOverride: boolean | undefined =
-      explicitOverride !== undefined
-        ? explicitOverride
-        : (RESIDENT_EXCLUSIONS.has(species_et) ? false : undefined);
-
-    let isArrival: boolean;
-    if (manualOverride === true) {
-      isArrival = true;
-    } else if (manualOverride === false) {
-      isArrival = false;
-    } else {
-      isArrival = !state.has_winter_obs;
-    }
-
-    if (!isArrival) continue;
-
+  const arrivals: Arrival[] = [];
+  for (const [sp, e] of Object.entries(species)) {
+    if (!e || !e.f || e.f > today) continue;
+    const metaItem = speciesMeta[sp];
+    const override = typeof metaItem?.is_migrant === "boolean" ? metaItem.is_migrant : undefined;
+    const k = kevadranneKind(sp, histFor(sp), override);
+    if (!k.migrant) continue;
     arrivals.push({
-      species_et,
-      first_obs_date: state.first_obs.first_obs_date,
-      locality: state.first_obs.locality,
-      county: state.first_obs.county,
-      observer: state.first_obs.observer,
-      filter_source: manualOverride !== undefined ? "manual" : "heuristic",
-      is_migrant_override: typeof manualOverride === "boolean" ? manualOverride : null,
+      species_et: sp,
+      first_obs_date: e.f,
+      locality: e.fp,
+      county: e.fc,
+      observer: e.fo,
+      winter_count: e.w || 0,
+      last_winter_date: e.wl ?? null,
+      filter_source: k.source === "manual" ? "manual" : "randeajad",
+      is_migrant_override: override ?? null,
     });
   }
 
   arrivals.sort((a, b) =>
-    String(a.first_obs_date).localeCompare(String(b.first_obs_date))
+    a.first_obs_date.localeCompare(b.first_obs_date) || a.species_et.localeCompare(b.species_et, "et")
   );
 
-  return new Response(
-    JSON.stringify({
-      arrivals,
-      meta: {
-        year: YEAR,
-        baseline: YEAR_START,
-        winter_window: `${PREV_DEC_START} to ${EARLY_JAN_END}`,
-        season_active: true,
-        season_end: SEASON_END,
-        today,
-        total_obs_scanned: totalObsScanned,
-        species_evaluated: bySpecies.size,
-        arrivals_returned: arrivals.length,
-        manual_overrides_applied: arrivals.filter((a) => a.filter_source === "manual").length,
-      },
-    }),
-    {
-      status: 200,
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "application/json",
-        "Cache-Control": "public, max-age=600",
-      },
+  return jsonResponse({
+    arrivals,
+    meta: {
+      year: YEAR,
+      today,
+      asof,
+      season_active: true,
+      season_end: SEASON_END,
+      winter_window: WINTER_WINDOW,
+      rule: RULE,
+      species_evaluated: Object.keys(species).length,
+      hist_species: Object.keys(hist).length,
+      arrivals_returned: arrivals.length,
+      manual_overrides_applied: arrivals.filter((a) => a.filter_source === "manual").length,
     },
-  );
+  }, 200, true);
 });

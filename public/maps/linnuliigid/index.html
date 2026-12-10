@@ -476,6 +476,7 @@ a.bm-card-recent-row:hover .bm-card-recent-place{text-decoration:underline}
   .kTl .wz{left:0;width:7%;top:2px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,#cfe0f3 0 3px,#eef4fb 3px 6px)}
   .kTl .yp{top:-1px;height:16px;box-sizing:border-box;border:2px solid #d98a1c;border-radius:4px;background:rgba(217,138,28,.12)}
   .kWl{margin-top:3px;line-height:18px}
+  .eLt.kWr{white-space:normal;overflow:visible;text-overflow:clip}
   .kWc{display:inline-flex;align-items:center;gap:3px;margin-left:0;padding:0 7px;border-radius:999px;background:#eaf2fb;color:#2f5f93;font:600 11.5px/18px system-ui;vertical-align:1px}
   .kPk{font-size:12.5px;color:var(--eb-moss-600);margin-top:1px}
   .kPk .y{color:#9a5c06;font-weight:600}
@@ -15424,10 +15425,10 @@ document.addEventListener('DOMContentLoaded', function(){
     return '<div class="eAv"' + (u ? ' style="background-image:url(\'' + String(u).replace(/'/g, '%27') + '\')"' : '') + '></div>';
   }
   function kvCal(iso){ var p = kvParts(iso); return '<div class="kCal"><b>' + p.d + '</b><span>' + KV_MON[p.m - 1] + '</span></div>'; }
-  function kvRowHTML(n, meta, right, extra, nameExtra){
+  function kvRowHTML(n, meta, right, extra, nameExtra, metaCls){
     var e = escapeHtml(n);
     return '<div class="eR" role="button" tabindex="0" data-kv="' + e + '">' + kvAv(n)
-      + '<div class="eInf"><div class="eNm">' + e + (nameExtra || '') + '</div><div class="eLt">' + meta + '</div>' + (extra || '') + '</div>'
+      + '<div class="eInf"><div class="eNm">' + e + (nameExtra || '') + '</div><div class="eLt' + (metaCls ? ' ' + metaCls : '') + '">' + meta + '</div>' + (extra || '') + '</div>'
       + '<div class="eRt">' + right + '</div></div>';
   }
   function kvSec(t, sub, cls){ return '<div class="eSec' + (cls ? ' ' + cls : '') + '"><i class="' + (cls === 'kw' ? 'g3' : 'g1') + '"></i>' + t + ' <b>\u00b7 ' + sub + '</b></div>'; }
@@ -15537,7 +15538,7 @@ document.addEventListener('DOMContentLoaded', function(){
       return kvRowHTML(x.n,
         'esimene kevadine vaatlus <b>' + kvDdMm(x.f) + '</b>',
         kvCal(x.f) + (tag ? '<span class="eSt now">\u25CF uus</span>' : ''),
-        (x.p ? '<div class="eLt">' + escapeHtml(x.p) + '</div>' : '') + (x.w > 0 ? kvWc(x.w, yr) : '')
+        (x.p ? '<div class="eLt kWr">' + escapeHtml(x.p) + '</div>' : '') + (x.w > 0 ? kvWc(x.w, yr) : '')
           + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }));
     }
     var h = '';
@@ -15560,7 +15561,7 @@ document.addEventListener('DOMContentLoaded', function(){
         tr.forEach(function(x){
           h += kvRowHTML(x.n, 'talv ' + kvSeason(yr) + ': <b>' + x.w + '</b> ' + (x.w === 1 ? 'vaatlus' : 'vaatlust') + ' \u00b7 viimane <b>' + kvDdMm(x.wl) + '</b>',
             '<div class="kCal s"><b>' + x.w + '</b><span>talvel</span></div>',
-            '<div class="eLt">kevadist saabumist loetakse p\u00e4rast talveperioodi</div>');
+            '<div class="eLt kWr">kevadist saabumist loetakse p\u00e4rast talveperioodi</div>', '', 'kWr');
         });
       }
     }

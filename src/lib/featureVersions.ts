@@ -273,6 +273,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-22', ref: 'P157', kind: 'patch', text: 'Kevadine saabumine ainult r\u00e4ndlindudel' },
       { date: '2026-12-09', ref: 'P197b', kind: 'major', text: 'Esimene kevadine vaatlus, t\u00e4navune ja tavaline tipp, talvitajad' },
       { date: '2026-12-09', ref: 'P197b-4', kind: 'patch', text: 'Koht eraldi real, talve vaatlused hooaja aastaga, t\u00e4navune tipp kuni kolm n\u00e4dalat tavalisest tipust' },
+      { date: '2026-12-10', ref: 'P197b-5', kind: 'patch', text: 'Pikad read murduvad uuele reale, tekst ei j\u00e4\u00e4 poolikuks' },
     ],
   },
   {

@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-11 - P200 items whose last error was a thinking-filled max_tokens are retried with effort low
 // redeploy-marker: 2026-12-01 - P192 leftover guard ignores quoted names/titles and contact sentences (phone / email)
 // redeploy-marker: 2026-11-23 - P188 no Mistral in news translation (excludeProviders) + translation_engine = real provider (sonnet|gemini|mistral)
 // redeploy-marker: 2026-11-09 - P180 leftover-language guard (copied source sentences -> error + retry, not done)
@@ -54,6 +55,7 @@ import {
 import { withRetryPrefix } from "../_shared/retry-prefix.ts";
 import { type EngineLabel, engineLabel } from "../_shared/engine-label.ts";
 import { leftoverError, leftoverSentences } from "./leftover.ts";
+import { effortForItem } from "./effort-retry.ts";
 import { anthropicMessages, llmConfigured } from "../_shared/llm.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -386,6 +388,15 @@ function buildErrorPatch(it: ParsedItem): Patch {
   };
 }
 
+// P200: an item retried with effort low says so in its error text.
+function errorPatchFor(it: ParsedItem, lowEffort: boolean): Patch {
+  if (!lowEffort) return buildErrorPatch(it);
+  return buildErrorPatch({
+    ...it,
+    _error: String(it._error || "empty translation") + " (low effort)",
+  });
+}
+
 function buildDonePatch(
   final: ItemText,
   engine: EngineLabel | `${EngineLabel}+glossary`,
@@ -558,7 +569,7 @@ async function getPending(limit: number): Promise<PendingItem[]> {
 // P155: Sonnet 5.5 thinks adaptively at high effort when the request says nothing,
 // and thinking counts toward max_tokens (a species-heavy post used 7-8k tokens of
 // thinking for ~1k of text). NEWS_THINKING picks a lower setting; unset = as before.
-type NewsThinking = "default" | "between_tools" | "low" | "medium";
+export type NewsThinking = "default" | "between_tools" | "low" | "medium";
 const NEWS_THINKING_MODES: readonly NewsThinking[] = ["default", "between_tools", "low", "medium"];
 function toNewsThinking(v: unknown): NewsThinking | null {
   return typeof v === "string" && (NEWS_THINKING_MODES as readonly string[]).includes(v)
@@ -766,6 +777,7 @@ Deno.serve(async (req) => {
   let pending = 0;
   let translated = 0;
   let calls = 0;
+  let lowEffortItems = 0;
   let partial = false;
   let remaining = 0;
   const skipped: Array<{ id: string; reason: string }> = [];
@@ -810,13 +822,16 @@ Deno.serve(async (req) => {
         break;
       }
 
+      // P200: a thinking-filled max_tokens last time -> this item runs with effort low
+      const itemThinking = effortForItem(item.translation_v2_error, thinking);
+      if (itemThinking !== thinking) lowEffortItems++;
       const resp = await callAnthropic(
         SYSTEM_PROMPT,
         buildTranslateUserMsg(item),
         model,
         maxTokens,
         SONNET_TIMEOUT_MS,
-        thinking,
+        itemThinking,
       );
       calls++;
       outputTokens += Number(resp.usage?.output_tokens ?? 0);
@@ -828,7 +843,7 @@ Deno.serve(async (req) => {
       const parsed = parseSonnet(item, resp);
       let patch: Patch;
       if (parsed._error || (!parsed.title_raw && !parsed.body_raw)) {
-        patch = buildErrorPatch(parsed);
+        patch = errorPatchFor(parsed, itemThinking !== thinking);
       } else {
         const corrected = correctParsed(parsed, latinToEt);
         // --- P86e glossary pass (non-fatal; runs in dry runs too) ----------
@@ -839,7 +854,7 @@ Deno.serve(async (req) => {
           model,
           maxTokens,
           started,
-          thinking,
+          itemThinking,
         );
         glossaryTally[outcome.kind]++;
         if (outcome.kind !== "skipped") {
@@ -861,7 +876,7 @@ Deno.serve(async (req) => {
         const leftover = leftoverSentences(item.body, final.body);
         if (leftover.length) {
           parsed._error = leftoverError(leftover);
-          patch = buildErrorPatch(parsed);
+          patch = errorPatchFor(parsed, itemThinking !== thinking);
         } else {
           patch = buildDonePatch(
             final,
@@ -919,6 +934,7 @@ Deno.serve(async (req) => {
     errors,
     model,
     thinking,
+    low_effort_items: lowEffortItems,
     output_tokens: outputTokens,
     dry_run: dryRun,
     cache,

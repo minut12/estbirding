@@ -518,6 +518,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-20', ref: 'P155', kind: 'patch', text: 'Uudiste t\u00f5lge kiirem ja odavam; ka pikad postitused l\u00e4bivad liiginimede kontrolli' },
       { date: '2026-12-01', ref: 'P191', kind: 'patch', text: 'Uudise pilt v\u00f5etakse artikli lehelt; emojisid pildina enam ei n\u00e4idata' },
       { date: '2026-12-10', ref: 'P199', kind: 'patch', text: 'WordPressi postituse jalus eemaldatakse' },
+      { date: '2026-12-11', ref: 'P200', kind: 'patch', text: 'Pika postituse t\u00f5lget proovitakse vajadusel uuesti v\u00e4iksema m\u00f5tlemisega' },
     ],
   },
   {

@@ -1,0 +1,25 @@
+// news-translate-v2 / effort-retry.ts -- P200 per-item thinking effort.
+// A long post can spend the whole max_tokens budget on thinking and return no
+// text ("max_tokens hit; types=[thinking]; ..."). Retrying it with the same
+// effort fails the same way, so an item whose last error was a max_tokens hit
+// with a thinking block is retried with effort "low". Any [retry N] prefix and
+// engine label (sonnet/gemini) are ignored. Pure, no Deno: imported by
+// index.ts and src/test/effortRetry.test.ts.
+import type { NewsThinking } from "./index.ts";
+
+const MAX_TOKENS_TYPES = "max_tokens hit; types=[";
+
+/** Thinking mode for one item, given its previous translation_v2_error. */
+export function effortForItem(
+  prevError: string | null | undefined,
+  mode: NewsThinking,
+): NewsThinking {
+  const err = String(prevError ?? "");
+  const start = err.indexOf(MAX_TOKENS_TYPES);
+  if (start < 0) return mode;
+  const from = start + MAX_TOKENS_TYPES.length;
+  const end = err.indexOf("]", from);
+  if (end < 0) return mode;
+  const types = err.slice(from, end).split(",").map((t) => t.trim());
+  return types.includes("thinking") ? "low" : mode;
+}

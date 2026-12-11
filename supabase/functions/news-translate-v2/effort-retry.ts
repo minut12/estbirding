@@ -3,9 +3,10 @@
 // text ("max_tokens hit; types=[thinking]; ..."). Retrying it with the same
 // effort fails the same way, so an item whose last error was a max_tokens hit
 // with a thinking block is retried with effort "low". Any [retry N] prefix and
-// engine label (sonnet/gemini) are ignored. Pure, no Deno: imported by
-// index.ts and src/test/effortRetry.test.ts.
-import type { NewsThinking } from "./index.ts";
+// engine label (sonnet/gemini) are ignored. Pure, no Deno, imports nothing
+// (P200b: NewsThinking lives here so the app tsc never pulls in index.ts):
+// imported by index.ts and src/test/effortRetry.test.ts.
+export type NewsThinking = "default" | "between_tools" | "low" | "medium";
 
 const MAX_TOKENS_TYPES = "max_tokens hit; types=[";
 

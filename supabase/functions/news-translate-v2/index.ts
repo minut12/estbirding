@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-11 - P200b NewsThinking type moved to effort-retry.ts (CI tsc fix, no runtime change)
 // redeploy-marker: 2026-12-11 - P200 items whose last error was a thinking-filled max_tokens are retried with effort low
 // redeploy-marker: 2026-12-01 - P192 leftover guard ignores quoted names/titles and contact sentences (phone / email)
 // redeploy-marker: 2026-11-23 - P188 no Mistral in news translation (excludeProviders) + translation_engine = real provider (sonnet|gemini|mistral)
@@ -55,7 +56,7 @@ import {
 import { withRetryPrefix } from "../_shared/retry-prefix.ts";
 import { type EngineLabel, engineLabel } from "../_shared/engine-label.ts";
 import { leftoverError, leftoverSentences } from "./leftover.ts";
-import { effortForItem } from "./effort-retry.ts";
+import { effortForItem, type NewsThinking } from "./effort-retry.ts";
 import { anthropicMessages, llmConfigured } from "../_shared/llm.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -569,7 +570,6 @@ async function getPending(limit: number): Promise<PendingItem[]> {
 // P155: Sonnet 5.5 thinks adaptively at high effort when the request says nothing,
 // and thinking counts toward max_tokens (a species-heavy post used 7-8k tokens of
 // thinking for ~1k of text). NEWS_THINKING picks a lower setting; unset = as before.
-export type NewsThinking = "default" | "between_tools" | "low" | "medium";
 const NEWS_THINKING_MODES: readonly NewsThinking[] = ["default", "between_tools", "low", "medium"];
 function toNewsThinking(v: unknown): NewsThinking | null {
   return typeof v === "string" && (NEWS_THINKING_MODES as readonly string[]).includes(v)

@@ -15570,7 +15570,7 @@ document.addEventListener('DOMContentLoaded', function(){
             + '" target="_blank" rel="noopener">ava Elurikkuses &#8599;</a>' : ''),
         kvCal(x.f) + (tag ? '<span class="eSt now">\u25CF uus</span>' : ''),
         (x.p ? '<div class="eLt kWr">' + escapeHtml(x.p) + '</div>' : '') + (x.w > 0 ? kvWc(x.w, yr) : '')
-          + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }));
+          + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }), '', 'kWr');
     }
     var h = '';
     if((kvBand === 'all' || kvBand === 'new') && fresh7.length){

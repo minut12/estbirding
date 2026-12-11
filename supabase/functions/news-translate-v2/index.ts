@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-11 - P200c retry after a thinking-filled max_tokens uses thinking between_tools (no up-front thinking), not effort low
 // redeploy-marker: 2026-12-11 - P200b NewsThinking type moved to effort-retry.ts (CI tsc fix, no runtime change)
 // redeploy-marker: 2026-12-11 - P200 items whose last error was a thinking-filled max_tokens are retried with effort low
 // redeploy-marker: 2026-12-01 - P192 leftover guard ignores quoted names/titles and contact sentences (phone / email)
@@ -389,12 +390,12 @@ function buildErrorPatch(it: ParsedItem): Patch {
   };
 }
 
-// P200: an item retried with effort low says so in its error text.
-function errorPatchFor(it: ParsedItem, lowEffort: boolean): Patch {
-  if (!lowEffort) return buildErrorPatch(it);
+// P200/P200c: an item retried with thinking between_tools says so in its error text.
+function errorPatchFor(it: ParsedItem, noThinking: boolean): Patch {
+  if (!noThinking) return buildErrorPatch(it);
   return buildErrorPatch({
     ...it,
-    _error: String(it._error || "empty translation") + " (low effort)",
+    _error: String(it._error || "empty translation") + " (no thinking)",
   });
 }
 
@@ -777,7 +778,7 @@ Deno.serve(async (req) => {
   let pending = 0;
   let translated = 0;
   let calls = 0;
-  let lowEffortItems = 0;
+  let noThinkingItems = 0;
   let partial = false;
   let remaining = 0;
   const skipped: Array<{ id: string; reason: string }> = [];
@@ -822,9 +823,9 @@ Deno.serve(async (req) => {
         break;
       }
 
-      // P200: a thinking-filled max_tokens last time -> this item runs with effort low
+      // P200/P200c: a thinking-filled max_tokens last time -> this item runs with thinking between_tools
       const itemThinking = effortForItem(item.translation_v2_error, thinking);
-      if (itemThinking !== thinking) lowEffortItems++;
+      if (itemThinking !== thinking) noThinkingItems++;
       const resp = await callAnthropic(
         SYSTEM_PROMPT,
         buildTranslateUserMsg(item),
@@ -934,7 +935,7 @@ Deno.serve(async (req) => {
     errors,
     model,
     thinking,
-    low_effort_items: lowEffortItems,
+    no_thinking_items: noThinkingItems,
     output_tokens: outputTokens,
     dry_run: dryRun,
     cache,

@@ -476,6 +476,8 @@ a.bm-card-recent-row:hover .bm-card-recent-place{text-decoration:underline}
   .kTl .wz{left:0;width:7%;top:2px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,#cfe0f3 0 3px,#eef4fb 3px 6px)}
   .kTl .yp{top:-1px;height:16px;box-sizing:border-box;border:2px solid #d98a1c;border-radius:4px;background:rgba(217,138,28,.12)}
   .kWl{margin-top:3px;line-height:18px}
+  .kEl{color:var(--eb-green-700);text-decoration:none;white-space:nowrap}
+  .kEl:hover{text-decoration:underline}
   .eLt.kWr{white-space:normal;overflow:visible;text-overflow:clip}
   .kWc{display:inline-flex;align-items:center;gap:3px;margin-left:0;padding:0 7px;border-radius:999px;background:#eaf2fb;color:#2f5f93;font:600 11.5px/18px system-ui;vertical-align:1px}
   .kPk{font-size:12.5px;color:var(--eb-moss-600);margin-top:1px}
@@ -15352,9 +15354,9 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
   /* P197b: one source rpc/get_kevadranne_v2. Payload { y, s: { species: { w, wl, f, fp, fc, fo, wk[26] } } }.
-     Cached 12 h in bm_kevad_arrivals_v3. Only Randeajad migrants are listed.
+     Cached 12 h in bm_kevad_arrivals_v4. Only Randeajad migrants are listed.
      P197c: species_meta is_migrant (manual) overrides the Randeajad rule, as in get-elurikkus-arrivals-2026. */
-  var KV_LS = 'bm_kevad_arrivals_v3';
+  var KV_LS = 'bm_kevad_arrivals_v4';
   var KV_TTL = 12 * 3600 * 1000;
   var KV_RETRY_MS = 60 * 1000;
   var KV_MON = ['jaan','veebr','m\u00e4rts','apr','mai','juuni','juuli','aug','sept','okt','nov','dets'];
@@ -15521,7 +15523,7 @@ document.addEventListener('DOMContentLoaded', function(){
       if(!k || k.kind !== 'migrant') return;
       var r = kvRow(name);
       if(r && r.f && r.f <= todayIso){
-        arrived.push({ n: name, f: r.f, p: kvPlace(r), w: Number(r.w) || 0, nw: r.f > weekAgoIso, win: k.spring,
+        arrived.push({ n: name, f: r.f, p: kvPlace(r), w: Number(r.w) || 0, nw: r.f > weekAgoIso, win: k.spring, fid: r.fid ? String(r.fid) : '',
           yp: (R && typeof R.yearPeak === 'function') ? R.yearPeak(r.wk, k.spring, lastWk) : null });
       }
       else if(r && r.w > 0) wint.push({ n: name, w: Number(r.w), wl: r.wl });
@@ -15561,9 +15563,11 @@ document.addEventListener('DOMContentLoaded', function(){
     function arrivedRow(x, tag){
       anyTl = true;
       var usual = (kvIsWin(x.win) && typeof x.win.pk === 'number') ? 'tavaliselt ' + kvWkRange(x.win.pk) : '';
-      var pk = (x.yp ? '<span class="y">tipp ' + kvWkRange(x.yp) + '</span>' + (usual ? ' \u00b7 ' : '') : '') + usual;
+      var pk = (x.yp ? '<span class="y">t\u00e4navu tipp ' + kvWkRange(x.yp) + '</span>' + (usual ? ' \u00b7 ' : '') : '') + usual;
       return kvRowHTML(x.n,
-        'esimene kevadine vaatlus <b>' + kvDdMm(x.f) + '</b>',
+        'esimene kevadine vaatlus <b>' + kvDdMm(x.f) + '</b>'
+          + (/^\d+$/.test(x.fid) ? ' \u00b7 <a class="kEl" href="https://elurikkus.ee/app/occurrences/occurrence/' + x.fid
+            + '" target="_blank" rel="noopener">ava Elurikkuses &#8599;</a>' : ''),
         kvCal(x.f) + (tag ? '<span class="eSt now">\u25CF uus</span>' : ''),
         (x.p ? '<div class="eLt kWr">' + escapeHtml(x.p) + '</div>' : '') + (x.w > 0 ? kvWc(x.w, yr) : '')
           + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }));
@@ -15606,7 +15610,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!h) h = '<div style="padding:16px;text-align:center;color:#6c7f74">' + (q ? 'Liiki "' + escapeHtml(q) + '" ei leitud' : 'Selles vahemikus liike pole') + '</div>';
     lst.innerHTML = h;
     if(!lst.__kvBound){
-      var go = function(e){ var el = e.target && e.target.closest ? e.target.closest('[data-kv]') : null; if(el && window.__springScrollToSpecies) window.__springScrollToSpecies(el.getAttribute('data-kv')); };
+      var go = function(e){ if(e.target && e.target.closest && e.target.closest('a')) return; var el = e.target && e.target.closest ? e.target.closest('[data-kv]') : null; if(el && window.__springScrollToSpecies) window.__springScrollToSpecies(el.getAttribute('data-kv')); };
       lst.addEventListener('click', go);
       lst.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(e); } });
       lst.__kvBound = true;

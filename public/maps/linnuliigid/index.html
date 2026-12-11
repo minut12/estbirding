@@ -13672,7 +13672,7 @@ function rowHTML(obj) {
   const springVal = (typeof window.__kevadArrival === 'function') ? window.__kevadArrival(key) : '';
   /* P157: the Kevadine saabumine row only for Randeajad migrants (Kristian 22.10); residents, winter visitors
      and 'few' species get no row. A migrant not yet arrived keeps '-'. */
-  const springShow = (function(){ try{ var kf = window.__randeajadKind; var kk = (typeof kf === 'function') ? kf(key) : null; return !!(kk && kk.kind === 'migrant'); }catch(e){ return false; } })();
+  const springShow = (function(){ try{ var im = window.__kevadIsMigrant; if(typeof im === 'function') return im(key); var kf = window.__randeajadKind; var kk = (typeof kf === 'function') ? kf(key) : null; return !!(kk && kk.kind === 'migrant'); }catch(e){ return false; } })();
   const springTxt = '' +
     '<span class="kevadi-chip" style="display:inline-flex; gap:8px; align-items:center;">' +
       '<span class="pill">Kevadine saabumine:</span>' +
@@ -15352,23 +15352,36 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
   /* P197b: one source rpc/get_kevadranne_v2. Payload { y, s: { species: { w, wl, f, fp, fc, fo, wk[26] } } }.
-     Cached 12 h in bm_kevad_arrivals_v2. Only Randeajad migrants are listed. */
-  var KV_LS = 'bm_kevad_arrivals_v2';
+     Cached 12 h in bm_kevad_arrivals_v3. Only Randeajad migrants are listed.
+     P197c: species_meta is_migrant (manual) overrides the Randeajad rule, as in get-elurikkus-arrivals-2026. */
+  var KV_LS = 'bm_kevad_arrivals_v3';
   var KV_TTL = 12 * 3600 * 1000;
   var KV_RETRY_MS = 60 * 1000;
   var KV_MON = ['jaan','veebr','m\u00e4rts','apr','mai','juuni','juuli','aug','sept','okt','nov','dets'];
   var KV_MONFULL = ['Jaanuar','Veebruar','M\u00e4rts','Aprill','Mai','Juuni','Juuli','August','September','Oktoober','November','Detsember'];
   var kvData = null, kvAt = 0, kvSlug = {}, kvBand = 'all', kvLoading = false, kvLastTry = 0, kvYr = 0;
+  var kvOv = {}, kvOvSlug = {};
+  var KV_META_PATH = '/storage/v1/object/public/bird-avatars/meta/species_meta_v1.json';
 
+  function own(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
   function kvSlugOf(k){ return (typeof slugifySpeciesKey === 'function') ? slugifySpeciesKey(k) : String(k).toLowerCase(); }
-  function kvSet(d, at, yr){
+  function kvSet(d, at, yr, ov){
     kvData = d; kvAt = at; kvYr = yr; kvSlug = {};
     Object.keys(d).forEach(function(k){ var s = kvSlugOf(k); if(!(s in kvSlug)) kvSlug[s] = k; });
+    kvOv = (ov && typeof ov === 'object' && !Array.isArray(ov)) ? ov : {}; kvOvSlug = {};
+    Object.keys(kvOv).forEach(function(k){ var s = kvSlugOf(k); if(!(s in kvOvSlug)) kvOvSlug[s] = k; });
+  }
+  /* P197c: { name: true|false } from species_meta_v1.json (items or top level); only boolean is_migrant. */
+  function kvOvFrom(json){
+    var src = (json && json.items && typeof json.items === 'object') ? json.items : (json || {});
+    var out = {};
+    Object.keys(src).forEach(function(k){ var v = src[k] && src[k].is_migrant; if(typeof v === 'boolean') out[k] = v; });
+    return out;
   }
   function kvRead(){
     try{
       var o = JSON.parse(localStorage.getItem(KV_LS) || 'null');
-      if(o && o.d && typeof o.d === 'object' && (Date.now() - Number(o.t)) < KV_TTL && Number(o.y) === kvNowYr()){ kvSet(o.d, Number(o.t), Number(o.y)); return true; }
+      if(o && o.d && typeof o.d === 'object' && (Date.now() - Number(o.t)) < KV_TTL && Number(o.y) === kvNowYr()){ kvSet(o.d, Number(o.t), Number(o.y), o.ov || {}); return true; }
     }catch(e){}
     return false;
   }
@@ -15384,6 +15397,9 @@ document.addEventListener('DOMContentLoaded', function(){
     try{
       var cfg = resolveSupabaseConfig();
       if(!cfg.supabaseUrl || !cfg.anonKey){ kvLastTry = 0; return; }
+      var metaP = fetch(cfg.supabaseUrl + KV_META_PATH)
+        .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(kvOvFrom, function(e){ console.warn('[kevad] meta', e); return {}; });
       var res = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/get_kevadranne_v2', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + cfg.anonKey },
@@ -15392,9 +15408,11 @@ document.addEventListener('DOMContentLoaded', function(){
       if(!res.ok){ console.warn('[kevad] HTTP', res.status); return; }
       var d = await res.json();
       if(!(d && d.s && typeof d.s === 'object' && !Array.isArray(d.s))){ console.warn('[kevad] unexpected payload'); return; }
+      var ov;
+      try{ ov = await metaP; }catch(e){ console.warn('[kevad] meta', e); ov = {}; }
       var t = Date.now(), y = kvNowYr();
-      kvSet(d.s, t, y);
-      try{ localStorage.setItem(KV_LS, JSON.stringify({ t: t, y: y, d: d.s })); }catch(e){}
+      kvSet(d.s, t, y, ov);
+      try{ localStorage.setItem(KV_LS, JSON.stringify({ t: t, y: y, d: d.s, ov: kvOv })); }catch(e){}
       if(typeof window.render === 'function') window.render();
     }catch(e){ console.warn('[kevad]', e); }
     finally{ kvLoading = false; }
@@ -15405,7 +15423,16 @@ document.addEventListener('DOMContentLoaded', function(){
     var k = kvSlug[kvSlugOf(key)];
     return k ? kvData[k] : null;
   }
-  function kvKind(key){ var f = window.__randeajadKind; return (typeof f === 'function') ? f(key) : null; }
+  /* P197c: species_meta is_migrant wins over the Randeajad rule (same order as get-elurikkus-arrivals-2026). */
+  function kvKind(key){
+    var ov = own(kvOv, key) ? kvOv[key] : kvOv[kvOvSlug[kvSlugOf(key)]];
+    var f = window.__randeajadKind;
+    var base = (typeof f === 'function') ? f(key) : null;
+    if(ov === true) return { kind: 'migrant', spring: base && base.kind === 'migrant' ? base.spring : null };
+    if(ov === false) return { kind: 'manual-no', spring: null };
+    return base;
+  }
+  window.__kevadIsMigrant = function(key){ var k = kvKind(key); return !!(k && k.kind === 'migrant'); };
   function kvParts(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
   function kvDdMm(iso){ var p = kvParts(iso); return p ? (String(p.d).padStart(2, '0') + '.' + String(p.m).padStart(2, '0')) : ''; }
 

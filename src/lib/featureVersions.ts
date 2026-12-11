@@ -274,6 +274,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-09', ref: 'P197b', kind: 'major', text: 'Esimene kevadine vaatlus, t\u00e4navune ja tavaline tipp, talvitajad' },
       { date: '2026-12-09', ref: 'P197b-4', kind: 'patch', text: 'Koht eraldi real, talve vaatlused hooaja aastaga, t\u00e4navune tipp kuni kolm n\u00e4dalat tavalisest tipust' },
       { date: '2026-12-10', ref: 'P197b-5', kind: 'patch', text: 'Pikad read murduvad uuele reale, tekst ei j\u00e4\u00e4 poolikuks' },
+      { date: '2026-12-11', ref: 'P197c', kind: 'minor', text: 'K\u00e4sitsi m\u00e4\u00e4ratud r\u00e4ndlinnu m\u00e4rge kehtib ka Kevadr\u00e4nde paneelis ja raportis' },
     ],
   },
   {

@@ -1,3 +1,4 @@
+// redeploy-marker: P202 2026-12-15 (occ7 = max(page-0 count, elurikkus_observations count in the same 7-day window); fixes the 50 cap)
 // redeploy-marker: P164 2026-10-26 (observed_dt = observer-recorded time, written with every elurikkus_observations row)
 // redeploy-marker: P143 2026-10-15 (same-Latin alias rows count for the card, e.g. Mongoolia k\u00f5nnu\u00f5gija for K\u00f5nnu\u00f5gija)
 // redeploy-marker: P141 2026-10-15 (Latin-name fallback search when the Estonian name finds no dated record)
@@ -478,6 +479,17 @@ function countWithin7Days(observations: ParsedObservation[]): number {
     if (Number.isFinite(ts) && now - ts >= 0 && now - ts <= sevenDays) count++;
   }
   return count;
+}
+
+// P202: the countWithin7Days window as inclusive ISO dates (a date counts as its 12:00 UTC instant).
+function sevenDayDateBounds(now: number = Date.now()): { from: string; to: string } {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const noonMs = 12 * 60 * 60 * 1000;
+  const toIsoDate = (dayIndex: number): string => new Date(dayIndex * dayMs).toISOString().slice(0, 10);
+  return {
+    from: toIsoDate(Math.ceil((now - 7 * dayMs - noonMs) / dayMs)),
+    to: toIsoDate(Math.floor((now - noonMs) / dayMs)),
+  };
 }
 
 async function fetchDetailCoords(
@@ -1242,7 +1254,7 @@ Deno.serve(async (req) => {
 
       // Existing summary fields
       const t = (mostRecent?.observed_at) || extractNewestIsoFromSearch(html);
-      const occ7 = cardObs.length > 0
+      let occ7 = cardObs.length > 0
         ? countWithin7Days(cardObs)
         : (() => {
             // Fallback to legacy date-only counting if observation parsing yielded nothing
@@ -1267,6 +1279,21 @@ Deno.serve(async (req) => {
             }
             return count;
           })();
+      // P202: page 0 of the text search holds 50 rows, so the page count can be truncated -> max with the DB count.
+      // The DB count runs before WRITE 2 (this page's new rows count next refresh); P143 alias rows are not included.
+      const occ7Bounds = sevenDayDateBounds();
+      const { count: dbCount, error: cntErr } = await supabase
+        .from("elurikkus_observations")
+        .select("id", { count: "exact", head: true })
+        .eq("species_name", name)
+        .gte("observed_at", occ7Bounds.from)
+        .lte("observed_at", occ7Bounds.to);
+      if (cntErr) {
+        console.log("[p202] db count failed", name, cntErr.message);
+      } else if (typeof dbCount === "number" && dbCount > occ7) {
+        console.log("[p202] occ7", name, occ7, "->", dbCount);
+        occ7 = dbCount;
+      }
 
       const detailUrl = extractDetailUrl(html, name);
 

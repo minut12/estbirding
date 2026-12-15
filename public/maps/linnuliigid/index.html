@@ -1035,7 +1035,7 @@ html:not(.sb-classic) #allSpeciesBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg 
   <button id="btnResumeFetch" class="btn secondary" title="Resume refresh from saved index" style="display:none">Resume</button>
   <button id="btnStopFetch" class="btn stop" style="display:none" title="Stop polling">Stop</button>
 </div>
-<div class="sb-seen-row"><span>Peida n&auml;htud liigid</span><button id="hideSeenToggle" type="button" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid" title="Peida l&auml;bikriipsutatud liigid nimekirjast"></button></div>
+<div class="sb-seen-row"><span>Peida n&auml;htud liigid</span><button id="hideSeenToggle" type="button" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid" title="Peida l&auml;bikriipsutatud liigid nimekirjast ja kaardilt"></button></div>
 <div id="eluUpdated" class="elu-updated">Andmed viimati uuendatud: –</div>
 <div id="eluProgress" class="snapshot-banner" style="display:none;font-weight:600"></div>
 <div id="eluLastCoord" class="fetch-progress" style="display:none !important"></div>
@@ -5809,7 +5809,7 @@ function setRecentOnly(val){
   try { if (typeof _syncEluObsVisibility === 'function') _syncEluObsVisibility(); } catch(e){}
 }
 window.__recentOnly = getRecentOnly();
-// P71: "Peida nahtud liigid" - hide crossed-out species from the sidebar list only
+// P71/P201: "Peida nahtud liigid" - hide crossed-out species from the sidebar list and the map
 (function(){
   var LS_HIDE_SEEN = 'bm_hide_seen';
   try { window.__hideSeen = (localStorage.getItem(LS_HIDE_SEEN) === '1'); } catch(e) { window.__hideSeen = false; }
@@ -5823,7 +5823,10 @@ window.__recentOnly = getRecentOnly();
     window.__hideSeen = !!on;
     try { localStorage.setItem(LS_HIDE_SEEN, on ? '1' : '0'); } catch(e) {}
     syncBtn();
+    try { rebuildAllMarkers(); } catch(e){}
     render();
+    try { if (typeof renderPinnedGbifMarkers === 'function') renderPinnedGbifMarkers(); } catch(e){}
+    try { if (typeof _syncEluObsVisibility === 'function') _syncEluObsVisibility(); } catch(e){}
   };
   function wire(){
     var b = document.getElementById('hideSeenToggle');
@@ -5836,6 +5839,8 @@ window.__recentOnly = getRecentOnly();
   if (document.getElementById('hideSeenToggle')) wire();
   else document.addEventListener('DOMContentLoaded', wire);
 })();
+// P201: a crossed-out species (visible===false) leaves the map only while "Peida nahtud liigid" is on
+function _bmSeenHiddenPt(p){ return !!window.__hideSeen && !!p && p.visible === false; }
 window.__snapshotLoadedOnce = false;
 window.__applyingSnapshot = false;
 // Trace unexpected changes to __recentOnly
@@ -8176,7 +8181,7 @@ function _explainInclusion(key, p){
   const withinByOcc7 = Number.isFinite(point.occ7) && point.occ7 > 0;
   const withinEffective = hasRecentObservation(point);
   const reasonsExcluded = [];
-  if(point.visible === false) reasonsExcluded.push('SOURCE_DISABLED');
+  if(_bmSeenHiddenPt(point)) reasonsExcluded.push('SOURCE_DISABLED');
   if(!hasCoords) reasonsExcluded.push('MISSING_COORDS');
   if(!hasDate) reasonsExcluded.push('MISSING_DATE');
   if(is7daysOnly()){
@@ -10554,11 +10559,11 @@ function renderPinnedGbifMarkers(){
           })();
       if (!__pinPasses) { return; } // skip this pin (forEach callback continue)
 
-      // Hide pins whose species is toggled off in the sidebar (visible===false).
+      // P201: skip pins of crossed-out species only while "Peida nahtud liigid" is on.
       // Match by species → points key. Unknown species => fail VISIBLE (pin stays).
       var __pinPts = (window.points && window.points[pin.species])
         || (typeof points !== 'undefined' ? points[pin.species] : null);
-      if (__pinPts && __pinPts.visible === false) { return; } // species hidden → skip pin
+      if (_bmSeenHiddenPt(__pinPts)) { return; }
 
       var m = L.marker([pin.lat, pin.lon], { icon: icon });
       m.bindPopup(popupHtml);
@@ -10680,7 +10685,7 @@ function _eluObsSpeciesVisible(key){
     || String(p.coords_status || '') === 'restricted_or_missing';
   var passesRecent = (!window.__recentOnly) || (typeof hasRecentObservation === 'function' ? hasRecentObservation(p) : true);
   var passesSidebarFilter = (typeof _speciesPassesSidebarFilter === 'function') ? _speciesPassesSidebarFilter(key) : true;
-  return (p.visible !== false) && passesRecent && hasCoords && !coordsRestricted && passesSidebarFilter;
+  return !_bmSeenHiddenPt(p) && passesRecent && hasCoords && !coordsRestricted && passesSidebarFilter;
 }
 function _clearEluObsMarkers(){
   try{
@@ -11035,7 +11040,7 @@ function updateMarker(key) {
   const markerCount = getMarkerCount(p);
   const passesRecent = (!window.__recentOnly) || hasRecentObservation(p);
   const passesSidebarFilter = _speciesPassesSidebarFilter(key);
-  const isVisible = (p.visible !== false) && passesRecent && hasCoords && (!coordsRestricted || __bmRestrictedPinOk(key, p)) && passesSidebarFilter; // P142
+  const isVisible = !_bmSeenHiddenPt(p) && passesRecent && hasCoords && (!coordsRestricted || __bmRestrictedPinOk(key, p)) && passesSidebarFilter; // P142
   if (key === 'Punanokk-vart') {
     console.log('[NETTA-TRACE] render DECISION:', JSON.stringify({
       hasLat: !!Number.isFinite(p?.lat),
@@ -15967,8 +15972,6 @@ var __sharedDefaults = {};
       var esc = key.replace(/"/g, '\\"');
       var row = document.querySelector('.row[data-key="' + esc + '"]');
       if (!row) return false;
-      var label = row.querySelector('.name-label');
-      if (label && label.classList.contains('muted')) return false;
       return true;
     } catch(e){
       return true;
@@ -16655,7 +16658,7 @@ var __sharedDefaults = {};
       }
 
       var mainP = (window.points || {})[key] || {};
-      if(mainP.visible === false) continue;
+      if(_bmSeenHiddenPt(mainP)) continue;
       if(!_ebirdEESpeciesIsVisibleInSidebar(key)) continue;
       if(!_ebirdEEPassesSidebarFilter(key)) continue;
 

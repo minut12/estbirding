@@ -149,6 +149,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-21', ref: 'P185b', kind: 'patch', text: 'Elurikkuse viimase 7 p\u00e4eva vaatluspunktid n\u00e4itavad samuti v\u00e4rskust' },
       { date: '2026-11-23', ref: 'P186b', kind: 'patch', text: 'Vanemad pinnid tuhmuvad ainult 7 p\u00e4eva filtriga' },
       { date: '2026-12-06', ref: 'P194', kind: 'patch', text: 'Liigiinfo: n\u00e4dalagraafiku selgituses "roheline = praegune n\u00e4dal" ainult siis, kui sel n\u00e4dalal on vaatlusi' },
+      { date: '2026-12-15', ref: 'P201', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
     ],
   },
   {

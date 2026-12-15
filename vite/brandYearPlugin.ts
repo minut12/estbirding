@@ -24,6 +24,11 @@ export const brandYearPlugin = (): Plugin => {
   return {
     name: 'estbirds-brand-year',
     apply: 'build',
+    // P204a: the app reads the same override (src/lib/birdOfYear.ts), so the main
+    // branch deploy previews next year's bird of the year too.
+    config() {
+      return { define: { __ICON_YEAR__: JSON.stringify(process.env.ICON_YEAR ?? '') } };
+    },
     configResolved(c) {
       brandDir = path.join(c.publicDir, 'brand');
       outDir = path.resolve(c.root, c.build.outDir);

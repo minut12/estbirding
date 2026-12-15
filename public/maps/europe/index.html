@@ -402,6 +402,10 @@ html:not(.sb-classic) .bm-pin-rb{position:absolute;left:-4px;top:4px;min-width:1
 html:not(.sb-classic) .bm-pin-cnt{position:absolute;right:-4px;top:4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--eb-green-700);color:var(--eb-white);border:2px solid var(--eb-white);box-sizing:border-box;font:700 12px/16px system-ui,Arial,sans-serif;text-align:center;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 html:not(.sb-classic) .bm-pin-tip{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:12px;height:4px;border-radius:50%;background:radial-gradient(ellipse at center, rgba(20,40,30,.3) 0 45%, rgba(20,40,30,0) 75%)}
 html:not(.sb-classic) .bm-pin-src{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:2;height:15px;padding:0 5px;border-radius:5px;background:var(--eb-cyan-700);color:var(--eb-white);font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px var(--eb-white);pointer-events:none;white-space:nowrap}
+/* P204a: bird of the year pins (gold glow + tag) */
+.bm-pin.is-al .bm-pin-shape{filter:drop-shadow(0 0 5px rgba(255,190,0,.95)) drop-shadow(0 0 2px rgba(255,210,0,1))}
+.bm-pin-al{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:3;height:15px;padding:0 5px;border-radius:5px;background:#F5BD00;color:#3b2a00;font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+.bm-pin-src ~ .bm-pin-al{top:74px}
 html:not(.sb-classic) .bm-pin-src.mig{background:var(--eb-green-700)}
 html:not(.sb-classic) .bm-pin-src.flag{padding:0 3px;display:flex;align-items:center;gap:3px;pointer-events:auto;cursor:pointer}
 html:not(.sb-classic) .bm-pin-src .euf{display:inline-block;width:14px;height:10px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.18);background-size:100% 100%;background-repeat:no-repeat}
@@ -3431,8 +3435,24 @@ if (!DEV_DEBUG) {
     var meta = getSpeciesMeta(name) || {};
     return String(meta.avatarUrl || avatars[name] || "").replace(/['"()\\]/g, "");
   }
+  // P204a: bird of the year (aasta lind) slug from MapTab's ?al=. Names here can be
+  // mojibake (double-encoded UTF-8), so fold both spellings like slugifySpeciesKey does.
+  function euAlSlug(name){
+    return String(name).toLowerCase()
+      .replace(/\u00f5|\u00c3\u00b5/g, 'o').replace(/\u00e4|\u00c3\u00a4/g, 'a')
+      .replace(/\u00f6|\u00c3\u00b6/g, 'o').replace(/\u00fc|\u00c3\u00bc/g, 'u')
+      .replace(/\u0161|\u00c5\u00a1/g, 's').replace(/\u017e|\u00c5\u00be/g, 'z')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function euIsAastaLind(name){
+    try {
+      if (window.__alSlug === undefined) window.__alSlug = String(new URLSearchParams(location.search).get('al') || '').toLowerCase();
+      return !!window.__alSlug && euAlSlug(name) === window.__alSlug;
+    } catch (e) { return false; }
+  }
   function euPinIcon(species, count, srcText, dateStr){
     var p = points[species] || {};
+    var al = euIsAastaLind(species);   // P204a
     var rar = euRarity(species);
     var av = euAvatar(species);
     var fr = _bmTierFromDays(euDaysAgo(String((dateStr != null ? dateStr : p.t) || '').slice(0, 10)));   // P186
@@ -3443,11 +3463,11 @@ if (!DEV_DEBUG) {
     var srcTag = REGIONS.indexOf(cc) !== -1
       ? '<div class="bm-pin-src flag' + migCls + '" title="' + esc((STR[cc.toLowerCase()] || cc) + ' (' + cc + ')') + '"><i class="euf euf-' + cc.toLowerCase() + '"></i></div>'
       : '<div class="bm-pin-src' + migCls + '">' + esc(srcText) + '</div>';
-    var html = '<div class="bm-pin' + (fr ? ' is-' + fr : '') + '">' +
+    var html = '<div class="bm-pin' + (fr ? ' is-' + fr : '') + (al ? ' is-al' : '') + '">' +
       ((fr === 'd0' || fr === 'd1') ? '<div class="bm-pin-halo"></div>' : '') +
       '<div class="bm-pin-shape"' + shapeStyle + '></div>' +
       '<div class="bm-pin-head"' + (av ? ' style="background-image:url(\'' + esc(av) + '\')"' : '') + '></div>' +
-      srcTag +
+      srcTag + (al ? '<div class="bm-pin-al">AASTA LIND</div>' : '') +
       (rar.text ? '<div class="bm-pin-rb" style="color:' + rar.color + '">' + esc(rar.text) + '</div>' : '') +
       (Number.isFinite(count) && count >= 1 ? '<div class="bm-pin-cnt">' + count + '</div>' : '') +
       '<div class="bm-pin-tip"></div>' +

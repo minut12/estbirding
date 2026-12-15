@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { APP_VERSION } from '@/lib/version';
+import { currentBirdOfYear } from '@/lib/birdOfYear';
 import { featureVersionParam, type FeatureId } from '@/lib/featureVersions';
 import { fetchSharedAvatars, getMergedAvatars, notifyIframe } from '@/lib/avatar-storage';
 import { LINNULIIGID_SCOPE, RARILIIN_SCOPE, USA_CO_SCOPE, USA_PA_SCOPE, USA_I70_SCOPE, SPECIES_SCOPES, type SpeciesScopeConfig, type SpeciesScopeId } from '@/lib/mapScope';
@@ -143,6 +144,8 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     params.set('spv', speciesPredictionRuntimeMarker);
     const featureVersions = featureVersionParam(MAP_FEATURE_IDS[current.id] ?? []);
     if (featureVersions) params.set('fv', featureVersions);
+    const birdOfYear = currentBirdOfYear();   // P204a: gold pins for the bird of the year
+    if (birdOfYear) params.set('al', birdOfYear.slug);
     if (proxyBase) params.set('proxyBase', proxyBase);
     const sep = current.source.includes('?') ? '&' : '?';
     return `${current.source}${sep}${params.toString()}`;

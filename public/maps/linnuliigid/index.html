@@ -116,6 +116,10 @@
 .bm-pin.is-approx .bm-pin-shape{background:var(--eb-moss-60);border-style:dashed;border-color:var(--eb-moss-400)}
 .bm-pin.is-approx .bm-pin-head{filter:saturate(.35);opacity:.85}
 .bm-pin-src{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:2;height:15px;padding:0 5px;border-radius:5px;background:var(--eb-cyan-700);color:var(--eb-white);font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px var(--eb-white);pointer-events:none;white-space:nowrap}
+/* P204a: bird of the year pins (gold glow + tag) */
+.bm-pin.is-al .bm-pin-shape{filter:drop-shadow(0 0 5px rgba(255,190,0,.95)) drop-shadow(0 0 2px rgba(255,210,0,1))}
+.bm-pin-al{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:3;height:15px;padding:0 5px;border-radius:5px;background:#F5BD00;color:#3b2a00;font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+.bm-pin-src ~ .bm-pin-al{top:74px}
 /* --- P185 pin freshness (d0 today, d1 yesterday, d23 2-3 d, old 4+ d; Europe/Tallinn days) --- */
 .bm-pin-halo{position:absolute;left:1px;top:7px;width:42px;height:42px;border-radius:50%;box-sizing:border-box;pointer-events:none}
 .bm-pin.is-d0 .bm-pin-halo{border:3px solid #27ae60;animation:bmPinPulse 1.8s ease-out infinite}
@@ -10612,11 +10616,12 @@ function _markerIcon(avatarUrl, borderColor, count7d, rarityLevel, opts){
     : '';
   const bg = avatarUrl ? "background-image:url('" + avatarUrl + "')" : "background-color:#29c";
   const srcTag = (o.srcTag === 'ebird') ? '<div class="bm-pin-src">eBird</div>' : '';
-  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + '">'
+  const alTag = o.al === true ? '<div class="bm-pin-al">AASTA LIND</div>' : '';   // P204a
+  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + (o.al === true ? ' is-al' : '') + '">'
     + ((fresh === 'd0' || fresh === 'd1') ? '<div class="bm-pin-halo"></div>' : '')
     + '<div class="bm-pin-shape"' + shapeStyle + '></div>'
     + '<div class="bm-pin-head" style="' + bg + '"></div>'
-    + srcTag
+    + srcTag + alTag
     + rarityBadge + count
     + '<div class="bm-pin-tip"></div>'
     + '</div>';
@@ -10624,6 +10629,13 @@ function _markerIcon(avatarUrl, borderColor, count7d, rarityLevel, opts){
 }
 function defaultIcon(borderColor, count7d, rarityLevel) { return _markerIcon('', borderColor, count7d, rarityLevel); }
 function avatarIcon(url, borderColor, count7d, rarityLevel, opts) { return _markerIcon(url, borderColor, count7d, rarityLevel, opts); }
+// P204a: bird of the year (aasta lind) slug from MapTab's ?al=; matched via slugifySpeciesKey.
+function _isAastaLind(key){
+  try {
+    if (window.__alSlug === undefined) window.__alSlug = String(new URLSearchParams(location.search).get('al') || '').toLowerCase();
+    return !!window.__alSlug && slugifySpeciesKey(key) === window.__alSlug;
+  } catch (e) { return false; }
+}
 
 // === Elurikkus recent-obs secondary pins ===================================
 // Renders last-7d per-observation elurikkus markers alongside the existing
@@ -11074,6 +11086,7 @@ function updateMarker(key) {
   const c7 = Number.isFinite(markerCount) && markerCount >= 1 ? markerCount : null;
   let _pinOpts; try { _pinOpts = { approx: _isCoordsApprox(p) }; } catch (_e) { _pinOpts = {}; }
   var _fr = _bmFreshTier(getEffectiveRecentDate(p)); _pinOpts.fresh = _fr;
+  _pinOpts.al = _isAastaLind(key);   // P204a
   const icon = avatarIcon(getDisplayAvatar(key), bcol, c7, metaCfg.rarityLevel || 'none', _pinOpts);
   const popupHtml = buildPopupHtml(key, p);
   const old = prevMarker && prevMarker.getLatLng ? prevMarker.getLatLng() : null;
@@ -16685,7 +16698,7 @@ var __sharedDefaults = {};
       // P64c: ep.occ7 comes from the bulk feed, which only ever reports the newest
       // obs per species, so it is 0 or 1 and says nothing useful. null = no badge.
       var _frE = _bmFreshTier(ep.t);
-      var icon = _markerIcon(avatar, _borderColorByDate(ep.t), null, metaCfg.rarityLevel || 'none', { srcTag: 'ebird', fresh: _frE });
+      var icon = _markerIcon(avatar, _borderColorByDate(ep.t), null, metaCfg.rarityLevel || 'none', { srcTag: 'ebird', fresh: _frE, al: _isAastaLind(key) });   // P204a: + al
 
       var m = L.marker([finalLat, finalLon], { icon: icon, zIndexOffset: _bmFreshZ(_frE) });
       m.bindPopup(ebirdEEPopupHtml(key, ep), { autoPanPaddingTopLeft: L.point(12, 96), autoPanPaddingBottomRight: L.point(12, 120) });

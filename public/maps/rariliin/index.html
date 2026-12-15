@@ -286,6 +286,10 @@
 .bm-pin.is-approx .bm-pin-shape{background:var(--eb-moss-60);border-style:dashed;border-color:var(--eb-moss-400)}
 .bm-pin.is-approx .bm-pin-head{filter:saturate(.35);opacity:.85}
 .bm-pin-src{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:2;height:15px;padding:0 5px;border-radius:5px;color:var(--eb-white);font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px var(--eb-white);pointer-events:none;white-space:nowrap}
+/* P204a: bird of the year pins (gold glow + tag) */
+.bm-pin.is-al .bm-pin-shape{filter:drop-shadow(0 0 5px rgba(255,190,0,.95)) drop-shadow(0 0 2px rgba(255,210,0,1))}
+.bm-pin-al{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:3;height:15px;padding:0 5px;border-radius:5px;background:#F5BD00;color:#3b2a00;font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+.bm-pin-src ~ .bm-pin-al{top:74px}
 .bm-pin-src.eb{background:var(--eb-cyan-700)}
 /* --- P186 pin freshness (port of linnuliigid P185: d0 today, d1 yesterday, d23 2-3 d, old 4+ d; Europe/Tallinn days) --- */
 .bm-pin-halo{position:absolute;left:1px;top:7px;width:42px;height:42px;border-radius:50%;box-sizing:border-box;pointer-events:none}
@@ -8179,11 +8183,12 @@ function _markerIcon(avatarUrl, borderColor, count7d, rarityLevel, opts){
   const bg = avatarUrl ? "background-image:url('" + avatarUrl + "')" : "background-color:#29c";
   const srcTag = (o.srcTag === 'ebird') ? '<div class="bm-pin-src eb">eBird</div>' : '';
   const wf = o.winter ? '<div class="bm-pin-wf" title="Talvine teade">&#10052;</div>' : '';   // P195
-  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + (o.winter ? ' is-winter' : '') + '">'
+  const alTag = o.al === true ? '<div class="bm-pin-al">AASTA LIND</div>' : '';   // P204a
+  const html = '<div class="bm-pin' + (approx ? ' is-approx' : '') + (fresh ? ' is-' + fresh : '') + (o.winter ? ' is-winter' : '') + (o.al === true ? ' is-al' : '') + '">'
     + ((fresh === 'd0' || fresh === 'd1') ? '<div class="bm-pin-halo"></div>' : '')
     + '<div class="bm-pin-shape"' + shapeStyle + '></div>'
     + '<div class="bm-pin-head" style="' + bg + '"></div>'
-    + srcTag + wf
+    + srcTag + alTag + wf
     + rarityBadge + count
     + '<div class="bm-pin-tip"></div>'
     + '</div>';
@@ -8191,6 +8196,13 @@ function _markerIcon(avatarUrl, borderColor, count7d, rarityLevel, opts){
 }
 function defaultIcon(borderColor, count7d, rarityLevel) { return _markerIcon('', borderColor, count7d, rarityLevel); }
 function avatarIcon(url, borderColor, count7d, rarityLevel) { return _markerIcon(url, borderColor, count7d, rarityLevel); }
+// P204a: bird of the year (aasta lind) slug from MapTab's ?al=; matched via slugifySpeciesKey.
+function _isAastaLind(key){
+  try {
+    if (window.__alSlug === undefined) window.__alSlug = String(new URLSearchParams(location.search).get('al') || '').toLowerCase();
+    return !!window.__alSlug && slugifySpeciesKey(key) === window.__alSlug;
+  } catch (e) { return false; }
+}
 
 // ===== eBird EE layer (Rariliin) — mirrors Linnuliigid, whitelist-only, additive =====
 var RARILIIN_EBIRD_CODES = {"Väike-laukhani":"lwfgoo","Kuninghahk":"kineid","Ida-mustvaeras":"blksco2","Prillvaeras":"sursco","Punanokk-vart":"recpoc","Valgesilm-vart":"ferduc","Mustkael-pütt":"eargre","Väiketrapp":"litbus1","Väikehuik":"litcra1","Jämejalg":"eutkne1","Karkjalg":"bkwsti","Roosterind-tüll":"eurdot","Stepikiivitaja":"soclap1","Mustjalg-tüll":"kenplo1","Hallkibu":"tersan","Puna-veetallaja":"redpha1","Ruugerüdi":"bubsan","Kiripugu-rüdi":"pecsan","Hallrüdi":"semsan","Pikksaba-änn":"lotjae","Laisaba-änn":"pomjae","Suuränn":"gresku1","Väikealk":"doveki","Naerutiir":"gubter2","Habeviires":"whiter2","Valgetiib-viires":"whwter","Roosakajakas":"rosgul","Kaljukajakas":"bklkit","Karbuskajakas":"medgul1","Lõuna-hõbekajakas":"yelgul1","Jääkajakas":"glagul","Ohhoota hõbekajakas":"slbgul","Polaarkajakas":"y00478","Jääkaur":"comloo","Tundrakaur":"yebloo","Põhja-tormipääsu":"lcspet","Peegel-tormilind":"sooshe","Suula":"norgan","Tõmmuiibis":"gloibi","Luitsnokk-iibis":"eurspo1","Pelikan":"grwpel1","Väikehüüp":"litbit1","Siidhaigur":"litegr","Ööhaigur":"bcnher","Veisehaigur":"categr1","Purpurhaigur":"purher1","Loorkakk":"webowl1","Kivikakk":"litowl1","Vöötkakk":"nohowl","Lumekakk":"snoowl1","Hõbehaugas":"bkskit1","Raisakotkas":"cinvul1","Kaeluskotkas":"eurgri1","Madukotkas":"shteag1","Kääbuskotkas":"booeag1","Stepikotkas":"steeag1","Stepi-loorkull":"palhar1","Stepiviu":"lolbuz1","Siniraag":"eurrol1","Mesilasenäpp":"eubeat1","Roherähn":"eugwoo2","Jahipistrik":"gyrfal","Stepipistrik":"sakfal1","Mustlauk-õgija":"legshr2","Punapea-õgija":"wooshr1","Laanenäär":"sibjay1","Lasuurtihane":"azutit2","Tuttlõoke":"crelar1","Sarviklõoke":"horlar","Välja-väikelõoke":"gstlar1","Padu-roolind":"padwar1","Roostepääsuke":"rerswa8","Tuhk-lehelind":"humwar1","Kuld-lehelind":"palwar5","Siberi lehelind":"radwar1","Tõmmu-lehelind":"duswar","Põhja-lehelind":"arcwar1","Kõrbe-põõsalind":"asdwar1","Roosa-kuldnokk":"rossta2","Kaelusrästas":"rinouz1","Mustpugu-rästas":"datthr1","Rubiinööbik":"sibrub","Kaelus-kärbsenäpp":"colfly1","Sinisaba":"refblu1","Niidu-kaelustäks":"sibsto1","Euroopa kaelustäks":"stonec4","Kõrbe-kivitäks":"deswhe1","Nunn-kivitäks":"piewhe1","Liiv-kivitäks":"isawhe1","Mustkurk-raat":"bltacc1","Siberi raat":"sibacc","Nõmmekiur":"tawpip1","Niidukiur":"ricpip1","Mägikiur":"watpip1","Männileevike":"pingro","Vööt-käbilind":"whwcro","Kuldtsiitsitaja":"yebbun","Väiketsiitsitaja":"litbun","Põhjatsiitsitaja":"rusbun","Mustpea-tsiitsitaja":"blhbun1","Halltsiitsitaja":"corbun1","Vööthani":"bahgoo","Lumehani":"snogoo","Vaaraohani":"egygoo"};
@@ -8202,9 +8214,9 @@ try { ebirdEEPoints = JSON.parse(localStorage.getItem(LS_EBIRD_EE_POINTS) || '{}
 function _saveEbirdEE(){ try { localStorage.setItem(LS_EBIRD_EE_POINTS, JSON.stringify(ebirdEEPoints)); } catch(e){} }
 var ebirdEEMarkers = new Map();
 
-function _ebirdMarkerIcon(avatarUrl, count7d, rarityLevel, fresh, winter){
-  /* P84c: same pin v2 as the Elurikkus pins, eBird source tag under the tip. P186: + freshness tier. */
-  return _markerIcon(avatarUrl, '#2e7d32', count7d, rarityLevel, { srcTag: 'ebird', fresh: fresh, winter: !!winter });
+function _ebirdMarkerIcon(avatarUrl, count7d, rarityLevel, fresh, winter, al){
+  /* P84c: same pin v2 as the Elurikkus pins, eBird source tag under the tip. P186: + freshness tier. P204a: + al. */
+  return _markerIcon(avatarUrl, '#2e7d32', count7d, rarityLevel, { srcTag: 'ebird', fresh: fresh, winter: !!winter, al: al === true });
 }
 
 /* P84c: thin wrapper; the eBird EE card is the same species card (buildPopupHtml) with source 'ebird'. */
@@ -8307,7 +8319,7 @@ function refreshEbirdEEMarkers(){
     var avatar = (typeof getDisplayAvatar === 'function') ? getDisplayAvatar(key) : ((typeof avatars !== 'undefined' && avatars[key]) || '');
     var metaCfg = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : { rarityLevel:'none' };
     var _frE = _bmFreshTier(ep.t);   // P186
-    var icon = _ebirdMarkerIcon(avatar, Number(ep.occ7 || 0), metaCfg.rarityLevel || 'none', _frE, rlIsWinter(key));
+    var icon = _ebirdMarkerIcon(avatar, Number(ep.occ7 || 0), metaCfg.rarityLevel || 'none', _frE, rlIsWinter(key), _isAastaLind(key));   // P204a: + al
     var html = ebirdEEPopupHtml(key, ep);
     var m = ebirdEEMarkers.get(key);
     keep[key] = true;
@@ -8596,7 +8608,7 @@ function updateMarker(key) {
   const metaCfg = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : { rarityLevel: 'none' };
   const c7 = Number.isFinite(markerCount) && markerCount >= 1 ? markerCount : null;
   var _fr = _bmFreshTier(p.t);   // P186
-  const icon = _markerIcon(getDisplayAvatar(key), bcol, c7, metaCfg.rarityLevel || 'none', { approx: rlIsApprox(p), fresh: _fr, winter: rlIsWinter(key) });   // P84c: pin v2 + approx (avatarIcon untouched)
+  const icon = _markerIcon(getDisplayAvatar(key), bcol, c7, metaCfg.rarityLevel || 'none', { approx: rlIsApprox(p), fresh: _fr, winter: rlIsWinter(key), al: _isAastaLind(key) });   // P204a: + al. P84c: pin v2 + approx (avatarIcon untouched)
   const popupHtml = buildPopupHtml(key, p);
   const old = prevMarker && prevMarker.getLatLng ? prevMarker.getLatLng() : null;
   const moved = !old || Math.abs(Number(old.lat) - Number(p.lat)) > 1e-6 || Math.abs(Number(old.lng) - Number(p.lon)) > 1e-6;

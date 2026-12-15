@@ -33,11 +33,21 @@ export const brandYearPlugin = (): Plugin => {
       year = pickBrandYear(years, resolveBrandYear(process.env.ICON_YEAR, new Date()));
     },
     transformIndexHtml(html) {
-      if (year === null || !fs.existsSync(path.join(brandDir, String(year), 'og.png'))) return html;
-      const og = `${SITE}/brand/${year}/og.png`;
-      return html
-        .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${og}$2`)
-        .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${og}$2`);
+      if (year === null) return html;
+      const has = (f: string): boolean => fs.existsSync(path.join(brandDir, String(year), f));
+      let out = html;
+      // P203b: the browser tab gets its own round icon; /icon.png stays full-bleed
+      // for home screens (Android/iOS round it themselves, browsers do not).
+      if (has('tab-icon.png')) {
+        out = out.replace(/(<link rel="icon"[^>]*href=")[^"]*(")/, `$1/brand/${year}/tab-icon.png$2`);
+      }
+      if (has('og.png')) {
+        const og = `${SITE}/brand/${year}/og.png`;
+        out = out
+          .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${og}$2`)
+          .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${og}$2`);
+      }
+      return out;
     },
     closeBundle() {
       console.log(`[brand-year] ICON_YEAR=${process.env.ICON_YEAR ?? '-'} -> set ${year ?? 'default (public/)'}`);

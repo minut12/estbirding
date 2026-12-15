@@ -1,0 +1,51 @@
+// vite/brandYearPlugin.ts
+// P203: build-time swap of the yearly brand set (see src/lib/brandYear.ts).
+// Copies public/brand/<year>/ files over the stable served paths in dist, so
+// index.html, manifest.json, sw.js and the map iframes need no changes, and
+// points og:image / twitter:image at /brand/<year>/og.png when the set has one.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import { pickBrandYear, resolveBrandYear } from '../src/lib/brandYear';
+
+const SITE = 'https://estbirds.netlify.app';
+
+// [file in public/brand/<year>/, served path it replaces in dist]
+const FILES: readonly (readonly [string, string])[] = [
+  ['icon.png', 'icon.png'],
+  ['icon-96.png', 'icons/estbirds-96.png'],
+  ['favicon.ico', 'favicon.ico'],
+];
+
+export const brandYearPlugin = (): Plugin => {
+  let brandDir = '';
+  let outDir = '';
+  let year: number | null = null;
+  return {
+    name: 'estbirds-brand-year',
+    apply: 'build',
+    configResolved(c) {
+      brandDir = path.join(c.publicDir, 'brand');
+      outDir = path.resolve(c.root, c.build.outDir);
+      const years = fs.existsSync(brandDir)
+        ? fs.readdirSync(brandDir).filter((d) => /^\d{4}$/.test(d)).map(Number)
+        : [];
+      year = pickBrandYear(years, resolveBrandYear(process.env.ICON_YEAR, new Date()));
+    },
+    transformIndexHtml(html) {
+      if (year === null || !fs.existsSync(path.join(brandDir, String(year), 'og.png'))) return html;
+      const og = `${SITE}/brand/${year}/og.png`;
+      return html
+        .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${og}$2`)
+        .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${og}$2`);
+    },
+    closeBundle() {
+      console.log(`[brand-year] ICON_YEAR=${process.env.ICON_YEAR ?? '-'} -> set ${year ?? 'default (public/)'}`);
+      if (year === null) return;
+      for (const [src, dest] of FILES) {
+        const from = path.join(brandDir, String(year), src);
+        if (fs.existsSync(from)) fs.copyFileSync(from, path.join(outDir, dest));
+      }
+    },
+  };
+};

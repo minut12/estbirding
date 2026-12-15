@@ -648,6 +648,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-23', ref: 'P69', kind: 'major', text: 'Uus alumine riba linnuikoonidega' },
       { date: '2026-09-23', ref: 'P70', kind: 'minor', text: 'Telefonis h\u00f5ljuv dokk' },
       { date: '2026-09-23', ref: 'P72', kind: 'patch', text: 'Rakenduse nimi EstBirds' },
+      { date: '2026-12-15', ref: 'P203', kind: 'minor', text: 'Rakenduse ikoon vahetub 1. jaanuaril: 2027. aasta lind on peoleo.' },
     ],
   },
   {

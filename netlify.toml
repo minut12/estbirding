@@ -11,6 +11,11 @@
   # flags it and fails the build; this omits that one key from the scan.
   SECRETS_SCAN_OMIT_KEYS = "EBIRD_API_TOKEN"
 
+# P203: the main branch deploy previews next year's brand set (peoleo 2027).
+# Production (release) picks the set by the Tallinn date at build time.
+[context.main.environment]
+  ICON_YEAR = "2027"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

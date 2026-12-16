@@ -120,6 +120,27 @@
 .bm-pin.is-al .bm-pin-shape{filter:drop-shadow(0 0 5px rgba(255,190,0,.95)) drop-shadow(0 0 2px rgba(255,210,0,1))}
 .bm-pin-al{position:absolute;left:50%;top:57px;transform:translateX(-50%);z-index:3;height:15px;padding:0 5px;border-radius:5px;background:#F5BD00;color:#3b2a00;font:800 8.5px/15px system-ui,Arial,sans-serif;letter-spacing:.02em;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
 .bm-pin-src ~ .bm-pin-al{top:74px}
+/* P204a2: bird of the year in the sidebar, Koik liigid and the species card */
+.al-chip{display:inline-flex;align-items:center;gap:3px;vertical-align:1px;margin-left:6px;background:#F5BD00;color:#3b2a00;font:800 10px/1 system-ui,Arial,sans-serif;letter-spacing:.02em;padding:3px 6px 3px 4px;border-radius:999px;white-space:nowrap}
+.al-chip svg{width:11px;height:8px;flex:none}
+#list .row.sb-al{background:linear-gradient(90deg,#FFF6D6,#FFFBEA 70%);box-shadow:inset 4px 0 0 #F5BD00}
+#list .row.sb-al .avatar{box-shadow:0 0 0 2px #F5BD00}
+#bmAllSp .bm-as-tile.al-tile{border-color:#F5BD00;box-shadow:0 0 0 1px #F5BD00,0 0 14px rgba(245,189,0,.55)}
+#bmAllSp .al-tile-badge{position:absolute;left:8px;top:8px;z-index:3;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#bmAllSp .bm-as-tile.seen .al-tile-badge{left:32px}
+.bm-sim-al:empty{display:none}
+.bm-sim-al{background:linear-gradient(180deg,#FFF6D6,#FFFBEC);border:1px solid #F3D57A;border-radius:12px;padding:12px 14px 10px;margin-bottom:14px}
+.bm-sim-al .al-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bm-sim-al .al-h .al-chip{margin-left:0}
+.bm-sim-al .al-h .bm-sim-l{margin:0}
+.bm-sim-al a.al-n{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #f1e2b0;text-decoration:none;color:inherit}
+.bm-sim-al a.al-n:first-of-type{border-top:0}
+.bm-sim-al a.al-n img{width:54px;height:54px;border-radius:8px;object-fit:cover;flex:none;background:#eee}
+.bm-sim-al a.al-n b{display:block;font-weight:600;font-size:14px;line-height:1.3}
+.bm-sim-al a.al-n small{color:#6b6440;font-size:12px}
+.bm-sim-al .al-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bm-sim-al .al-btn{font-weight:600;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid #e2c766;background:#fff;color:#4a3a00;text-decoration:none}
+.bm-sim-al .al-note{color:#7a7050;font-size:11px;margin-top:8px}
 /* --- P185 pin freshness (d0 today, d1 yesterday, d23 2-3 d, old 4+ d; Europe/Tallinn days) --- */
 .bm-pin-halo{position:absolute;left:1px;top:7px;width:42px;height:42px;border-radius:50%;box-sizing:border-box;pointer-events:none}
 .bm-pin.is-d0 .bm-pin-halo{border:3px solid #27ae60;animation:bmPinPulse 1.8s ease-out infinite}
@@ -10636,6 +10657,14 @@ function _isAastaLind(key){
     return !!window.__alSlug && slugifySpeciesKey(key) === window.__alSlug;
   } catch (e) { return false; }
 }
+// P204a2: the year of that bird (?aly=) and its gold chip, for the sidebar, Koik liigid and the card.
+function _aastaLindYear(){
+  try { var y = parseInt(new URLSearchParams(location.search).get('aly') || '', 10); return y >= 2000 && y <= 2100 ? y : null; } catch (e) { return null; }
+}
+function _aastaLindChip(cls){
+  var y = _aastaLindYear();
+  return '<span class="al-chip' + (cls ? ' ' + cls : '') + '"><svg viewBox=\"0 0 18 13\" aria-hidden=\"true\"><path d=\"M1 11.5h16L15.6 3.5 11.8 7.2 9 1.2 6.2 7.2 2.4 3.5z\" fill=\"#3b2a00\"/></svg>AASTA LIND' + (y ? ' ' + y : '') + '</span>';
+}
 
 // === Elurikkus recent-obs secondary pins ===================================
 // Renders last-7d per-observation elurikkus markers alongside the existing
@@ -11744,7 +11773,8 @@ function __bmSpeciesInfoOpen(btn, code, nameArg){
     var sec = m.querySelector('.bm-sim-sec');
     // P179: Haruldus, Naabermaades and the week chart need only the name, so they load in parallel with
     // species_info instead of after it; __bmSimFill keeps their filled slots when the body arrives.
-    sec.insertAdjacentHTML('afterbegin', '<div class="bm-sim-rarslot"></div><div class="bm-sim-nb"></div><div class="bm-sim-hist"></div>');
+    sec.insertAdjacentHTML('afterbegin', '<div class="bm-sim-al"></div><div class="bm-sim-rarslot"></div><div class="bm-sim-nb"></div><div class="bm-sim-hist"></div>');
+    __bmAastaLindModal(sec, name); // P204a2
     __bmRarityModal(sec, name); // P121
     __bmNeighbourModal(sec, name); // P137
     __bmHistModal(sec, name); // P136
@@ -11774,7 +11804,7 @@ function __bmSimFill(sec, html){
   var tmp = document.createElement('div');
   tmp.innerHTML = html;
   var top = [];
-  ['.bm-sim-rarslot', '.bm-sim-nb', '.bm-sim-hist'].forEach(function(q){
+  ['.bm-sim-al', '.bm-sim-rarslot', '.bm-sim-nb', '.bm-sim-hist'].forEach(function(q){   // P204a2: + .bm-sim-al (top)
     var live = sec.querySelector(q);
     if (!live) return;
     var ph = tmp.querySelector(q);
@@ -12274,6 +12304,42 @@ function __bmNbPeriod(lbl){
   if (!m || !mon[m[2]] || !mon[m[4]]) return '';
   var p2 = function(x){ return ('0' + x).slice(-2); };
   return p2(m[1]) + '.' + mon[m[2]] + '&ndash;' + p2(m[3]) + '.' + mon[m[4]];
+}
+// P204a2: bird of the year section at the top of the species card: EOU news items (news_items,
+// source eoy) that mention the species, since 1 November of the year before, plus EOU links.
+function __bmAastaLindModal(sec, name){
+  try {
+    if (!_isAastaLind(name)) return;
+    var cfg = resolveSupabaseConfig();
+    if (!cfg || !cfg.supabaseUrl || !cfg.anonKey) return;
+    var yr = _aastaLindYear() || new Date().getFullYear();
+    var nm = String(name || '').normalize('NFC').replace(/[",()*]/g, '');
+    var like = encodeURIComponent('"*' + nm + '*"');
+    var url = cfg.supabaseUrl + '/rest/v1/news_items?select=title,url,permalink_url,published_at,cached_image_url,image_url'
+      + '&source_slug=eq.eoy&published_at=gte.' + (yr - 1) + '-11-01'
+      + '&or=(title.ilike.' + like + ',body.ilike.' + like + ')&order=published_at.desc&limit=5';
+    fetch(url, { headers: { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + cfg.anonKey } })
+      .then(function(r){ return r.ok ? r.json() : []; }, function(){ return []; })
+      .then(function(rows){
+        var slot = sec && sec.isConnected ? sec.querySelector('.bm-sim-al') : null;
+        if (!slot) return;
+        var okUrl = function(u){ return /^https:\/\/[^'"<>\s]+$/.test(String(u || '')) ? String(u) : ''; };
+        var items = (Array.isArray(rows) ? rows : []).map(function(o){
+          var href = okUrl(o.url) || okUrl(o.permalink_url);
+          var img = okUrl(o.cached_image_url) || okUrl(o.image_url) || getDisplayAvatar(name);
+          var d = String(o.published_at || '').slice(0, 10).split('-');
+          var date = d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : '';
+          return '<a class="al-n" ' + (href ? 'href="' + href + '" target="_blank" rel="noopener"' : '') + '>'
+            + '<img loading="lazy" alt="" src="' + escapeHtml(img) + '"><span><b>' + escapeHtml(o.title || '') + '</b>'
+            + '<small>' + date + ' &middot; eoy.ee</small></span></a>';
+        }).join('');
+        slot.innerHTML = '<div class="al-h">' + _aastaLindChip() + '<span class="bm-sim-l">EO&Uuml; uudised</span></div>'
+          + items
+          + '<div class="al-acts"><a class="al-btn" href="https://eoy.ee/fotoannetus/" target="_blank" rel="noopener">Anneta foto</a>'
+          + '<a class="al-btn" href="https://www.eoy.ee/ET/uudised/" target="_blank" rel="noopener">K&otilde;ik EO&Uuml; uudised</a></div>'
+          + '<div class="al-note">Uued EO&Uuml; uudised ilmuvad siia automaatselt.</div>';
+      });
+  } catch (e) {}
 }
 function __bmNeighbourModal(sec, name){
   try {
@@ -13560,7 +13626,9 @@ window.toggleNotification = async function(speciesName) {
       if(ql && key.toLowerCase().indexOf(ql) < 0) continue;
       var seen = gray && p153Seen(key);
       var r = p153Rar(key);
-      html += '<button type="button" class="bm-as-tile' + (seen ? ' seen' : '') + '" data-k="' + p153Esc(key) + '" title="' + p153Esc(key) + (seen ? ' (n\u00e4htud)' : '') + '">'
+      var isAlT = _isAastaLind(key);   // P204a2
+      html += '<button type="button" class="bm-as-tile' + (seen ? ' seen' : '') + (isAlT ? ' al-tile' : '') + '" data-k="' + p153Esc(key) + '" title="' + p153Esc(key) + (seen ? ' (n\u00e4htud)' : '') + '">'
+        + (isAlT ? _aastaLindChip('al-tile-badge') : '')
         + '<span class="bm-as-ph"><img loading="lazy" decoding="async" alt="" src="' + p153Esc(p153Av(key)) + '"></span>'
         + (r ? '<span class="bm-as-rar" title="Haruldus">' + escapeHtml(r) + '</span>' : '')
         + '<span class="bm-as-nm">' + escapeHtml(key) + '</span></button>';
@@ -13770,11 +13838,12 @@ function rowHTML(obj) {
   var keyAttr = key.replace(/"/g,'&quot;');
   var keyJs = String(key).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   var springTxtNew = '<span class="sb-kevad"><span class="sb-kevad-lbl">Kevadine saabumine</span><span class="sb-kevad-val">' + escapeHtml(springVal || '-') + '</span>' + (_canEditKevadranne() ? '<button type="button" class="btn secondary sb-kevad-edit" onclick="event.preventDefault(); event.stopPropagation(); window.editSpringDateDirect && window.editSpringDateDirect(\'' + keyJs + '\'); return false;">Muuda</button>' : '') + '</span>';
-  return '<div class="row' + (activeProbSpecies===key ? ' prob-row-active' : '') + (isOpen ? ' sb-open' : '') + '" data-key="' + key + '">' +
+  var isAl = _isAastaLind(key);   // P204a2
+  return '<div class="row' + (activeProbSpecies===key ? ' prob-row-active' : '') + (isOpen ? ' sb-open' : '') + (isAl ? ' sb-al' : '') + '" data-key="' + key + '">' +
     '<div class="sb-row-main' + (window.__predictionFeatureOn ? ' sb-six' : '') + '" data-sb-toggle="' + keyAttr + '">' +
       '<div class="avatar" style="background-image:url(\'' + getDisplayAvatar(key) + '\');border-color:' + bcol + '">' + rarityCorner + '</div>' +
       '<div class="sb-row-text">' +
-        '<div class="name-label clickable ' + muted + '" onclick="event.stopPropagation();toggleVisibility(\'' + keyJs + '\')">' + key + '</div>' +
+        '<div class="name-label clickable ' + muted + '" onclick="event.stopPropagation();toggleVisibility(\'' + keyJs + '\')">' + key + (isAl ? _aastaLindChip() : '') + '</div>' +
         '<div class="sb-meta">' + metaNew + '</div>' +
         (mig ? mig.strip : '') +
       '</div>' +
@@ -13813,7 +13882,15 @@ function render() {
     }
     return true;
   });
-  arr.sort((a, b) => a.est.localeCompare(b.est, 'et'));
+  // P204a2: the bird of the year stays in the list under the 7-day filter and is sorted first.
+  if (recent7) {
+    DATA.forEach(function(x){
+      if (!_isAastaLind(x.est) || arr.indexOf(x) !== -1 || !x.est.toLowerCase().includes(q)) return;
+      if (window.__hideSeen) { var pA = points[x.est]; if (pA && pA.visible === false) return; }
+      arr.push(x);
+    });
+  }
+  arr.sort((a, b) => ((_isAastaLind(b.est) ? 1 : 0) - (_isAastaLind(a.est) ? 1 : 0)) || a.est.localeCompare(b.est, 'et'));
   for (const o of arr) list.insertAdjacentHTML('beforeend', rowHTML(o));
   const firstRow = list.querySelector('.row[data-key]');
   const syncedPredictionSpecies = getPredictionSpeciesPreference();

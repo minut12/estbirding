@@ -145,7 +145,7 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     const featureVersions = featureVersionParam(MAP_FEATURE_IDS[current.id] ?? []);
     if (featureVersions) params.set('fv', featureVersions);
     const birdOfYear = currentBirdOfYear();   // P204a: gold pins for the bird of the year
-    if (birdOfYear) params.set('al', birdOfYear.slug);
+    if (birdOfYear) { params.set('al', birdOfYear.slug); params.set('aly', String(birdOfYear.year)); }
     if (proxyBase) params.set('proxyBase', proxyBase);
     const sep = current.source.includes('?') ? '&' : '?';
     return `${current.source}${sep}${params.toString()}`;

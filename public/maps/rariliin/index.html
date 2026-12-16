@@ -560,7 +560,7 @@ html:not(.sb-classic) .sbh-body p{margin:0;color:var(--sb-ink2);font-size:13.5px
   <button id="btnResumeFetch" class="btn secondary" title="Resume refresh from saved index" style="display:none">Resume</button>
   <button id="btnStopFetch" class="btn stop" style="display:none" title="Stop polling">Stop</button>
 </div>
-<div class="sb-seen-row sb-rl-new"><span>Peida n&auml;htud liigid</span><button id="hideSeenToggle" type="button" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid" title="Peida l&auml;bikriipsutatud liigid nimekirjast"></button></div>
+<div class="sb-seen-row sb-rl-new"><span>Peida n&auml;htud liigid</span><button id="hideSeenToggle" type="button" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid" title="Peida l&auml;bikriipsutatud liigid nimekirjast ja kaardilt"></button></div>
 <div class="sb-seen-row sb-rl-new"><span>&#10052; Talverarid</span><button id="winterToggle" type="button" role="switch" class="on" aria-checked="true" aria-label="Talverarid" title="Talvised teated 1. detsembrist veebruari l&otilde;puni"></button></div>
 <div class="sb-wnote sb-rl-new">Talvised teated 1. detsembrist veebruari l&otilde;puni</div>
 <div class="sb-src-row sb-rl-new"><span>Allikas</span><div class="sb-seg" id="srcSeg" role="group" aria-label="Allikas"><button type="button" data-src="all" class="on" aria-pressed="true">K&otilde;ik</button><button type="button" data-src="elu" aria-pressed="false">Elurikkus</button><button type="button" data-src="ebird" aria-pressed="false">eBird</button></div></div>
@@ -816,7 +816,7 @@ function rlField(p, name){ var x = p && p.eluExtra; var v = (x && x[name] != nul
   sync();
   window.addEventListener('storage', function(ev){ if (!ev || ev.key === 'estbirding.sidebarUi' || ev.key === null) sync(); });
 })();
-/* "Peida nahtud liigid" (port of linnuliigid P71): hides crossed-out species from the new-UI list only. */
+/* "Peida nahtud liigid" (port of linnuliigid P71): hides crossed-out species from the new-UI list and the map (P206). */
 (function(){
   var LS_HIDE_SEEN = 'bm_rariliin_hide_seen';
   try { window.__hideSeen = (localStorage.getItem(LS_HIDE_SEEN) === '1'); } catch(e) { window.__hideSeen = false; }
@@ -830,6 +830,8 @@ function rlField(p, name){ var x = p && p.eluExtra; var v = (x && x[name] != nul
     window.__hideSeen = !!on;
     try { localStorage.setItem(LS_HIDE_SEEN, on ? '1' : '0'); } catch(e) {}
     syncBtn();
+    try { if (typeof rebuildAllMarkers === 'function') rebuildAllMarkers(); } catch(e) {}
+    try { if (typeof refreshEbirdEEMarkers === 'function') refreshEbirdEEMarkers(); } catch(e) {}
     if (typeof render === 'function') render();
   };
   var b = document.getElementById('hideSeenToggle');
@@ -837,6 +839,14 @@ function rlField(p, name){ var x = p && p.eluExtra; var v = (x && x[name] != nul
   syncBtn();
   b.addEventListener('click', function(){ window.__setHideSeen(!window.__hideSeen); });
 })();
+// P206: a crossed-out species leaves the map only while "Peida nahtud liigid" is on; classic layout keeps the old rule
+function _rlSeenHiddenPt(p){
+  if (!p || p.visible !== false) return false;
+  var classic = !!(window.__sbIsClassic && window.__sbIsClassic());
+  return classic || !!window.__hideSeen;
+}
+// P206: the classic/new layout changes the crossout rule, so redraw pins when the layout changes (Seaded or another tab)
+window.addEventListener('storage', function(ev){ if (!ev || ev.key === 'estbirding.sidebarUi' || ev.key === null) { try { rebuildAllMarkers(); refreshEbirdEEMarkers(); } catch(e) {} } });
 /* P195 Talverarid switch: shows/hides winter-report species (list section + pins). Not persisted; disabled while no window is open. */
 (function(){
   window.__rlWinter = true;
@@ -6729,7 +6739,7 @@ function _explainInclusion(key, p){
   const withinByOcc7 = Number.isFinite(point.occ7) && point.occ7 > 0;
   const withinEffective = hasRecentObservation(point);
   const reasonsExcluded = [];
-  if(point.visible === false) reasonsExcluded.push('SOURCE_DISABLED');
+  if(_rlSeenHiddenPt(point)) reasonsExcluded.push('SOURCE_DISABLED');
   if(!hasCoords) reasonsExcluded.push('MISSING_COORDS');
   if(!hasDate) reasonsExcluded.push('MISSING_DATE');
   if(is7daysOnly()){
@@ -8315,7 +8325,7 @@ function refreshEbirdEEMarkers(){
       if(!(occ7 > 0) && !dateRecent) continue;
     }
     var mainP = (points || {})[key] || {};
-    if(mainP.visible === false) continue;   // respect species visibility toggle
+    if(_rlSeenHiddenPt(mainP)) continue;   // P206
     var avatar = (typeof getDisplayAvatar === 'function') ? getDisplayAvatar(key) : ((typeof avatars !== 'undefined' && avatars[key]) || '');
     var metaCfg = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : { rarityLevel:'none' };
     var _frE = _bmFreshTier(ep.t);   // P186
@@ -8591,7 +8601,7 @@ function updateMarker(key) {
   const hasCoords = Number.isFinite(p.lat) && Number.isFinite(p.lon);
   const markerCount = getMarkerCount(p);
   const passesRecent = (!window.__recentOnly) || hasRecentObservation(p);
-  const isVisible = (p.visible !== false) && passesRecent && hasCoords && rlWinterPtOk(key, p.t);   // P195 Talverarid window
+  const isVisible = !_rlSeenHiddenPt(p) && passesRecent && hasCoords && rlWinterPtOk(key, p.t);   // P195 Talverarid window
   if (!isVisible) {
     if(prevMarker){
       try{

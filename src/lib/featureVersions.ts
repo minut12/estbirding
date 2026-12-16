@@ -282,6 +282,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-10', ref: 'P197b-5', kind: 'patch', text: 'Pikad read murduvad uuele reale, tekst ei j\u00e4\u00e4 poolikuks' },
       { date: '2026-12-11', ref: 'P197c', kind: 'minor', text: 'K\u00e4sitsi m\u00e4\u00e4ratud r\u00e4ndlinnu m\u00e4rge kehtib ka Kevadr\u00e4nde paneelis ja raportis' },
       { date: '2026-12-11', ref: 'P197d', kind: 'patch', text: 'T\u00e4navune tipp t\u00e4histatud, esimese kevadise vaatluse link Elurikkusesse' },
+      { date: '2026-12-16', ref: 'P204b', kind: 'minor', text: 'Aasta linnu rida on kuldne ja nimekirja alguses on tema saabumise teade.' },
     ],
   },
   {

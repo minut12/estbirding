@@ -128,6 +128,14 @@
 #bmAllSp .bm-as-tile.al-tile{border-color:#F5BD00;box-shadow:0 0 0 1px #F5BD00,0 0 14px rgba(245,189,0,.55)}
 #bmAllSp .al-tile-badge{position:absolute;left:8px;top:8px;z-index:3;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 #bmAllSp .bm-as-tile.seen .al-tile-badge{left:32px}
+/* P204b: bird of the year in Kevadranne */
+#kvLst .eR.al-kr{background:linear-gradient(90deg,#FFF3C8,#FFFAE8 75%);box-shadow:inset 4px 0 0 #F5BD00;border-radius:8px}
+#kvLst .eR.al-kr .al-chip{vertical-align:1px}
+.kvAlB{margin:6px 6px 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#F7C21A,#FFDF6B);color:#2f2400;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(160,120,0,.25);cursor:pointer}
+.kvAlB .eAv{width:40px;height:40px;flex:none;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.kvAlB b{display:block;font:800 13px/1.25 system-ui,Arial,sans-serif}
+.kvAlB small{display:block;font:600 11px/1.3 system-ui,Arial,sans-serif;opacity:.85}
+.kvAlB.wait{background:linear-gradient(135deg,#FFF1C2,#FFF8DF);box-shadow:inset 0 0 0 1px #F3D57A}
 .bm-sim-al:empty{display:none}
 .bm-sim-al{background:linear-gradient(180deg,#FFF6D6,#FFFBEC);border:1px solid #F3D57A;border-radius:12px;padding:12px 14px 10px;margin-bottom:14px}
 .bm-sim-al .al-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -15551,8 +15559,9 @@ document.addEventListener('DOMContentLoaded', function(){
   function kvCal(iso){ var p = kvParts(iso); return '<div class="kCal"><b>' + p.d + '</b><span>' + KV_MON[p.m - 1] + '</span></div>'; }
   function kvRowHTML(n, meta, right, extra, nameExtra, metaCls){
     var e = escapeHtml(n);
-    return '<div class="eR" role="button" tabindex="0" data-kv="' + e + '">' + kvAv(n)
-      + '<div class="eInf"><div class="eNm">' + e + (nameExtra || '') + '</div><div class="eLt' + (metaCls ? ' ' + metaCls : '') + '">' + meta + '</div>' + (extra || '') + '</div>'
+    var al = _isAastaLind(n);   // P204b: bird of the year row
+    return '<div class="eR' + (al ? ' al-kr' : '') + '" role="button" tabindex="0" data-kv="' + e + '">' + kvAv(n)
+      + '<div class="eInf"><div class="eNm">' + e + (al ? _aastaLindChip() : '') + (nameExtra || '') + '</div><div class="eLt' + (metaCls ? ' ' + metaCls : '') + '">' + meta + '</div>' + (extra || '') + '</div>'
       + '<div class="eRt">' + right + '</div></div>';
   }
   function kvSec(t, sub, cls){ return '<div class="eSec' + (cls ? ' ' + cls : '') + '"><i class="' + (cls === 'kw' ? 'g3' : 'g1') + '"></i>' + t + ' <b>\u00b7 ' + sub + '</b></div>'; }
@@ -15668,6 +15677,21 @@ document.addEventListener('DOMContentLoaded', function(){
           + (pk ? '<div class="kPk">' + pk + '</div>' : '') + kvTl({ f: x.f, win: x.win, yp: x.yp, wint: x.w > 0 }), '', 'kWr');
     }
     var h = '';
+    /* P204b: bird of the year banner (migrants only): just arrived / arrived on DD.MM / not yet arrived. */
+    if(kvBand === 'all'){
+      var alA = arrived.filter(function(x){ return _isAastaLind(x.n) && hit(x); })[0];
+      var alW = alA ? null : waiting.filter(function(x){ return _isAastaLind(x.n) && hit(x); })[0];
+      if(alA){
+        h += '<div class="kvAlB" role="button" tabindex="0" data-kv="' + escapeHtml(alA.n) + '">' + kvAv(alA.n) + '<span><b>'
+          + (alA.nw ? 'Esimene ' + escapeHtml(alA.n.toLowerCase()) + ' on kohal!' : 'Aasta lind ' + escapeHtml(alA.n.toLowerCase()) + ' saabus ' + kvDdMm(alA.f))
+          + '</b><small>T\u00e4navu esimene vaatlus ' + kvDdMm(alA.f) + (alA.p ? ', ' + escapeHtml(alA.p) : '') + '</small></span></div>';
+      } else if(alW){
+        h += '<div class="kvAlB wait" role="button" tabindex="0" data-kv="' + escapeHtml(alW.n) + '">' + kvAv(alW.n) + '<span><b>Aasta lind '
+          + escapeHtml(alW.n.toLowerCase()) + ' pole t\u00e4navu veel saabunud</b>'
+          + ((alW.win && !alW.win.diffuse && R && typeof R.fmtRange === 'function') ? '<small>Tavaliselt ' + R.fmtRange(alW.win) + '</small>' : '')
+          + '</span></div>';
+      }
+    }
     if((kvBand === 'all' || kvBand === 'new') && fresh7.length){
       var nr = fresh7.slice().reverse().filter(hit);
       if(nr.length){ h += kvSec('Uued', 'viimased 7 p\u00e4eva \u00b7 ' + nr.length); nr.forEach(function(x){ h += arrivedRow(x, true); }); }

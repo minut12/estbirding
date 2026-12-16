@@ -1,4 +1,4 @@
-// redeploy-marker: P196b 2026-12-09
+// redeploy-marker: P204d 2026-12-16
 // P3b 2026-09-05: 429 retry (Retry-After) + MIN_CALL_INTERVAL_MS (ennustus P3b)
 // P3 2026-09-05: per-country gbif_* jobs, JobState mode/year_from passthrough (ennustus P3)
 // batch-driver
@@ -24,6 +24,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type JobState, normalizeState } from "./state.ts";
 import EBIRD_CODE_ET from "../_shared/ebird-code-et.json" with { type: "json" };
+import { firstOfYearMessage, pickFirstOfYear } from "../_shared/birdOfYear.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
@@ -577,6 +578,47 @@ async function runSpeciesAlerts(sb: Admin): Promise<void> {
   console.log(
     `[species-alert] candidates=${candidates.length} unmapped=${unmapped.length} new=${names.length} names=${names.join(", ")} push=${push}`,
   );
+  if (!seed) await birdOfYearFirstSafe(sb, candidates);   // P204d
+}
+
+// ---------------------------------------------------------------------------
+// P204d: one push to every subscriber when the bird of the year (a migrant) is
+// first seen in the current Tallinn year. bird_of_year_alerts (year primary key)
+// makes it once per year: only the run whose insert wins sends the broadcast.
+// ---------------------------------------------------------------------------
+
+async function birdOfYearFirstSafe(sb: Admin, candidates: AlertCandidate[]): Promise<void> {
+  try {
+    const pick = pickFirstOfYear(candidates, new Date(), ALERT_MAX_AGE_DAYS);
+    if (!pick) return;
+    const ins = await sb.from("bird_of_year_alerts")
+      .upsert({ year: pick.year, species_name: pick.species_name, obs_date: pick.obs_date }, { onConflict: "year", ignoreDuplicates: true })
+      .select("year");
+    if (ins.error) throw new Error(`bird_of_year_alerts: ${ins.error.message}`);
+    if (!ins.data || ins.data.length === 0) return; // already sent this year
+    const msg = firstOfYearMessage(pick);
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-push-notifications`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-webhook-secret": Deno.env.get("VAATLUSTE_WEBHOOK_SECRET") ?? "",
+      },
+      body: JSON.stringify({
+        species: [pick.species_name],
+        broadcast: true,
+        notification_title: msg.title,
+        notification_body: msg.body,
+        notification_url: "/",
+        notification_tag: msg.tag,
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const result = `${res.status} ${(await res.text()).slice(0, 400)}`;
+    await sb.from("bird_of_year_alerts").update({ push_result: result }).eq("year", pick.year);
+    console.log(`[aasta-lind] first ${pick.species_name} ${pick.obs_date} push=${result}`);
+  } catch (e) {
+    console.warn("[aasta-lind] failed:", e instanceof Error ? e.message : String(e));
+  }
 }
 
 async function speciesAlertsSafe(sb: Admin): Promise<void> {

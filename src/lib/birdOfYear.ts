@@ -13,11 +13,13 @@ export type BirdOfYear = {
   readonly nameEt: string;
   readonly slug: string;
   readonly latin: string;
+  /** Partitive singular, lower case (Ulevaade: "Ootame tanavust esimest ..."). */
+  readonly partitive: string;
 };
 
 export const BIRDS_OF_YEAR: readonly BirdOfYear[] = [
-  { year: 2026, nameEt: 'Piiritaja', slug: 'piiritaja', latin: 'Apus apus' },
-  { year: 2027, nameEt: 'Peoleo', slug: 'peoleo', latin: 'Oriolus oriolus' },
+  { year: 2026, nameEt: 'Piiritaja', slug: 'piiritaja', latin: 'Apus apus', partitive: 'piiritajat' },
+  { year: 2027, nameEt: 'Peoleo', slug: 'peoleo', latin: 'Oriolus oriolus', partitive: 'peoleod' },
 ];
 
 export const birdOfYearFor = (year: number): BirdOfYear | null =>

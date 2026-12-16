@@ -26,6 +26,8 @@ import { HOOAEG_TOP_N, TEXT as EVIDENCE_TEXT, firstOccurrences, parseEvidenceLis
 import RareObservationsFeed from './RareObservationsFeed';
 import { groupEntriesBySpecies } from './entryGroups';
 import { HkBackground } from './HkBackground';
+import { BirdOfYearCard } from './BirdOfYearCard';
+import { currentBirdOfYear } from '@/lib/birdOfYear';
 import { PredictionTrackRecord } from './PredictionTrackRecord';
 
 function buildSciNameToEbirdCode(map: SpeciesMetaMap): Map<string, string> {
@@ -1239,6 +1241,7 @@ export default function OverviewTab() {
   const speciesMetaMap = useMemo(() => loadSpeciesMeta(), [report]);
   const ebirdCodeLookup = useMemo(() => buildSciNameToEbirdCode(speciesMetaMap), [speciesMetaMap]);
   const avatarUrlLookup = useMemo(() => buildSciNameToAvatarUrl(speciesMetaMap), [speciesMetaMap]);
+  const birdOfYear = useMemo(() => currentBirdOfYear(), []);   // P204c
 
   const megaItems = useMemo<MegaItem[]>(() => {
     const pick = (scope: 'ee' | 'eu', list: VaatlusEntry[]): MegaItem[] =>
@@ -1406,6 +1409,13 @@ export default function OverviewTab() {
                 </div>
               ))}
             </div>
+            {birdOfYear && (
+              <BirdOfYearCard
+                bird={birdOfYear}
+                avatarUrl={lookupAvatarUrl(birdOfYear.latin, avatarUrlLookup)}
+                onShowOnMap={() => navigate('/', { state: { estbirding: { activeTab: 'kaart', mapId: 'linnuliigid-ee', focusSpecies: birdOfYear.nameEt } } })}
+              />
+            )}
             <MegaStrip items={megaItems} onPick={jumpToEntry} onMore={() => setSection('eu')} />
             {introEt && (
               <p className="text-sm leading-relaxed">{introEt}</p>

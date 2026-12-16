@@ -421,6 +421,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-28', ref: 'P85b', kind: 'minor', text: 'P\u00e4is: perioodi rida, kolm arvu ja suurharulduste riba' },
       { date: '2026-09-28', ref: 'P85b2', kind: 'patch', text: 'SVG-lipud (Windowsis n\u00e4itasid emojilipud t\u00e4hti)' },
       { date: '2026-09-30', ref: 'P85h', kind: 'patch', text: 'V\u00e4rskenda-nupud eemaldatud' },
+      { date: '2026-12-16', ref: 'P204c', kind: 'minor', text: '\u00dclevaate alguses on aasta linnu vaatlused aastate kaupa ja EO\u00dc uudised.' },
     ],
   },
   {

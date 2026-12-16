@@ -1947,7 +1947,7 @@ function updateMarker(species){
   clearSpeciesMarkers(species);
 
   const p = points[species]; if (!p) return;
-  if (p.visible === false) return;
+  if (typeof window.__euSeenHiddenPt === "function" ? window.__euSeenHiddenPt(p) : p.visible === false) return; // P205
   if (!passesRareOnlyFilter(species)) return;
   const meta = getSpeciesMeta(species);
 
@@ -3211,6 +3211,8 @@ if (!DEV_DEBUG) {
   function writeHideSeen(on){
     try { localStorage.setItem(LS_HIDE_SEEN_KEY, on ? "1" : "0"); } catch(e){ console.warn("[quota] bm_eu_hide_seen save failed", e); }
   }
+  // P205: a crossed-out species leaves the map only while "Peida nahtud liigid" is on (new UI only; classic keeps the old rule)
+  window.__euSeenHiddenPt = function(p){ return readHideSeen() && !!p && p.visible === false; };
   function ymdToUtc(v){
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
     return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;
@@ -4634,7 +4636,8 @@ if (!DEV_DEBUG) {
       var name = names[k];
       if (!name) return;
       if (!passesRareOnlyFilter(name)) return;
-      if (points[name] && points[name].visible === false) return;
+      var _p205 = points[name];
+      if (typeof window.__euSeenHiddenPt === "function" ? window.__euSeenHiddenPt(_p205) : (!!_p205 && _p205.visible === false)) return; // P205
       Object.keys(idx[k]).forEach(function(cc){
         var bucket = idx[k][cc];
         bucket.mains.forEach(function(r){

@@ -201,6 +201,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-24', ref: 'P186h', kind: 'patch', text: 'Eilsete pinnide roheline r\u00f5ngas on pinni \u00fcmber paremini n\u00e4htav' },
       { date: '2026-11-24', ref: 'P186i', kind: 'patch', text: 'Eilsete pinnide r\u00f5ngas on \u00f5hem ja pooll\u00e4bipaistev' },
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
+      { date: '2026-12-16', ref: 'P205', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
     ],
   },
   {

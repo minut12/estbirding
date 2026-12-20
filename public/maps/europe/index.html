@@ -311,6 +311,12 @@ html:not(.sb-classic) .sb-brand{display:flex;align-items:center;gap:10px;flex:1 
 html:not(.sb-classic) .sb-brand-ico{width:44px;height:44px;border-radius:12px;flex:0 0 auto;display:block}
 html:not(.sb-classic) .sb-brand-txt{min-width:0}
 html:not(.sb-classic) .sb-titlebar h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:var(--sb-ink)}
+/* P207: Juhend button in the title (same look as Linnuliigid P38b) */
+html:not(.sb-classic) .sb-titlebar h2{display:flex;align-items:center;gap:6px}
+html:not(.sb-classic) .sb-help{width:28px;height:28px;border-radius:999px;border:0;padding:0;background:var(--sb-primary-soft);color:var(--sb-primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+html:not(.sb-classic) .sb-help:hover{background:var(--eb-green-180)}
+html:not(.sb-classic) .sb-help:focus-visible{outline:2px solid var(--sb-primary);outline-offset:2px}
+html.sb-classic .sb-help{display:none}
 html:not(.sb-classic) .sb-counts{margin-top:2px;color:var(--sb-muted);font-size:12.5px;font-weight:500;line-height:1.3}
 html:not(.sb-classic) .sb-counts:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:999px;background:var(--sb-primary);margin-right:6px;vertical-align:1px}
 html:not(.sb-classic) .sb-title-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -569,7 +575,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
       <div id="stickyPanel">
       <template id="euStr" data-ext-checklists="nimekirja" data-ext-same="sama lind" data-ext-sources="Allikad" data-ext-src-n="allikat" data-ext-approx="Asukoht on ligikaudne, kaardil on rajooni keskpunkt." data-ext-noloc="asukoht teadmata" data-ext-nth="vaatlus" data-ext-open="Ava allikas" data-ext-data="Andmed:" data-ext-approx-loc="ligikaudne" data-today="T&auml;na" data-yesterday="Eile" data-days-ago="p&auml;eva tagasi" data-no-loc="Asukoht puudub" data-country="Riik" data-place="Koht" data-open-ebird="Ava eBirdis" data-copy="Kopeeri koordinaadid" data-copied="Kopeeritud" data-obs7="vaatlust 7 p" data-ind="isendit" data-mig="r&auml;ndel" data-yes="jah" data-countries="riiki" data-newest="uusim vaatlus" data-site="vaatluskoht" data-active="aktiivset liiki" data-hidden="peidetud" data-updated="Uuendatud" data-fi="Soome" data-se="Rootsi" data-lv="L&auml;ti" data-lt="Leedu" data-pl="Poola" data-by="Valgevene" data-ru="Venemaa" data-title-checklist="Kontrollnimekiri" data-title-species="Liigi leht" data-spring="kevad" data-autumn="s&uuml;gis" data-unknown="teadmata" data-unknown-title="R&auml;ndeaja andmed puuduvad (v&auml;he Eesti vaatlusi)" data-unknown-title-2="R&auml;ndeaja andmed puuduvad" data-comment="eBirdi m&auml;rkus" data-recent="Viimased eBirdi vaatlused" data-priv-title="Privaatne asukoht" data-days7="7 p" data-loc7="asukohta 7 p" data-ind1="isend" data-single="&uuml;ksikvaatlus" data-photos1="1 foto" data-photos-n="fotot" data-audio1="1 heli" data-audio-n="heli" data-video1="1 video" data-video-n="videot" data-view-ebird="Vaata eBirdis" data-media-photo="Fotoga vaatlus" data-media-audio="Heliga vaatlus" data-media-video="Videoga vaatlus" data-dot="&middot;" data-gps-birds="lindu" data-gps-newest="uusim asukoht" data-gps-none="Saatjaga lindu pole viimase 7 p&auml;eva jooksul" data-gps-tag="GPS-saatja" data-gps-fresh="V&auml;rske" data-gps-sens="Tundlik liik" data-gps-sens-note="Asukoht on &uuml;mardatud umbes 10 km t&auml;psusega. T&auml;pset asukohta ega Movebanki linki ei n&auml;idata." data-gps-last="Viimane asukoht:" data-gps-today="t&auml;na kell" data-gps-yday="eile kell" data-gps-at="kell" data-gps-ago="tagasi" data-gps-exact="t&auml;pne" data-gps-loc="asukoht" data-gps-approx="~10 km" data-gps-src="allikas" data-gps-id="Saatja tunnus:" data-gps-study="Uuring:" data-gps-cite="Viide:" data-gps-coords="Koordinaadid:" data-gps-open="Ava Movebankis" data-gps-data="Andmed: Movebank" data-gps-leg-fresh="Viimane asukoht alla 24 tunni" data-gps-leg-old="Viimane asukoht 1&ndash;7 p&auml;eva tagasi" data-gps-leg-sens="Tundlik liik: &uuml;mardatud ~10 km"></template>
       <div class="sb-titlebar" hidden>
-        <div class="sb-brand"><img class="sb-brand-ico" src="/icons/estbirds-96.png" alt="" width="44" height="44"><div class="sb-brand-txt"><h2>EstBirds</h2><div class="sb-counts" id="euCounts"></div></div></div>
+        <div class="sb-brand"><img class="sb-brand-ico" src="/icons/estbirds-96.png" alt="" width="44" height="44"><div class="sb-brand-txt"><h2>EstBirds <button id="sbHelpBtn" class="sb-help hidden-in-export" type="button" data-eb-guide="eu" aria-label="Juhend" title="Juhend" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.3a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1 .9-1 1.7"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/></svg></button></h2><div class="sb-counts" id="euCounts"></div></div></div>
         <div class="sb-title-r"><span class="sb-src">eBird &middot; 7 p</span></div>
       </div>
 <div class="sidebarHeader">
@@ -659,6 +665,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
 <script src="/maps/shared/rarity-style.js"></script>
 <script src="/maps/shared/et-strings.js"></script>
 <script src="/maps/shared/randeajad.js"></script>
+<script src="/maps/shared/eb-guide.js"></script>
 <script>
 /* P181f: client error beacon -> public.log_client_error RPC (same filters + 5-per-load throttle as src/lib/clientErrors.ts). */
 (function(){

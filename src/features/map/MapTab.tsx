@@ -52,7 +52,7 @@ const SIDEBAR_HALF: Record<string, number> = { 'linnuliigid-ee': 180, rariliin: 
 // P109: feature versions passed to each map iframe as ?fv= (first id = the map itself, shown in the sidebar footer).
 const MAP_FEATURE_IDS: Record<string, readonly FeatureId[]> = {
   'linnuliigid-ee': ['linnuliigid', 'ebird-ee', 'tuulekaart', 'kevadranne', 'toenaosus', 'toenaosus-ruudud', 'randeajad', 'oodatavad-randajad', 'ennustus', 'trektellen', 'juhend'],
-  europe: ['euroopa'],
+  europe: ['euroopa', 'juhend'],
   rariliin: ['rariliin', 'ebird-ee', 'juhend'],
 };
 

@@ -4,13 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/config/supabaseClient';
 import {
   Newspaper, ChevronLeft, ExternalLink,
-  Search, Loader2, Languages, Play, X,
+  Search, Loader2, Languages, Play, X, Lock,
 } from 'lucide-react';
 import { CountryFlag, hasCountryFlag, sourceCountry, sourceChipLabel } from '@/components/icons/CountryFlag';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/features/auth/AuthContext';
+import { PERMISSIONS } from '@/features/auth/permissions';
+import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { isEstonianLocale, normalizeLocale, resolveAppLocale } from '@/lib/locale';
 import { toast } from 'sonner';
@@ -707,6 +710,10 @@ export default function NewsTab() {
   const [search, setSearch] = useState(initialListState?.search || '');
   const [sourceFilter, setSourceFilter] = useState<string>(initialListState?.sourceFilter || 'all');
   const [selected, setSelected] = useState<NewsItem | null>(null);
+  const { isAdmin, hasPermission } = useAuth();
+  const newsLocked = !(isAdmin || hasPermission(PERMISSIONS.newsAll)); // P208c: Tase 1 = EOU only
+  const effectiveFilter = newsLocked ? 'eoy' : sourceFilter; // P208c: lock never overwrites the saved filter
+  const [lockOpen, setLockOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef(0);
   const appLocale = resolveAppLocale();
@@ -866,6 +873,7 @@ export default function NewsTab() {
             .order('id', { ascending: false })
             .limit(PAGE_SIZE);
           if (cursorOr) r = r.or(cursorOr);
+          if (newsLocked) r = r.eq('source_slug', 'eoy');
           return r;
         };
 
@@ -944,7 +952,7 @@ export default function NewsTab() {
         setLoadingMore(false);
       }
     }
-  }, [tab, sources]);
+  }, [tab, sources, newsLocked]);
 
   // Initial load + reset on tab change
   useEffect(() => {
@@ -952,8 +960,8 @@ export default function NewsTab() {
   }, [loadPage]);
   const allItems = useMemo(() => {
     const filteredBySource = newsItems.filter((item) => {
-      if (sourceFilter === 'all') return true;
-      return getCanonicalSourceValue(item) === sourceFilter;
+      if (effectiveFilter === 'all') return true;
+      return getCanonicalSourceValue(item) === effectiveFilter;
     });
 
     const ageFiltered = tab === 'latest'
@@ -973,7 +981,7 @@ export default function NewsTab() {
       : ageFiltered;
 
     return filteredBySearch;
-  }, [newsItems, sourceFilter, search, tab]);
+  }, [newsItems, effectiveFilter, search, tab]);
 
   const dayGroups = useMemo(() => groupByDay(allItems), [allItems]);
 
@@ -1089,11 +1097,13 @@ export default function NewsTab() {
   );
 
   const chipsEl = filterSources.length > 1 ? (
+    <>
     <div
       className={isDesktop
         ? 'flex-1 min-w-0 flex gap-1.5 overflow-x-auto [scrollbar-width:none]'
         : 'flex gap-1.5 overflow-x-auto [scrollbar-width:none] -mx-4 px-4'}
     >
+      {!newsLocked && (
       <button
         type="button"
         onClick={() => setSourceFilter('all')}
@@ -1101,23 +1111,33 @@ export default function NewsTab() {
       >
         Kõik
       </button>
+      )}
       {chipSources.map((s) => {
         const canonical = getCanonicalSourceValue(s);
         const slug = s.slug || s.source_key;
         const code = sourceCountry(slug, s.country_code);
+        const locked = newsLocked && canonical !== 'eoy';
         return (
           <button
             key={canonical}
             type="button"
-            onClick={() => setSourceFilter(canonical)}
-            className={cn(CHIP_BASE, sourceFilter === canonical ? CHIP_ACTIVE : CHIP_INACTIVE)}
+            onClick={() => { if (locked) { setLockOpen(true); return; } setSourceFilter(canonical); }}
+            className={cn(CHIP_BASE, effectiveFilter === canonical ? CHIP_ACTIVE : CHIP_INACTIVE, locked && 'border-transparent bg-amber-50 text-amber-700')}
           >
+            {locked && <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />}
             {code && hasCountryFlag(code) && <CountryFlag code={code} />}
             {sourceChipLabel(slug, normalizeDisplayText(s.name), s.country_code)}
           </button>
         );
       })}
     </div>
+      <PremiumLockSheet
+        open={lockOpen}
+        onOpenChange={setLockOpen}
+        title={<>Teised uudisteallikad</>}
+        body={<>Uudised teistest allikatest on saadaval Premiumiga. Tellimine tuleb peagi.</>}
+      />
+    </>
   ) : null;
 
   const proxyDebugEl = import.meta.env.DEV && (

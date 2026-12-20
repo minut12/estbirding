@@ -409,6 +409,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-18', ref: 'P38b', kind: 'major', text: 'Juhend, \u201eMiks EstBirds\u201c ja kontakt abiaknas' },
       { date: '2026-09-25', ref: 'P84b', kind: 'minor', text: 'Juhend ka Rariliini kaardil' },
       { date: '2026-09-25', ref: 'P84e', kind: 'patch', text: 'Rariliini juhendi tekstid' },
+      { date: '2026-12-20', ref: 'P207', kind: 'major', text: 'Uus juhend: animeeritud ringk\u00e4ik viie teemaga ja otsitav funktsioonide loend, ka Euroopa kaardil' },
     ],
   },
   {
@@ -424,6 +425,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-28', ref: 'P85b2', kind: 'patch', text: 'SVG-lipud (Windowsis n\u00e4itasid emojilipud t\u00e4hti)' },
       { date: '2026-09-30', ref: 'P85h', kind: 'patch', text: 'V\u00e4rskenda-nupud eemaldatud' },
       { date: '2026-12-16', ref: 'P204c', kind: 'minor', text: '\u00dclevaate alguses on aasta linnu vaatlused aastate kaupa ja EO\u00dc uudised.' },
+      { date: '2026-12-20', ref: 'P208b', kind: 'minor', text: 'Premiumi vahekaardid lukus Tase 1 kasutajatele' },
     ],
   },
   {

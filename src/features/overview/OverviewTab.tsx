@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { FeatureVersionBadge } from '@/components/FeatureVersionBadge';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,6 +9,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CountryFlag, hasCountryFlag } from '@/components/icons/CountryFlag';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthContext';
+import { PERMISSIONS } from '@/features/auth/permissions';
+import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import {
   PREDICTION_RATING_LABELS,
   PREDICTION_RATING_VALUES,
@@ -18,7 +20,7 @@ import {
   upsertPredictionRating,
   type PredictionRating,
 } from '@/lib/predictionRatings';
-import { AlertTriangle, X, ExternalLink, Bird, MapPin, Eye, BarChart3 } from 'lucide-react';
+import { AlertTriangle, X, ExternalLink, Bird, MapPin, Eye, BarChart3, Lock } from 'lucide-react';
 import { loadSpeciesMeta, type SpeciesMetaMap } from '@/lib/speciesMeta';
 import { isSpringWindow } from '@/lib/speciesVisibility';
 import { EvidenceListsSection } from './EvidenceListsSection';
@@ -821,6 +823,17 @@ function isOverviewSection(value: unknown): value is OverviewSection {
   return typeof value === 'string' && (OVERVIEW_SECTIONS as readonly string[]).includes(value);
 }
 
+type PremiumSection = 'arrivals' | 'toenaosus' | 'arhiiv';
+const PREMIUM_SECTIONS: readonly PremiumSection[] = ['arrivals', 'toenaosus', 'arhiiv'];
+function isPremiumSection(value: OverviewSection): value is PremiumSection {
+  return (PREMIUM_SECTIONS as readonly string[]).includes(value);
+}
+const PREMIUM_COPY: Record<PremiumSection, { title: ReactNode; body: ReactNode }> = {
+  arrivals: { title: <>Saabujad</>, body: <>Kevadel n&auml;ed Premiumiga ka saabujate nimekirja. Tellimine tuleb peagi.</> },
+  toenaosus: { title: <>T&otilde;en&auml;osus</>, body: <>Premiumiga n&auml;ed liikide t&otilde;en&auml;osust oma kandis. Tellimine tuleb peagi.</> },
+  arhiiv: { title: <>Naabermaad</>, body: <>Premiumiga n&auml;ed haruldusi naabermaadest. Tellimine tuleb peagi.</> },
+};
+
 // The shape MapTab pushes as router state. Everything is optional: the state may be absent (direct
 // visit, refresh) or written by an older build, so each field is narrowed before use.
 type EstbirdingNavState = {
@@ -1080,7 +1093,10 @@ function MegaStrip({ items, onPick, onMore }: { items: MegaItem[]; onPick: (item
 type MyRating = { rating: PredictionRating; note: string | null; raportId: string };
 
 export default function OverviewTab() {
-  const { session } = useAuth();
+  const { session, isAdmin, hasPermission, loading: authLoading } = useAuth();
+  const canPremium = isAdmin || hasPermission(PERMISSIONS.overviewPremium);
+  const [lockFor, setLockFor] = useState<PremiumSection | null>(null);
+  const [lockOpen, setLockOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [report, setReport] = useState<VaatlusteRaport | null>(null);
@@ -1236,6 +1252,11 @@ export default function OverviewTab() {
   useEffect(() => {
     if (!springWindow && section === 'arrivals') setSection('ee');
   }, [springWindow, section]);
+  // P208b: Tase 1 may not stay on a premium section (deep link / restored state); waits for auth.
+  useEffect(() => {
+    if (authLoading || canPremium) return;
+    if (isPremiumSection(section)) { setSection('ee'); setPendingEbirdCode(null); }
+  }, [authLoading, canPremium, section]);
   // P184d2: the Toenaosus tab badge and header stat count the Lahenemas list.
   const toenaosusCount = evidenceLists?.lahenemas.length ?? 0;
   const speciesMetaMap = useMemo(() => loadSpeciesMeta(), [report]);
@@ -1401,10 +1422,10 @@ export default function OverviewTab() {
               {[
                 { v: eeRarities, k: 'haruldust Eestis' },
                 { v: euRarities, k: 'naabermaades' },
-                { v: toenaosusCount, k: EVIDENCE_TEXT.lah_stat },
+                { v: toenaosusCount, k: EVIDENCE_TEXT.lah_stat, locked: !canPremium },
               ].map((s) => (
                 <div key={s.k} className="rounded-lg border border-border bg-card px-3 py-2">
-                  <div className="text-xl font-semibold tabular-nums leading-tight">{s.v}</div>
+                  <div className="text-xl font-semibold tabular-nums leading-tight">{'locked' in s && s.locked ? <Lock className="w-4 h-4 text-amber-700 my-1" aria-label="Premium" /> : s.v}</div>
                   <div className="text-xs text-muted-foreground">{s.k}</div>
                 </div>
               ))}
@@ -1434,7 +1455,7 @@ export default function OverviewTab() {
               ]).map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => !t.disabled && setSection(t.id)}
+                  onClick={() => { if (t.disabled) return; if (!canPremium && isPremiumSection(t.id)) { setLockFor(t.id); setLockOpen(true); return; } setSection(t.id); }}
                   disabled={t.disabled}
                   className={cn(
                     'flex-1 min-w-0 px-1 sm:px-4 py-2 text-xs sm:text-sm font-medium border-b-2 -mb-px flex items-center justify-center gap-1 sm:gap-2 transition-colors',
@@ -1444,8 +1465,9 @@ export default function OverviewTab() {
                     t.disabled && 'opacity-50 cursor-not-allowed hover:text-muted-foreground',
                   )}
                 >
-                  <span className="truncate">{t.label}</span>
-                  {t.count > 0 && (
+                  {!canPremium && isPremiumSection(t.id) && <Lock className="w-3 h-3 shrink-0 text-amber-700" aria-hidden="true" />}
+                  <span className={cn('truncate', !canPremium && isPremiumSection(t.id) && 'text-amber-700')}>{t.label}</span>
+                  {t.count > 0 && (canPremium || !isPremiumSection(t.id)) && (
                     t.id === 'toenaosus' ? (
                       <Badge className="h-5 px-1 sm:px-1.5 text-[10px] shrink-0 bg-emerald-100 text-emerald-700 border-transparent hover:bg-emerald-100">
                         {t.count}
@@ -1462,6 +1484,12 @@ export default function OverviewTab() {
                 </button>
               ))}
             </div>
+            <PremiumLockSheet
+              open={lockOpen}
+              onOpenChange={setLockOpen}
+              title={lockFor ? PREMIUM_COPY[lockFor].title : null}
+              body={lockFor ? PREMIUM_COPY[lockFor].body : null}
+            />
 
             {section === 'arrivals' ? (
               <ArrivalsList

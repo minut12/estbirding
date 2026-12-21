@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { FeatureVersionBadge } from '@/components/FeatureVersionBadge';
+import { GuideButton } from '@/components/GuideButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
@@ -1381,7 +1382,7 @@ export default function OverviewTab() {
       <div className={cn('max-w-2xl mx-auto p-4 space-y-4', section === 'toenaosus' && 'md:max-w-5xl')}>
         <header className="flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
-            <h1 className="text-2xl font-semibold">&Uuml;levaade<FeatureVersionBadge id="ulevaade" /></h1>
+            <h1 className="text-2xl font-semibold">&Uuml;levaade<FeatureVersionBadge id="ulevaade" /><GuideButton topic="ulevaade" premium={canPremium} /></h1>
             {report && periodStart && periodEnd && (
               <>
                 <p className="text-sm text-muted-foreground">

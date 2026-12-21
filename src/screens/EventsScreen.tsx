@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { FeatureVersionBadge } from "@/components/FeatureVersionBadge";
+import { GuideButton } from "@/components/GuideButton";
+import { PERMISSIONS } from "@/features/auth/permissions";
 import { RefreshCw, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { et, formatEventMonthLabel } from "@/localization/et";
@@ -159,7 +161,8 @@ export default function EventsScreen() {
     return date;
   }, []);
 
-  const { isAdmin } = useAuth();
+  const { isAdmin, hasPermission } = useAuth();
+  const canPremium = isAdmin || hasPermission(PERMISSIONS.overviewPremium);
   const canManage = isAdmin;
 
   const loadEvents = useCallback(async () => {
@@ -245,7 +248,7 @@ export default function EventsScreen() {
     );
   }
 
-  const titleEl = <h2 className="text-lg font-semibold text-foreground">{et.eventsTitle}<FeatureVersionBadge id="uritused" /></h2>;
+  const titleEl = <h2 className="text-lg font-semibold text-foreground">{et.eventsTitle}<FeatureVersionBadge id="uritused" /><GuideButton topic="uritused" premium={canPremium} /></h2>;
 
   const addButtonEl = canManage ? (
     <Button size="sm" onClick={openCreate}>

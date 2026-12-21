@@ -1,8 +1,11 @@
-/* public/maps/shared/eb-guide.js - P207 EstBirds juhend (help guide), shared by Linnuliigid, Euroopa and Rariliin.
-   Swipeable tour (5 topics, looping SVG/CSS animations) + searchable feature reference + Miks EstBirds + Kontakt.
+/* public/maps/shared/eb-guide.js - P207 EstBirds juhend (help guide), shared by the maps (Linnuliigid, Euroopa, Rariliin)
+   and the Ulevaade, Uudised and Uritused tabs (P207c).
+   Swipeable tour (8 topics, looping SVG/CSS animations) + searchable feature reference + Miks EstBirds + Kontakt.
    Standalone: needs no map closures (uses window.getDisplayAvatar when the map has one).
    Scenes draw real OpenStreetMap tiles and real species avatars (bird-avatars bucket); the sightings are examples. Built lazily on first open and appended to <body> as #ebGuide.
-   API: window.EBGuide.open(topic, opener) / close() / isOpen(). topic: 'core' | 'rand' | 'eu' | 'rl' | 'app'.
+   API: window.EBGuide.open(topic, opener) / close() / isOpen() / setPremium(bool).
+   topic: 'core' | 'rand' | 'eu' | 'rl' | 'ulevaade' | 'uudised' | 'uritused' | 'app'.
+   Premium-only topics, steps and reference items carry a lock + "Premium" tag; setPremium(true) hides the tags.
    Buttons with data-eb-guide="<topic>" are wired automatically. In the classic sidebar (html.sb-classic) it never opens.
    File is ASCII only: Estonian text is written as HTML entities and decoded where it is used as data. */
 (function(){
@@ -35,6 +38,9 @@
 '#ebGuide .topics button{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--g-line);background:#fff;font:600 14px system-ui,sans-serif;color:var(--g-ink2);cursor:pointer;display:flex;gap:7px;align-items:center}',
 '#ebGuide .topics button small{font:700 11px system-ui,sans-serif;background:var(--g-bg2);color:var(--g-mut);border-radius:99px;padding:2px 7px}',
 '#ebGuide .topics button[aria-selected=true]{background:var(--g-pri);border-color:var(--g-pri);color:#fff}',
+'#ebGuide .topics button .lk{display:inline-flex;opacity:.7;margin-left:-2px}',
+'#ebGuide .pr{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:99px;background:#eef2ef;color:#4a5852;font:700 11px/1.5 system-ui,sans-serif;font-style:normal;letter-spacing:0;text-transform:none;vertical-align:1px}',
+'#ebGuide.is-prem .pr,#ebGuide.is-prem .topics .lk{display:none}',
 '#ebGuide .topics button[aria-selected=true] small{background:rgba(255,255,255,.2);color:#fff}',
 '#ebGuide .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px;border:1px solid var(--g-line);background:var(--g-bg2)}',
 '#ebGuide .track::-webkit-scrollbar{display:none}',
@@ -118,7 +124,7 @@
 '#ebGuide .ebg{width:100%;border-radius:0;max-height:none;box-shadow:none}',
 '}',
 '@media (prefers-reduced-motion:reduce){#ebGuide .scene *{animation-play-state:paused!important;animation-delay:var(--still,-3.9s)!important}#ebGuide .loop i{animation:none}#ebGuide *{transition:none!important}}',
-"#ebGuide .scene text{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\n#ebGuide .scene .an{animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out;transform-box:fill-box}\n#ebGuide .fing{animation-name:var(--fk)}\n#ebGuide .tap{transform-origin:center;opacity:0}\n@keyframes eg-s1cover{0%,12%{transform:translateX(0)}40%,92%{transform:translateX(60px)}100%{transform:translateX(0)}}\n@keyframes eg-s1out{0%,42%{opacity:1}52%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-s1up{0%,48%{transform:translateY(0)}58%,92%{transform:translateY(-40px)}100%{transform:translateY(0)}}\n@keyframes eg-s1pin{0%,48%{opacity:.25}58%,92%{opacity:1}100%{opacity:.25}}\n@keyframes eg-s1fing{0%,8%{transform:translate(150px,120px);opacity:0}14%{transform:translate(70px,36px);opacity:1}40%{transform:translate(70px,36px);opacity:1}48%,100%{transform:translate(70px,36px);opacity:0}}\n@keyframes eg-tapA{0%,22%{opacity:0;transform:scale(.3)}25%{opacity:.7}33%,100%{opacity:0;transform:scale(1.6)}}\n@keyframes eg-tapB{0%,52%{opacity:0;transform:scale(.3)}55%{opacity:.7}63%,100%{opacity:0;transform:scale(1.6)}}\n@keyframes eg-s2fing{0%,6%{transform:translate(120px,200px);opacity:0}18%,26%{transform:translate(184px,73px);opacity:1}34%,100%{transform:translate(184px,73px);opacity:0}}\n@keyframes eg-s2open{0%,26%{transform:scaleY(0);opacity:0}36%,90%{transform:scaleY(1);opacity:1}97%,100%{transform:scaleY(0);opacity:0}}\n@keyframes eg-s2down{0%,26%{transform:translateY(0)}36%,90%{transform:translateY(96px)}97%,100%{transform:translateY(0)}}\n@keyframes eg-s2chev{0%,26%{transform:rotate(0)}34%,90%{transform:rotate(180deg)}97%,100%{transform:rotate(0)}}\n@keyframes eg-s2now{0%,40%{opacity:0}48%,90%{opacity:1}97%{opacity:0}}\n@keyframes eg-s3fing{0%,6%{transform:translate(150px,220px);opacity:0}16%,26%{transform:translate(78px,72px);opacity:1}32%,42%{transform:translate(78px,72px);opacity:0}44%{transform:translate(170px,258px);opacity:0}50%,56%{transform:translate(170px,258px);opacity:1}64%,100%{transform:translate(170px,258px);opacity:0}}\n@keyframes eg-s3strike{0%,26%{stroke-dashoffset:64}34%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:64}}\n@keyframes eg-s3grey{0%,26%{fill:#222a26}34%,92%{fill:#9aa9a0}100%{fill:#222a26}}\n@keyframes eg-s3knob{0%,54%{transform:translateX(0)}60%,92%{transform:translateX(14px)}100%{transform:translateX(0)}}\n@keyframes eg-s3sw{0%,54%{fill:#dde4df}60%,92%{fill:#2d7a4b}100%{fill:#dde4df}}\n@keyframes eg-s3hide{0%,60%{opacity:1}68%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-s3up{0%,62%{transform:translateY(0)}72%,92%{transform:translateY(-40px)}100%{transform:translateY(0)}}\n@keyframes eg-s4fing{0%,6%{transform:translate(120px,220px);opacity:0}16%,24%{transform:translate(151px,73px);opacity:1}32%,100%{transform:translate(151px,73px);opacity:0}}\n@keyframes eg-s4btn{0%,24%{fill:#fff}28%,92%{fill:#e4f1e8}100%{fill:#fff}}\n@keyframes eg-s4cell{0%,28%{opacity:0;transform:scale(.6)}40%,90%{opacity:1;transform:scale(1)}98%,100%{opacity:0}}\n@keyframes eg-s4leg{0%,40%{opacity:0}50%,90%{opacity:1}98%{opacity:0}}\n@keyframes eg-s5fing{0%,6%{transform:translate(300px,200px);opacity:0}14%,22%{transform:translate(424px,26px);opacity:1}30%{transform:translate(424px,26px);opacity:0}40%{transform:translate(262px,26px);opacity:0}48%,56%{transform:translate(262px,26px);opacity:1}62%,100%{transform:translate(262px,26px);opacity:0}}\n@keyframes eg-s5ebtn{0%,22%{fill:#fff}26%,92%{fill:#00897b}100%{fill:#fff}}\n@keyframes eg-s5etx{0%,22%{fill:#222a26}26%,92%{fill:#fff}100%{fill:#222a26}}\n@keyframes eg-s5wbtn{0%,54%{fill:#fff}58%,92%{fill:#2d7a4b}100%{fill:#fff}}\n@keyframes eg-s5wtx{0%,54%{fill:#222a26}58%,92%{fill:#fff}100%{fill:#222a26}}\n@keyframes eg-s5pin{0%,26%{opacity:0;transform:translateY(-14px)}34%,92%{opacity:1;transform:translateY(0)}100%{opacity:0}}\n@keyframes eg-s5wind{0%,56%{opacity:0;stroke-dashoffset:60}62%{opacity:.9}92%{opacity:.9;stroke-dashoffset:-60}100%{opacity:0}}\n@keyframes eg-s6fing{0%,6%{transform:translate(120px,200px);opacity:0}16%,24%{transform:translate(171px,72px);opacity:1}32%,100%{transform:translate(171px,72px);opacity:0}}\n@keyframes eg-s6ring{0%,25%{transform:rotate(0)}28%{transform:rotate(18deg)}31%{transform:rotate(-16deg)}34%{transform:rotate(12deg)}37%{transform:rotate(-8deg)}40%,100%{transform:rotate(0)}}\n@keyframes eg-s6on{0%,25%{fill:#fff;stroke:#6c7f74}28%,92%{fill:#e4f1e8;stroke:#2d7a4b}100%{fill:#fff;stroke:#6c7f74}}\n@keyframes eg-s6toast{0%,50%{transform:translateY(-80px);opacity:0}58%,88%{transform:translateY(0);opacity:1}96%,100%{transform:translateY(-80px);opacity:0}}\n@keyframes eg-s6pulse{0%,58%{opacity:0;transform:scale(.4)}64%{opacity:.8}80%,100%{opacity:0;transform:scale(2.4)}}\n@keyframes eg-inA{0%,24%{opacity:0}30%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-inB{0%,54%{opacity:0}60%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-inC{0%,72%{opacity:0}78%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-outA{0%,26%{opacity:1}32%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-outB{0%,56%{opacity:1}62%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-midA{0%,26%{opacity:0}32%,50%{opacity:1}55%,100%{opacity:0}}\n@keyframes eg-popA{0%,26%{opacity:0;transform:scale(.4)}34%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}\n@keyframes eg-popB{0%,56%{opacity:0;transform:scale(.4)}64%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}\n@keyframes eg-slideA{0%,26%{transform:translate(0,0)}34%,92%{transform:translate(var(--dx,0px),var(--dy,0px))}100%{transform:translate(0,0)}}\n@keyframes eg-slideB{0%,56%{transform:translate(0,0)}64%,92%{transform:translate(var(--dx,0px),var(--dy,0px))}100%{transform:translate(0,0)}}\n@keyframes eg-colA{0%,24%{fill:var(--c0)}28%,92%{fill:var(--c1)}100%{fill:var(--c0)}}\n@keyframes eg-colB{0%,54%{fill:var(--c0)}58%,92%{fill:var(--c1)}100%{fill:var(--c0)}}\n@keyframes eg-growA{0%,20%{transform:scaleY(0)}36%,92%{transform:scaleY(1)}100%{transform:scaleY(0)}}\n@keyframes eg-pulseL{0%{opacity:.7;transform:scale(.5)}70%,100%{opacity:0;transform:scale(2.6)}}\n@keyframes eg-windA{0%,26%{opacity:0;stroke-dashoffset:60}32%{opacity:.9}92%{opacity:.9;stroke-dashoffset:-60}100%{opacity:0}}\n@keyframes eg-f1{0%,6%{transform:translate(var(--x0),var(--y0));opacity:0}16%,24%{transform:translate(var(--x),var(--y));opacity:1}32%,100%{transform:translate(var(--x),var(--y));opacity:0}}\n@keyframes eg-f2{0%,6%{transform:translate(var(--x0),var(--y0));opacity:0}14%,24%{transform:translate(var(--x),var(--y));opacity:1}30%{transform:translate(var(--x),var(--y));opacity:0}40%{transform:translate(var(--x2),var(--y2));opacity:0}46%,54%{transform:translate(var(--x2),var(--y2));opacity:1}62%,100%{transform:translate(var(--x2),var(--y2));opacity:0}}\n@keyframes eg-tapAB{0%,22%{opacity:0;transform:scale(.3)}25%{opacity:.7}33%{opacity:0;transform:scale(1.6)}52%{opacity:0;transform:scale(.3)}55%{opacity:.7}63%,100%{opacity:0;transform:scale(1.6)}}\n#ebGuide .ctr{transform-origin:center}\n#ebGuide .bot{transform-origin:bottom}",
+"#ebGuide .scene text{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\n#ebGuide .scene .an{animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out;transform-box:fill-box}\n#ebGuide .fing{animation-name:var(--fk)}\n#ebGuide .tap{transform-origin:center;opacity:0}\n@keyframes eg-s1cover{0%,12%{transform:translateX(0)}40%,92%{transform:translateX(60px)}100%{transform:translateX(0)}}\n@keyframes eg-s1out{0%,42%{opacity:1}52%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-s1up{0%,48%{transform:translateY(0)}58%,92%{transform:translateY(-40px)}100%{transform:translateY(0)}}\n@keyframes eg-s1pin{0%,48%{opacity:.25}58%,92%{opacity:1}100%{opacity:.25}}\n@keyframes eg-s1fing{0%,8%{transform:translate(150px,120px);opacity:0}14%{transform:translate(70px,36px);opacity:1}40%{transform:translate(70px,36px);opacity:1}48%,100%{transform:translate(70px,36px);opacity:0}}\n@keyframes eg-tapA{0%,22%{opacity:0;transform:scale(.3)}25%{opacity:.7}33%,100%{opacity:0;transform:scale(1.6)}}\n@keyframes eg-tapB{0%,52%{opacity:0;transform:scale(.3)}55%{opacity:.7}63%,100%{opacity:0;transform:scale(1.6)}}\n@keyframes eg-s2fing{0%,6%{transform:translate(120px,200px);opacity:0}18%,26%{transform:translate(184px,73px);opacity:1}34%,100%{transform:translate(184px,73px);opacity:0}}\n@keyframes eg-s2open{0%,26%{transform:scaleY(0);opacity:0}36%,90%{transform:scaleY(1);opacity:1}97%,100%{transform:scaleY(0);opacity:0}}\n@keyframes eg-s2down{0%,26%{transform:translateY(0)}36%,90%{transform:translateY(96px)}97%,100%{transform:translateY(0)}}\n@keyframes eg-s2chev{0%,26%{transform:rotate(0)}34%,90%{transform:rotate(180deg)}97%,100%{transform:rotate(0)}}\n@keyframes eg-s2now{0%,40%{opacity:0}48%,90%{opacity:1}97%{opacity:0}}\n@keyframes eg-s3fing{0%,6%{transform:translate(150px,220px);opacity:0}16%,26%{transform:translate(78px,72px);opacity:1}32%,42%{transform:translate(78px,72px);opacity:0}44%{transform:translate(170px,258px);opacity:0}50%,56%{transform:translate(170px,258px);opacity:1}64%,100%{transform:translate(170px,258px);opacity:0}}\n@keyframes eg-s3strike{0%,26%{stroke-dashoffset:64}34%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:64}}\n@keyframes eg-s3grey{0%,26%{fill:#222a26}34%,92%{fill:#9aa9a0}100%{fill:#222a26}}\n@keyframes eg-s3knob{0%,54%{transform:translateX(0)}60%,92%{transform:translateX(14px)}100%{transform:translateX(0)}}\n@keyframes eg-s3sw{0%,54%{fill:#dde4df}60%,92%{fill:#2d7a4b}100%{fill:#dde4df}}\n@keyframes eg-s3hide{0%,60%{opacity:1}68%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-s3up{0%,62%{transform:translateY(0)}72%,92%{transform:translateY(-40px)}100%{transform:translateY(0)}}\n@keyframes eg-s4fing{0%,6%{transform:translate(120px,220px);opacity:0}16%,24%{transform:translate(151px,73px);opacity:1}32%,100%{transform:translate(151px,73px);opacity:0}}\n@keyframes eg-s4btn{0%,24%{fill:#fff}28%,92%{fill:#e4f1e8}100%{fill:#fff}}\n@keyframes eg-s4cell{0%,28%{opacity:0;transform:scale(.6)}40%,90%{opacity:1;transform:scale(1)}98%,100%{opacity:0}}\n@keyframes eg-s4leg{0%,40%{opacity:0}50%,90%{opacity:1}98%{opacity:0}}\n@keyframes eg-s5fing{0%,6%{transform:translate(300px,200px);opacity:0}14%,22%{transform:translate(424px,26px);opacity:1}30%{transform:translate(424px,26px);opacity:0}40%{transform:translate(262px,26px);opacity:0}48%,56%{transform:translate(262px,26px);opacity:1}62%,100%{transform:translate(262px,26px);opacity:0}}\n@keyframes eg-s5ebtn{0%,22%{fill:#fff}26%,92%{fill:#00897b}100%{fill:#fff}}\n@keyframes eg-s5etx{0%,22%{fill:#222a26}26%,92%{fill:#fff}100%{fill:#222a26}}\n@keyframes eg-s5wbtn{0%,54%{fill:#fff}58%,92%{fill:#2d7a4b}100%{fill:#fff}}\n@keyframes eg-s5wtx{0%,54%{fill:#222a26}58%,92%{fill:#fff}100%{fill:#222a26}}\n@keyframes eg-s5pin{0%,26%{opacity:0;transform:translateY(-14px)}34%,92%{opacity:1;transform:translateY(0)}100%{opacity:0}}\n@keyframes eg-s5wind{0%,56%{opacity:0;stroke-dashoffset:60}62%{opacity:.9}92%{opacity:.9;stroke-dashoffset:-60}100%{opacity:0}}\n@keyframes eg-s6fing{0%,6%{transform:translate(120px,200px);opacity:0}16%,24%{transform:translate(171px,72px);opacity:1}32%,100%{transform:translate(171px,72px);opacity:0}}\n@keyframes eg-s6ring{0%,25%{transform:rotate(0)}28%{transform:rotate(18deg)}31%{transform:rotate(-16deg)}34%{transform:rotate(12deg)}37%{transform:rotate(-8deg)}40%,100%{transform:rotate(0)}}\n@keyframes eg-s6on{0%,25%{fill:#fff;stroke:#6c7f74}28%,92%{fill:#e4f1e8;stroke:#2d7a4b}100%{fill:#fff;stroke:#6c7f74}}\n@keyframes eg-s6toast{0%,50%{transform:translateY(-80px);opacity:0}58%,88%{transform:translateY(0);opacity:1}96%,100%{transform:translateY(-80px);opacity:0}}\n@keyframes eg-s6pulse{0%,58%{opacity:0;transform:scale(.4)}64%{opacity:.8}80%,100%{opacity:0;transform:scale(2.4)}}\n@keyframes eg-inA{0%,24%{opacity:0}30%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-inB{0%,54%{opacity:0}60%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-inC{0%,72%{opacity:0}78%,92%{opacity:1}100%{opacity:0}}\n@keyframes eg-outA{0%,26%{opacity:1}32%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-outB{0%,56%{opacity:1}62%,92%{opacity:0}100%{opacity:1}}\n@keyframes eg-midA{0%,26%{opacity:0}32%,50%{opacity:1}55%,100%{opacity:0}}\n@keyframes eg-popA{0%,26%{opacity:0;transform:scale(.4)}34%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}\n@keyframes eg-popB{0%,56%{opacity:0;transform:scale(.4)}64%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}\n@keyframes eg-slideA{0%,26%{transform:translate(0,0)}34%,92%{transform:translate(var(--dx,0px),var(--dy,0px))}100%{transform:translate(0,0)}}\n@keyframes eg-slideB{0%,56%{transform:translate(0,0)}64%,92%{transform:translate(var(--dx,0px),var(--dy,0px))}100%{transform:translate(0,0)}}\n@keyframes eg-colA{0%,24%{fill:var(--c0)}28%,92%{fill:var(--c1)}100%{fill:var(--c0)}}\n@keyframes eg-colB{0%,54%{fill:var(--c0)}58%,92%{fill:var(--c1)}100%{fill:var(--c0)}}\n@keyframes eg-growA{0%,20%{transform:scaleY(0)}36%,92%{transform:scaleY(1)}100%{transform:scaleY(0)}}\n@keyframes eg-pulseL{0%{opacity:.7;transform:scale(.5)}70%,100%{opacity:0;transform:scale(2.6)}}\n@keyframes eg-windA{0%,26%{opacity:0;stroke-dashoffset:60}32%{opacity:.9}92%{opacity:.9;stroke-dashoffset:-60}100%{opacity:0}}\n@keyframes eg-f1{0%,6%{transform:translate(var(--x0),var(--y0));opacity:0}16%,24%{transform:translate(var(--x),var(--y));opacity:1}32%,100%{transform:translate(var(--x),var(--y));opacity:0}}\n@keyframes eg-f2{0%,6%{transform:translate(var(--x0),var(--y0));opacity:0}14%,24%{transform:translate(var(--x),var(--y));opacity:1}30%{transform:translate(var(--x),var(--y));opacity:0}40%{transform:translate(var(--x2),var(--y2));opacity:0}46%,54%{transform:translate(var(--x2),var(--y2));opacity:1}62%,100%{transform:translate(var(--x2),var(--y2));opacity:0}}\n@keyframes eg-tapAB{0%,22%{opacity:0;transform:scale(.3)}25%{opacity:.7}33%{opacity:0;transform:scale(1.6)}52%{opacity:0;transform:scale(.3)}55%{opacity:.7}63%,100%{opacity:0;transform:scale(1.6)}}\n#ebGuide .ctr{transform-origin:center}\n#ebGuide .bot{transform-origin:bottom}\n@keyframes eg-s5wnd{0%,56%{opacity:0;transform:scale(.6)}62%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}\n@keyframes eg-predTx{0%,24%{color:#534AB7}28%,92%{color:#fff}100%{color:#534AB7}}",
 ''].join('\n');
 
   var dec = (function(){ var t = null; return function(s){ if (s == null) return ''; s = String(s); if (s.indexOf('&') < 0) return s; t = t || document.createElement('textarea'); t.innerHTML = s; return t.value; }; })();
@@ -132,7 +138,7 @@ const slug=n=>dec(n).toLowerCase().replace(/\u00f5/g,'o').replace(/\u00e4/g,'a')
 const avUrl=n=>{try{if(typeof window.getDisplayAvatar==='function'){const u=String(window.getDisplayAvatar(dec(n))||'');if(u&&!/placeholder/i.test(u))return u;}}catch(e){}return AVB+slug(n)+'.webp';};
 /* avatar disc; clip-path egAv is defined in every scene's <defs> */
 const AVC=(cx,cy,r,n,o={})=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice" clip-path="url(#egAv)"${o.grey?' style="filter:grayscale(1);opacity:.55"':''}/>${o.ring?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${o.ring}" stroke-width="${o.rw||2.5}"/>`:''}`;
-const DEFS=`<defs><clipPath id="egAv" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="egTile" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".1"/></clipPath><clipPath id="egMap"><rect x="200" y="0" width="280" height="300"/></clipPath></defs>`;
+const DEFS=`<defs><clipPath id="egAv" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="egTile" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".1"/></clipPath><clipPath id="egMap"><rect x="200" y="0" width="280" height="300"/></clipPath><linearGradient id="egWnd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b63b0"/><stop offset=".35" stop-color="#3a9fb2"/><stop offset=".62" stop-color="#4fb26a"/><stop offset=".85" stop-color="#c8c049"/><stop offset="1" stop-color="#d9893c"/></linearGradient><radialGradient id="egWnd2"><stop offset="0" stop-color="#d9893c" stop-opacity=".85"/><stop offset="1" stop-color="#d9893c" stop-opacity="0"/></radialGradient><radialGradient id="egWnd3"><stop offset="0" stop-color="#5a4fb0" stop-opacity=".7"/><stop offset="1" stop-color="#5a4fb0" stop-opacity="0"/></radialGradient></defs>`;
 
 /* ---- real map: OpenStreetMap tiles at zoom z+1 drawn at half size (sharp on phones) ---- */
 const MAPV={ee:{z:6,c:[58.62,25.0]},eu:{z:4,c:[58.6,22.5]}};
@@ -185,6 +191,68 @@ const ROWS=[['Kiivitaja','t&auml;na &middot; Matsalu','Matsalu'],['Sookurg','eil
 const stdRows=(n=5)=>ROWS.slice(0,n).map((r,i)=>row(56+i*40,r[0],r[1])).join('');
 const stdPins=(n=5,skip=-1)=>ROWS.slice(0,n).map((r,i)=>i===skip?'':PIN('ee',r[2],r[0])).join('');
 
+
+/* ---- P207c: Windy panel (copy of the app's #windPanel: header, S/M/L/X, coloured wind field with white streaks) ---- */
+const WSTR=(w,h,k0)=>{let o='';for(let k=0;k<54;k++){const cx=6+((k*53)%(w-12)),cy=6+((k*31+((k*7)%13))%(h-12)),a=(cy/h-.5)*0.9,dx=Math.cos(a)*22,dy=Math.sin(a)*22-6;
+  o+=`<path d="M${(cx-dx/2).toFixed(1)} ${(cy-dy/2).toFixed(1)}q${(dx/2+4).toFixed(1)} ${(dy/2-4).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="12 22" class="an" style="animation-name:eg-${k0};animation-delay:${(k%9)*28}ms;animation-timing-function:linear"/>`}return o};
+const WND=(x,y,w,h,o={})=>{const fx=x+1,fy=y+28,fw=w-2,fh=h-29,k0=o.k||'windA';
+  return `<g ${o.attr||''}><rect x="${x}" y="${y+3}" width="${w}" height="${h}" rx="10" fill="rgba(31,90,54,.18)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fff" stroke="#cbd5d0"/><rect x="${x+1}" y="${y+1}" width="${w-2}" height="26" rx="9" fill="#f8fafc"/>`+
+  T(x+10,y+18,9.5,'Tuulekaart - Windy','fill="#334155"')+
+  (narrow?`<rect x="${x+w-54}" y="${y+5}" width="46" height="18" rx="6" fill="#fff" stroke="#cbd5d0"/>`+T(x+w-31,y+17.5,8.5,'Tagasi',`font-weight="600" ${M} fill="#334155"`):
+  ['S','M','L','X'].map((s,i)=>{const bx=x+w-84+i*20;return `<rect x="${bx}" y="${y+5}" width="17" height="17" rx="5" fill="#fff" stroke="#cbd5d0"/>`+T(bx+8.5,y+17,8.5,s,`font-weight="600" ${M} fill="#334155"`)}).join(''))+
+  `<svg x="${fx}" y="${fy}" width="${fw}" height="${fh}" viewBox="200 30 280 240" preserveAspectRatio="xMidYMid slice">${osm('ee')}</svg>`+
+  `<svg x="${fx}" y="${fy}" width="${fw}" height="${fh}" viewBox="0 0 ${fw} ${fh}"><rect width="${fw}" height="${fh}" fill="url(#egWnd)" opacity=".62"/>`+
+  `<ellipse cx="${fw*.78}" cy="${fh*.25}" rx="${fw*.3}" ry="${fh*.35}" fill="url(#egWnd2)"/><ellipse cx="${fw*.2}" cy="${fh*.8}" rx="${fw*.28}" ry="${fh*.3}" fill="url(#egWnd3)"/>`+
+  WSTR(fw,fh,k0)+`</svg></g>`};
+
+/* ---- P207c: Ennustus map layer pins (Hooaeg violet ring + ~% chip + "+N", L&auml;henemas blue ring + name tag) ---- */
+const VIO='#7F77DD',VIO9='#534AB7',BLU='#185FA5';
+const PPIN=(m,k,n,o={})=>{const [x,y]=Array.isArray(k)?k:at(m,k);const c=o.lah?BLU:VIO;const w=dec(n).length*5+12;
+  return `<g ${o.attr||''}><circle cx="${x}" cy="${y+1.5}" r="13.5" fill="rgba(0,0,0,.22)"/>${AVC(x,y,12,n,{ring:c,rw:3})}`+
+  (o.pct?`<rect x="${x-16}" y="${y+12}" width="32" height="13" rx="6.5" fill="${VIO9}"/>${T(x,y+21.5,8,'~'+o.pct+'%',`${B} ${M} fill="#fff"`)}`:'')+
+  (o.more?`<circle cx="${x+11}" cy="${y-11}" r="7.5" fill="${VIO9}" stroke="#fff" stroke-width="1.5"/>${T(x+11,y-8,7.5,'+'+o.more,`${B} ${M} fill="#fff"`)}`:'')+
+  (o.lah?`<rect x="${x-w/2}" y="${y+14}" width="${w}" height="13" rx="6.5" fill="#fff" stroke="${BLU}"/>${T(x,y+23.5,8,n,`font-weight="600" ${M} fill="${BLU}"`)}`:'')+`</g>`};
+const PREDPILL=(attr1,attr2)=>`<rect x="378" y="14" width="90" height="24" rx="12" fill="#fff" stroke="${VIO9}" ${attr1}/><g ${attr2}><circle cx="393" cy="26" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="393" cy="26" r="1.6" fill="currentColor"/>${T(432,30,10.5,'Ennustus',`font-weight="600" ${M} fill="currentColor"`)}</g>`;
+
+/* ---- P207c: app tab screens (&Uuml;levaade, Uudised, &Uuml;ritused): content column x 96-384 ---- */
+const LK=(x,y,c='#6c7f74')=>`<rect x="${x}" y="${y+4}" width="9" height="7" rx="1.5" fill="${c}"/><path d="M${x+2} ${y+4}v-1.5a2.5 2.5 0 0 1 5 0V${y+4}" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+const PAGE=(title,sub='')=>`<rect x="0" y="0" width="480" height="300" fill="#f2f5f3"/><rect x="84" y="0" width="312" height="300" fill="#fff"/>`+T(96,30,17,title,B)+(sub?T(96,46,9.5,sub,G):'');
+const tabX=(list)=>{let cw=5.9,pad=14,bw=16,lw=14;const tot=()=>list.reduce((a,t)=>a+dec(t[0]).length*cw+(t[1]!=null?bw:0)+(t[2]?lw:0)+pad+2,0);
+  if(tot()>288){cw=5.3;pad=6;bw=13;lw=11}let x=96;const fs=cw>5.5?9.5:8.5;
+  return list.map(t=>{const w=dec(t[0]).length*cw+(t[1]!=null?bw:0)+(t[2]?lw:0)+pad;const r={n:t[0],c:t[1],lock:t[2],x,w,cw,fs,p:pad/2,bw};x+=w+2;return r})};
+const OVT=[['Eesti',5],['Euroopa',12],['T&otilde;en&auml;osus',8,1],['Naabermaad',null,1]];
+const tabsRow=(y,list,act,o={})=>{const L=tabX(list);return `<line x1="96" y1="${y+22}" x2="384" y2="${y+22}" stroke="#dde4df"/>`+L.map((t,i)=>{const on=i===act,tw=dec(t.n).length*t.cw;
+  return `<g ${(o.attrs&&o.attrs[i])||''}>`+T(t.x+t.p,y+14,t.fs,t.n,`font-weight="600" fill="${on?'#2d7a4b':'#4a5852'}"`)+(t.c!=null?(()=>{const mint=dec(t.n)===dec('T&otilde;en&auml;osus');return `<rect x="${t.x+t.p+tw+3}" y="${y+5}" width="12" height="12" rx="6" fill="${mint?'#d1fae5':'#dc2626'}"/>`+T(t.x+t.p+tw+9,y+14,7.5,String(t.c),`font-weight="700" ${M} fill="${mint?'#047857':'#fff'}"`)})():'')+
+  (t.lock?LK(t.x+t.p+tw+(t.c!=null?t.bw+3:3),y+5):'')+`</g>`}).join('')+(o.under?o.under(L):`<rect x="${L[act].x}" y="${y+20}" width="${L[act].w}" height="2.5" rx="1" fill="#2d7a4b"/>`)};
+const OVHEAD=(o={})=>PAGE('&Uuml;levaade','7.&ndash;21. detsember &middot; v&auml;rskendatud 2 tundi tagasi')+
+  [['5','haruldust Eestis'],['12','naabermaades'],['3','l&auml;henemas',1]].map(([n,l,lock],i)=>{const x=96+i*98;
+   return `<g ${(o.tile&&o.tile(i))||''}><rect x="${x}" y="56" width="92" height="44" rx="10" fill="#fff" stroke="#dde4df"/>`+(lock?LK(x+10,62,'#4a5852')+T(x+24,72,9,'Premium',`font-weight="700" fill="#4a5852"`):T(x+10,76,16,n,B))+T(x+10,92,8.5,l,G)+`</g>`}).join('');
+const RARC={'Mega rari':['#222a26','#fff'],'Super rari':['#4a5852','#fff'],'Rari':['#eef2ef','#222a26']};
+const OCARD=(y,n,rar,meta,o={})=>`<g ${o.attr||''}><rect x="96" y="${y}" width="288" height="${o.h||62}" rx="10" fill="#fff" stroke="#dde4df"/>${AVC(120,y+22,14,n)}`+
+  T(142,y+20,11.5,n,B)+(rar?pill(150+dec(n).length*6.9,y+10,rar,RARC[rar][0],RARC[rar][1]):'')+T(142,y+35,9,meta,G)+
+  (o.btn===0?'':`<g ${o.btnAttr||''}><rect x="292" y="${y+38}" width="84" height="18" rx="9" fill="#e4f1e8"/>${T(334,y+50.5,8.5,'N&auml;ita kaardil',`font-weight="600" ${M} fill="#1f5a36"`)}</g>`)+(o.extra||'')+`</g>`;
+
+/* small map window for "N&auml;ita kaardil" (real tiles via the same osm()) */
+const MINIMAP=(x,y,w,h,k,n,attr)=>{const [px,py]=at('ee',k);const vw=w*0.72,vh=h*0.72;
+  return `<g ${attr}><rect x="${x}" y="${y+3}" width="${w}" height="${h}" rx="12" fill="rgba(31,90,54,.18)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#fff" stroke="#dde4df"/>`+
+  `<svg x="${x+5}" y="${y+5}" width="${w-10}" height="${h-10}" viewBox="${px-vw/2} ${py-vh/2} ${vw} ${vh}" preserveAspectRatio="xMidYMid slice">${osm('ee',60)}${PIN('ee',k,n,{fresh:1})}</svg></g>`};
+
+/* news cards: real avatar as thumbnail */
+const NCARD=(y,n,title,meta,o={})=>`<g ${o.attr||''}><rect x="96" y="${y}" width="288" height="56" rx="10" fill="#fff" stroke="#dde4df"/><rect x="104" y="${y+8}" width="56" height="40" rx="7" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="104" y="${y+8}" width="56" height="40" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"/>`+
+  `<g ${o.tAttr||''}>${T(170,y+22,10.5,title,'font-weight="700"')}</g>`+(o.alt?`<g ${o.altAttr||''}>${T(170,y+22,10.5,o.alt,'font-weight="700"')}</g>`:'')+T(170,y+40,8.5,meta,G)+`</g>`;
+const SRC=[['EO&Uuml;'],['Eesti',1],['Soome',1],['Poola',1],['L&auml;ti',1],['Leedu',1]];
+const srcChips=(y,act,o={})=>{let x=96;return SRC.map(([n,lock],i)=>{const w=dec(n).length*5.2+14+(lock?11:0),on=i===act;const s=`<g ${(o.attrs&&o.attrs[i])||''}><rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="${on?'#2d7a4b':'#fff'}" stroke="${on?'#2d7a4b':'#dde4df'}" ${(o.bg&&o.bg[i])||''}/>`+T(x+7,y+13.5,8.5,n,`font-weight="600" fill="${on?'#fff':'#222a26'}" ${(o.tx&&o.tx[i])||''}`)+(lock?LK(x+w-15,y+4.5,on?'#fff':'#9aa9a0'):'')+`</g>`;if(i===0)srcChips.eou=[x+w/2,y+10];x+=w+4;return s}).join('')};
+const TRICON=(x,y,attr='')=>`<g ${attr}><rect x="${x}" y="${y}" width="26" height="22" rx="7" fill="#fff" stroke="#dde4df"/><text x="${x+7}" y="${y+15}" font-size="9" font-weight="700" fill="#4a5852">A</text><text x="${x+14}" y="${y+16}" font-size="9" font-weight="700" fill="#2d7a4b">&#25991;</text></g>`;
+const SRCH=(y,txt='',ph='Otsi uudiseid&hellip;')=>`<rect x="96" y="${y}" width="250" height="24" rx="8" fill="#f2f8f4" stroke="#dde4df"/><circle cx="109" cy="${y+12}" r="4.5" fill="none" stroke="#6c7f74" stroke-width="1.5"/><path d="M112.5 ${y+15.5}l3 3" stroke="#6c7f74" stroke-width="1.5" stroke-linecap="round"/>`+T(121,y+16,10,txt||ph,txt?'':'fill="#9aa9a0"');
+
+/* P207c: the map's tool buttons live in the sidebar under the search (#windToggleBar), not on the map */
+const SBB=[['Tuulekaart',10,44,62],['Kevadr&auml;nne',76,44,64],['eBird EE',144,44,46],['T&otilde;en&auml;osus',10,66,58],['K&otilde;ik liigid',72,66,60]];
+const sbBar=(o={})=>`<g>`+SBB.map(([n,x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="18" rx="9" fill="#fff" stroke="#dde4df" ${(o.bg&&o.bg[n])||''}/>`+T(x+w/2,y+12.5,8,n,`font-weight="600" ${M} fill="#4a5852" ${(o.tx&&o.tx[n])||''}`)).join('')+`</g>`;
+const sbAt=n=>{const b=SBB.find(q=>dec(q[0])===dec(n));return [b[1]+b[3]/2,b[2]+9]};
+const ON=(n,k='colA',kt='colA')=>({bg:{[n]:an(k,'--c0:#fff;--c1:#2d7a4b')},tx:{[n]:an(kt,'--c0:#4a5852;--c1:#fff')}});
+const sbRows=(n=5)=>ROWS.slice(0,n).map((r,i)=>row(92+i*40,r[0],r[1])).join('');
+/* on a phone the map popups cover the screen, so they move over the sidebar part of the picture */
+const NW=(inner)=>narrow?`<g transform="translate(-200 0)">${inner}</g>`:inner;
 /* ===== P&otilde;hit&otilde;ed (Linnuliigid) ===== */
 const core=[
  {t:'Otsi liiki',p:'Kirjuta liigi nimi otsingukasti. Nimekiri l&uuml;heneb juba esimeste t&auml;htede j&auml;rel.',vb:'0 0 300 250',
@@ -208,6 +276,11 @@ const core=[
     <text x="14" y="262" font-size="11" fill="#222a26">Peida n&auml;htud liigid</text>
     <rect x="156" y="250" width="30" height="16" rx="8" ${A('s3sw')} fill="#dde4df"/><circle cx="164" cy="258" r="6" fill="#fff" ${A('s3knob')}/>`)+
    MAP('ee',PIN('ee','Matsalu','Kiivitaja',{attr:A('s3hide')})+PIN('ee','Nigula','Sookurg')+PIN('ee','Tartu','Laulur&auml;stas')+PIN('ee','Parnu','Kuldnokk'))+fing('s3fing')},
+ {t:'K&otilde;ik liigid',p:'K&uuml;lgriba nupp &bdquo;K&otilde;ik liigid&ldquo; avab k&otilde;ik liigid piltidega ruudustikuna. N&auml;htud liigid on hallid ja loendur n&auml;itab, mitu oled n&auml;inud.',vb:'0 0 270 290',
+  d:()=>side(search()+sbBar(ON('K&otilde;ik liigid'))+sbRows())+MAP('ee',stdPins())+NW(
+   panel(214,46,254,244,T(228,68,13,'K&otilde;ik liigid',B)+T(454,68,9.5,'n&auml;htud 3 / 9',`${G} ${E}`)+`<rect x="228" y="76" width="226" height="5" rx="2.5" fill="#eef2ef"/><rect x="228" y="76" width="75" height="5" rx="2.5" fill="#2d7a4b"/>`+
+    ['Rasvatihane','Talvike','Siidisaba','Hallr&auml;stas','Kuldnokk','Sookurg','Kiivitaja','Punarind','Laulur&auml;stas'].map((n,k)=>{const c=k%3,r=Math.floor(k/3),x=228+c*77,y=90+r*64,seen=[0,3,6].includes(k);
+     return `<g ${an('popA',`animation-delay:${k*50}ms`,'ctr')}><rect x="${x}" y="${y}" width="71" height="58" rx="8" fill="#fff" stroke="#dde4df"/><rect x="${x}" y="${y}" width="71" height="38" rx="8" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${x}" y="${y}" width="71" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"${seen?' style="filter:grayscale(1);opacity:.55"':''}/>${T(x+6,y+51,8.5,n,`font-weight="600" ${seen?'fill="#8a958f"':''}`)}${seen?`<circle cx="${x+10}" cy="${y+10}" r="7" fill="#fff"/><path d="M${x+6.5} ${y+10}l2.5 2.5 4.5-5" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`:''}</g>`}).join(''),an('popA','','ctr')))+F1(...sbAt('K&otilde;ik liigid'))},
  {t:'Vaata, kus liiki kohata',p:'Sihtm&auml;rgi ikoon liigi real v&auml;rvib kaardil ruudud, kus liiki praegu k&otilde;ige t&otilde;en&auml;olisemalt n&auml;eb.',vb:'100 30 380 250',
   d:()=>side(search()+row(56,'Sookurg','eile &middot; Nigula')+
    `<rect x="142" y="64" width="18" height="18" rx="5" ${A('s4btn')} fill="#fff" stroke="#2d7a4b"/><circle cx="151" cy="73" r="5" fill="none" stroke="#2d7a4b" stroke-width="1.3"/><circle cx="151" cy="73" r="1.5" fill="#2d7a4b"/>`+
@@ -215,14 +288,10 @@ const core=[
    MAP('ee',(()=>{let s='';const P=[[0,1,1,2,1,1,0,0],[1,2,3,3,2,1,1,0],[1,3,4,4,3,2,1,1],[0,2,4,3,2,2,1,0],[0,1,2,2,1,1,0,0]];const C=['#eaf5ef','#cfe3d5','#8fc3a0','#4c9b69','#2d7a4b'];
      P.forEach((r,y)=>r.forEach((v,x)=>{if(v)s+=`<rect x="${214+x*32}" y="${78+y*32}" width="30" height="30" rx="3" fill="${C[v]}" fill-opacity=".72" class="an" style="animation-name:eg-s4cell;animation-delay:${(x+y)*40}ms;transform-origin:center"/>`}));return s})())+
    `<g ${A('s4leg')}><rect x="364" y="258" width="104" height="24" rx="12" fill="#fff" stroke="#dde4df"/><circle cx="378" cy="270" r="5" fill="#2d7a4b"/><text x="388" y="274" font-size="10.5" fill="#222a26">T&otilde;en&auml;osus 72%</text></g>`+fing('s4fing')},
- {t:'Lisa kaardile kihte',p:'Kaardi nuppudega saad lisada tuulekaardi, kevadr&auml;nde paneeli ja eBirdi vaatlused.',vb:'190 0 290 250',
-  d:()=>side(search()+stdRows())+MAP('ee',stdPins(2)+
-   [['Saaremaa','Hallhaigur'],['Tallinn','Kiivitaja'],['Tartumaa','Kuldnokk'],['Voru','Sookurg'],['Viru','Laulur&auml;stas']].map(([k,n],i)=>`<g class="an" style="animation-name:eg-s5pin;animation-delay:${i*60}ms">${PIN('ee',k,n,{eb:1})}</g>`).join('')+
-   [[60,215],[95,240],[130,205],[160,255],[110,180],[200,230]].map(([y,x0],k)=>`<path d="M${x0+10} ${y}c30-8 60 8 90 0" fill="none" stroke="#24527a" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="30 30" class="an" style="animation-name:eg-s5wind;animation-delay:${k*90}ms;animation-timing-function:linear"/>`).join(''))+
-   `<g><rect x="214" y="14" width="96" height="24" rx="12" fill="#fff" stroke="#dde4df" ${A('s5wbtn')}/><text x="262" y="30" font-size="10.5" font-weight="600" text-anchor="middle" fill="#222a26" ${A('s5wtx')}>Tuulekaart</text>
-    <rect x="316" y="14" width="76" height="24" rx="12" fill="#fff" stroke="#dde4df"/><text x="354" y="30" font-size="10.5" font-weight="600" text-anchor="middle" fill="#222a26">Kevadr&auml;nne</text>
-    <rect x="398" y="14" width="70" height="24" rx="12" fill="#fff" stroke="#dde4df" ${A('s5ebtn')}/><text x="433" y="30" font-size="10.5" font-weight="600" text-anchor="middle" fill="#222a26" ${A('s5etx')}>eBird EE</text></g>`+
-   fing('s5fing')},
+ {t:'Lisa kaardile kihte',p:'K&uuml;lgriba nuppudega lisad kaardile eBirdi vaatlused ja Windy tuulekaardi.',vb:'0 0 290 290',
+  d:()=>side(search()+sbBar({bg:{'eBird EE':A('s5ebtn'),'Tuulekaart':A('s5wbtn')},tx:{'eBird EE':A('s5etx'),'Tuulekaart':A('s5wtx')}})+sbRows())+MAP('ee',stdPins(2)+
+   [['Saaremaa','Hallhaigur'],['Tallinn','Kiivitaja'],['Tartumaa','Kuldnokk'],['Voru','Sookurg'],['Viru','Laulur&auml;stas']].map(([k,n],i)=>`<g class="an" style="animation-name:eg-s5pin;animation-delay:${i*60}ms">${PIN('ee',k,n,{eb:1})}</g>`).join(''))+
+   (narrow?WND(4,4,282,282,{attr:an('s5wnd','','ctr'),k:'s5wind'}):WND(248,12,220,180,{attr:an('s5wnd','','ctr'),k:'s5wind'}))+F2(...sbAt('eBird EE'),...sbAt('Tuulekaart'))},
  {t:'Telli teavitus',p:'Vajuta liigi real kellale. Saad teate, kui liiki on Elurikkuses v&otilde;i eBirdis uuesti n&auml;htud.',vb:'100 0 380 240',
   d:()=>{const [x,y]=at('ee','Nigula');return side(search()+row(56,'Sookurg','eile &middot; Nigula',{bellAttr:A('s6ring','transform-origin:top center'),bellPath:A('s6on')})+
    row(96,'Kiivitaja','t&auml;na &middot; Matsalu')+row(136,'Laulur&auml;stas','2 p &middot; Tartu')+row(176,'Kuldnokk','3 p &middot; P&auml;rnu'))+
@@ -237,13 +306,21 @@ const core=[
 const MIG=[[0,0,1,2,3,3,2,1,0,0,0,0,0,0,0,0,1,2,3,3,2,1,0,0,0,0],[0,1,2,3,3,2,1,1,0,0,0,0,0,0,0,1,1,2,3,2,1,0,0,0,0,0],[0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0,0,1,2,3,3,2,1,0,0,0]];
 const MC=['#eef2ef','#cfe3d5','#8fc3a0','#2d7a4b'];
 const rand=[
- {t:'T&otilde;en&auml;osus praegu',p:'Nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega. Kuude riba n&auml;itab, millal liiki k&otilde;ige t&otilde;en&auml;olisemalt n&auml;eb.',vb:'205 0 270 290',
-  d:()=>side(search()+stdRows())+MAP('ee',stdPins())+chip(380,14,86,'T&otilde;en&auml;osus',{bg:an('colA','--c0:#fff;--c1:#e4f1e8')})+
+ {t:'T&otilde;en&auml;osus praegu',p:'K&uuml;lgriba nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega. Kuude riba n&auml;itab, millal liiki k&otilde;ige t&otilde;en&auml;olisemalt n&auml;eb.',vb:'0 0 270 290',
+  d:()=>side(search()+sbBar(ON('T&otilde;en&auml;osus'))+sbRows())+MAP('ee',stdPins())+NW(
    panel(214,46,254,236,T(230,70,13,'T&otilde;en&auml;osus',B)+T(230,84,9.5,'praegusel perioodil',G)+
     [['Rasvatihane',96,[9,9,8,7,6,6,6,7,8,9,9,9]],['Talvike',71,[6,7,7,6,5,4,4,4,5,6,7,7]],['Hallr&auml;stas',64,[5,5,6,7,6,4,3,4,6,7,6,5]],['Siidisaba',38,[5,4,3,1,0,0,0,0,1,3,5,6]]].map(([n,pc,m],k)=>{const y=96+k*46;
      return AVC(238,y+12,11,n)+T(256,y+11,11,n,'font-weight="600"')+T(456,y+11,12,pc+'%',`${B} ${E} fill="#2d7a4b"`)+
      m.map((v,j)=>{const h=Math.max(2,v*1.7);return `<rect x="${256+j*13}" y="${y+33-h}" width="9" height="${h}" rx="1.5" fill="${j===11?'#2d7a4b':'#cfe3d5'}"/>`}).join('')+`<line x1="228" y1="${y+41}" x2="456" y2="${y+41}" stroke="#eef2ef"/>`}).join(''),
-    an('popA','','ctr'))+F1(423,26)},
+    an('popA','','ctr')))+F1(...sbAt('T&otilde;en&auml;osus'))},
+ {t:'Ennustuse kiht',p:'Nupp &bdquo;Ennustus&ldquo; kaardi paremas &uuml;lanurgas n&auml;itab, kus haruldusi oodata. Lillad m&auml;rgid on hooaja kohad ja protsent n&auml;itab v&otilde;imalust liiki n&auml;ha. Sinised m&auml;rgid on l&auml;henevate lindude viimased vaatlused.',vb:'200 0 280 290',
+  d:()=>{const [l1x,l1y]=geo('ee',[57.2,23.6]),[l2x,l2y]=geo('ee',[57.6,23.9]);
+   return side(search()+sbBar()+sbRows())+MAP('ee',stdPins(3)+
+   [['Saaremaa','Habekakk',34,2],['Hiiumaa','Mustlagle',21,0],['Tallinn','Punanokk-vart',12,0]].map(([k,n,p,mo],i)=>`<g ${an('popA',`animation-delay:${i*90}ms`,'ctr')}>${PPIN('ee',k,n,{pct:p,more:mo})}</g>`).join('')+
+   `<g ${an('inA')}><path d="M${l1x} ${l1y}L${l2x} ${l2y}" stroke="${BLU}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${l1x}" cy="${l1y}" r="4" fill="#fff" stroke="${BLU}" stroke-width="2"/></g>`+
+   [[[57.6,23.9],'Stepikotkas'],[[59.83,22.95],'Lumekakk']].map(([ll,n],i)=>`<g ${an('popA',`animation-delay:${200+i*90}ms`,'ctr')}>${PPIN('ee',geo('ee',ll),n,{lah:1})}</g>`).join(''))+
+   PREDPILL(an('colA','--c0:#fff;--c1:#534AB7'),an('predTx','color:#534AB7'))+
+   `<g ${an('inA')}><rect x="338" y="230" width="130" height="50" rx="10" fill="#fff" stroke="#dde4df"/><circle cx="352" cy="245" r="5" fill="none" stroke="${VIO}" stroke-width="2.5"/>${T(362,248.5,8.5,'Hooaja kohad')}<circle cx="352" cy="264" r="5" fill="none" stroke="${BLU}" stroke-width="2.5"/>${T(362,262,8,'L&auml;henemas:')}${T(362,272,8,'viimased vaatlused')}</g>`+F1(424,26)}},
  {t:'R&auml;ndeajad',p:'Liigi nime all olev riba n&auml;itab r&auml;ndeaega. Tumeroheline osa on r&auml;nde tipp ja joon t&auml;histab t&auml;nast n&auml;dalat.',vb:'0 40 300 220',
   d:()=>side(search()+[['Sookurg','eile &middot; Nigula'],['Kiivitaja','t&auml;na &middot; Matsalu'],['Laulur&auml;stas','2 p &middot; Tartu']].map((r,k)=>{const y=52+k*58;
     return AVC(26,y+17,12,r[0])+T(46,y+14,12,r[0],'font-weight="600"')+T(46,y+28,9.5,r[1],G)+
@@ -256,27 +333,27 @@ const rand=[
     T(234+18.5*8.4,88,9.5,'tipp',`fill="#2d7a4b" ${B} ${M}`)+
     `<line x1="${234+25*8.4+3}" y1="90" x2="${234+25*8.4+3}" y2="180" stroke="#b45309" stroke-width="1.6"/>`+T(234+25*8.4+3,214,9.5,'t&auml;na',`fill="#b45309" ${M}`)+
     T(234,214,9.5,'kevad',G)+T(234+16*8.4,214,9.5,'s&uuml;gis',G),an('popB','','ctr'))},
- {t:'Kevadr&auml;nne',p:'Nupp &bdquo;Kevadr&auml;nne&ldquo; avab sel kevadel saabunud liigid. Ajajoon n&auml;itab r&auml;ndeaega ja esimest vaatlust.',vb:'205 0 270 290',
-  d:()=>side(search()+stdRows())+MAP('ee',stdPins())+chip(316,14,84,'Kevadr&auml;nne',{bg:an('colA','--c0:#fff;--c1:#fdf3e4')})+
-   panel(214,46,254,236,`<rect x="214" y="46" width="254" height="56" rx="12" fill="#fbf5ec"/>`+T(230,70,13,'Kevadr&auml;nne',`${B} fill="#5b4423"`)+T(230,86,9.5,'Saabumised &middot; Elurikkuse andmetel','fill="#8a6b4f"')+
-    [['m&auml;rts',28],['aprill',59],['mai',89],['juuni',120]].map(([m,d])=>T(252+d*1.32,116,8.5,m,`${G} ${M}`)).join('')+
-    [['Kuldnokk','08.03',20,60,35],['Kiivitaja','12.03',25,70,39],['Sookurg','24.03',40,80,51],['Laulur&auml;stas','29.03',45,85,56]].map(([n,dt,s,e,f],k)=>{const y=124+k*40;
-     return AVC(236,y+12,10,n)+T(252,y+10,11,n,'font-weight="600"')+T(456,y+10,11,dt,`${B} ${E}`)+
-     `<line x1="252" y1="${y+24}" x2="452" y2="${y+24}" stroke="#f0d9b8" stroke-width="2"/><rect x="${252+s*1.32}" y="${y+20}" width="${(e-s)*1.32}" height="8" rx="4" fill="#f6e3c4"/>
-     <circle cx="${252+f*1.32}" cy="${y+24}" r="4.5" fill="#5b4423" ${an('popA',`animation-delay:${k*120}ms`,'ctr')}/>`}).join(''),an('popA','','ctr'))+F1(358,26)},
+ {t:'Kevadr&auml;nne',p:'K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; avab k&uuml;lgribal sel kevadel saabunud liigid. Ajajoon n&auml;itab r&auml;ndeaega ja esimest vaatlust.',vb:'0 0 270 290',
+  d:()=>side(search()+sbBar(ON('Kevadr&auml;nne'))+`<g ${an('outA')}>${sbRows()}</g>`+
+   `<g ${an('inA')}><rect x="8" y="90" width="184" height="206" rx="10" fill="#fff" stroke="#dde4df"/><rect x="8" y="90" width="184" height="40" rx="10" fill="#fbf5ec"/>`+
+    T(18,107,11,'Kevadr&auml;nne',`${B} fill="#5b4423"`)+T(18,121,7.5,'Saabumised &middot; Elurikkuse andmetel','fill="#8a6b4f"')+`<path d="M178 102l6 6M184 102l-6 6" stroke="#8a6b4f" stroke-width="1.5" stroke-linecap="round"/>`+
+    [['m&auml;rts',28],['aprill',59],['mai',89]].map(([m,d])=>T(48+d*1.3,142,7,m,`${G} ${M}`)).join('')+
+    [['Kuldnokk','08.03',20,60,35],['Kiivitaja','12.03',25,70,39],['Sookurg','24.03',40,80,51],['Laulur&auml;stas','29.03',45,85,56]].map(([n,dt,st,e,f],k)=>{const y=148+k*36;
+     return AVC(26,y+10,9,n)+T(40,y+13,9.5,n,'font-weight="600"')+T(182,y+13,9,dt,`${B} ${E}`)+
+     `<line x1="40" y1="${y+26}" x2="182" y2="${y+26}" stroke="#f0d9b8" stroke-width="2"/><rect x="${40+st*1.3}" y="${y+22}" width="${(e-st)*1.3}" height="8" rx="4" fill="#f6e3c4"/>
+     <circle cx="${40+f*1.3}" cy="${y+26}" r="4" fill="#5b4423" ${an('popA',`animation-delay:${k*120}ms`,'ctr')}/>`}).join('')+`</g>`)+
+   MAP('ee',stdPins())+F1(...sbAt('Kevadr&auml;nne'))},
  {t:'Oodatavad r&auml;ndajad',p:'Kaardi avamisel n&auml;ed liike, kelle r&auml;nne k&auml;ib sel n&auml;dalal. Akna saab t&auml;naseks sulgeda v&otilde;i &uuml;ksiku liigi peita.',vb:'205 10 270 285',still:'-3.1s',
   d:()=>{const rows=[['Siidisaba','r&auml;nde tipp','#e4f1e8','#1f5a36',[1,2,4,6,7,6,5,4]],['Talvike','r&auml;nde algus','#eef6f0','#2d7a4b',[0,1,1,2,3,4,4,5]],['Hallr&auml;stas','tipp m&ouml;&ouml;das','#f1f4f2','#4a5852',[6,7,5,4,3,2,2,1]],['Lumekakk','hinnang','#eef2ef','#6c7f74',[0,1,1,1,2,1,1,0]]];
    const R=(r,k)=>{const y=72+k*44;return AVC(238,y+14,11,r[0])+T(256,y+12,11,r[0],'font-weight="600"')+pill(256,y+18,r[1],r[2],r[3])+
      r[4].map((v,j)=>`<rect x="${366+j*8}" y="${y+26-v*3}" width="6" height="${v*3+2}" rx="1.5" fill="${j===4?'#2d7a4b':'#cfe3d5'}"/>`).join('')+
      `<circle cx="448" cy="${y+14}" r="9" fill="#fff" stroke="#dde4df"/><path d="M${443} ${y+14}c3-4 7-4 10 0c-3 4-7 4-10 0z" fill="none" stroke="#6c7f74" stroke-width="1.2"/><circle cx="448" cy="${y+14}" r="1.6" fill="#6c7f74"/><line x1="228" y1="${y+40}" x2="456" y2="${y+40}" stroke="#eef2ef"/>`};
-   return side(search()+stdRows())+MAP('ee',stdPins())+panel(214,20,254,268,T(228,40,9,'Linnuliigid &middot; 21.12&ndash;27.12',G)+T(228,58,13.5,'Oodatavad r&auml;ndajad',B)+T(452,44,16,'&times;',`${G} ${M}`)+
+   return side(search()+sbBar()+sbRows())+MAP('ee',stdPins())+panel(214,20,254,268,T(228,40,9,'Linnuliigid &middot; 21.12&ndash;27.12',G)+T(228,58,13.5,'Oodatavad r&auml;ndajad',B)+T(452,44,16,'&times;',`${G} ${M}`)+
     R(rows[0],0)+`<g ${an('outA')}>${R(rows[1],1)}</g><g ${an('slideA','--dy:-44px')}>${R(rows[2],2)}${R(rows[3],3)}</g>`+
     `<rect x="228" y="252" width="226" height="26" rx="8" fill="#f2f8f4" stroke="#dde4df"/>${T(341,269,10,'&Auml;ra t&auml;na teavitust rohkem kuva',`font-weight="600" ${M}`)}`,an('outB'))+F2(448,130,341,265)}},
- {t:'Tuulekaart',p:'Tuulekaart n&auml;itab tuule suunda ja tugevust. P&auml;rituul soodustab r&auml;nnet.',vb:'200 0 280 290',
-  d:()=>side(search()+stdRows())+MAP('ee',`<rect x="200" y="0" width="280" height="300" fill="#24527a" ${an('inA','opacity:0')} fill-opacity=".18"/>`+
-   Array.from({length:14},(_,k)=>{const x=214+(k%4)*66+(Math.floor(k/4)%2)*30,y=60+Math.floor(k/4)*58;return `<path d="M${x} ${y+10}c18-10 36-6 52-14" fill="none" stroke="#1b3f63" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="26 34" class="an" style="animation-name:eg-windA;animation-delay:${k*70}ms;animation-timing-function:linear"/>`}).join(''))+
-   chip(214,14,96,'Tuulekaart',{bg:an('colA','--c0:#fff;--c1:#2d7a4b'),tx:an('colA','--c0:#222a26;--c1:#fff')})+
-   `<g ${an('inA')}><rect x="372" y="256" width="96" height="24" rx="12" fill="#fff" stroke="#dde4df"/><rect x="384" y="265" width="40" height="6" rx="3" fill="#24527a" opacity=".8"/>${T(456,272,10,'m/s',`${G} ${E}`)}</g>`+F1(262,26)},
+ {t:'Tuulekaart',p:'K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab Windy tuulekaardi. V&auml;rv n&auml;itab tuule tugevust ja valged jooned tuule suunda. P&auml;rituul soodustab r&auml;nnet.',vb:'0 0 270 290',
+  d:()=>side(search()+sbBar(ON('Tuulekaart'))+sbRows())+MAP('ee',stdPins())+
+   (narrow?WND(4,4,262,282,{attr:an('popA','','ctr')}):WND(236,12,232,196,{attr:an('popA','','ctr')}))+F1(...sbAt('Tuulekaart'))},
 ];
 
 /* ===== Euroopa ===== */
@@ -361,6 +438,91 @@ const rl=[
    panel(ex+8,ey+18,172,96,T(ex+22,ey+40,12,'Lumekakk',B)+T(ex+22,ey+58,9.5,'Koht &middot; Hiiumaa',G)+`<rect x="${ex+22}" y="${ey+72}" width="120" height="30" rx="8" fill="#33ccff"/>${T(ex+82,ey+91,10.5,'Ava Waze\'is',`${B} ${M} fill="#0b2a3a"`)}`,an('inB'))+F2(ax,ay,ex,ey)}},
 ];
 
+
+/* ===== &Uuml;levaade ===== */
+const ulevaade=[
+ {t:'P&auml;eva &uuml;levaade',p:'&Uuml;levaade koondab haruldased vaatlused Eestist ja naabermaadest. &Uuml;lal on p&auml;eva arvud ja &uuml;levaade uueneb iga p&auml;ev.',vb:'90 0 300 300',
+  d:()=>OVHEAD({tile:i=>an('popA',`animation-delay:${i*120}ms`,'ctr')})+T(96,122,9.5,'Habekakk on Tartumaal juba kolmandat p&auml;eva.',`fill="#4a5852" ${an('inA')}`)+
+   `<g transform="translate(0 18)">${tabsRow(116,OVT,0)}</g>`+
+   OCARD(166,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus',{attr:an('inA','animation-delay:150ms')})+OCARD(234,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird',{attr:an('inA','animation-delay:300ms')})},
+ {t:'Eesti haruldused',p:'Vahekaardil &bdquo;Eesti&ldquo; on viimase aja haruldused. Nupp &bdquo;N&auml;ita kaardil&ldquo; avab vaatluse kaardil.',vb:'90 0 300 300',
+  d:()=>OVHEAD()+tabsRow(110,OVT,0)+OCARD(142,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus',{btnAttr:an('colA')})+OCARD(210,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')+
+   MINIMAP(110,128,260,150,'Tartumaa','Habekakk',an('popB','','ctr'))+F1(334,189)},
+ {t:'Euroopa haruldused',p:'Vahekaardil &bdquo;Euroopa&ldquo; on haruldused naaberriikidest ja mujalt Euroopast. Iga liik on eraldi kaardil.',vb:'90 0 300 300',
+  d:()=>{const L=tabX(OVT);return OVHEAD()+tabsRow(110,OVT,0,{under:()=>`<g ${an('slideA',`--dx:${L[1].x-L[0].x}px`)}><rect x="${L[0].x}" y="130" width="${L[1].w}" height="2.5" rx="1" fill="#2d7a4b"/></g>`})+
+   `<g ${an('outA')}>${OCARD(142,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus')+OCARD(210,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')}</g>`+
+   `<g ${an('inA')}>${OCARD(142,'Lumekakk','Super rari','Soome &middot; t&auml;na &middot; eBird')+OCARD(210,'Punanokk-vart','Rari','L&auml;ti &middot; eile &middot; eBird')}</g>`+F1(L[1].x+L[1].w/2,124)}},
+ {t:'T&otilde;en&auml;osus',p:'Ennustus jagab liigid kolme r&uuml;hma: &bdquo;Juba Eestis&ldquo;, &bdquo;L&auml;henemas&ldquo; ja &bdquo;Hooaeg&ldquo;. Protsent n&auml;itab v&otilde;imalust liiki Eestis n&auml;ha.',vb:'90 0 300 300',pr:1,
+  d:()=>{const G3=[['Juba Eestis','Habekakk','Tartumaa &middot; 3 p&auml;eva',60,'V&otilde;imalus, et lind on veel leitav'],['L&auml;henemas','Stepikotkas','L&auml;ti &middot; Kaugus 140 km',25,'V&otilde;imalus n&auml;ha Eestis j&auml;rgmise 2 n&auml;dala jooksul'],['Hooaeg','Lumekakk','Hooaeg: 6 eri aastal',12,'Mitmel aastal igal kuul n&auml;htud']];
+   return OVHEAD()+tabsRow(110,OVT,2)+G3.map(([g,n,meta,pc,why],k)=>{const y=140+k*53;
+    return `<g ${an('inA',`animation-delay:${k*140}ms`)}>${T(96,y+9,8.5,g,`${B} fill="#534AB7"`)}<rect x="96" y="${y+13}" width="288" height="38" rx="9" fill="#fff" stroke="#dde4df"/>${AVC(114,y+32,11,n)}`+
+     T(132,y+28,10.5,n,B)+T(132,y+42,8,meta,G)+`<rect x="330" y="${y+21}" width="46" height="20" rx="10" fill="#efeefb"/>`+T(353,y+35,10,'~'+pc+'%',`${B} ${M} fill="#534AB7"`)+
+     (k===2?[2,3,1,0,0,0,0,0,0,1,4,5].map((v,j)=>`<rect x="${250+j*6}" y="${y+44-v*2.4}" width="4" height="${v*2.4+1}" rx="1" fill="${j===11?'#534AB7':'#cfcbf2'}"/>`).join(''):'')+`</g>`}).join('')}},
+ {t:'Hinda ennustust',p:'Ennustuse kaardil vasta k&uuml;simusele &bdquo;Kas ennustus oli &otilde;ige?&ldquo;. L&uuml;hike m&auml;rkus aitab j&auml;rgmist ennustust parandada.',vb:'90 0 300 300',pr:1,
+  d:()=>{const R=[['&otilde;ige','#059669'],['osaliselt','#f59e0b'],['vale','#dc2626'],['v&otilde;imatu','#78716c']];
+   return OVHEAD()+tabsRow(110,OVT,2)+`<rect x="96" y="140" width="288" height="152" rx="10" fill="#fff" stroke="#dde4df"/>${AVC(120,164,14,'Habekakk')}`+T(142,162,11.5,'Habekakk',B)+T(142,177,9,'Tartumaa &middot; Juba Eestis',G)+
+    `<rect x="330" y="152" width="46" height="20" rx="10" fill="#efeefb"/>`+T(353,166,10,'~60%',`${B} ${M} fill="#534AB7"`)+
+    T(108,204,9.5,'Kas ennustus oli &otilde;ige?',B)+
+    R.map(([l,c],i)=>{const x=108+i*67;return `<rect x="${x}" y="212" width="62" height="22" rx="7" fill="#fff" stroke="#dde4df" ${i===0?an('colA',`--c0:#fff;--c1:${c}`):''}/><circle cx="${x+11}" cy="223" r="3" fill="${c}" ${i===0?an('colA',`--c0:${c};--c1:#fff`):''}/>`+T(x+18,226.5,8.5,l,`font-weight="600" ${i===0?an('colA','--c0:#222a26;--c1:#fff'):''}`)}).join('')+
+    `<g ${an('inB')}><rect x="108" y="244" width="264" height="34" rx="7" fill="#fff" stroke="#dde4df"/>${T(116,258,8.5,'Miks? L&uuml;hike m&auml;rkus j&otilde;uab j&auml;rgmise',G)}${T(116,270,8.5,'ennustuse koostamisel Sonnetile.',G)}</g>`+F1(139,223)}},
+ {t:'Naabermaad ja saabujad',p:'Vahekaardil &bdquo;Naabermaad&ldquo; on naaberriikide hiljutised haruldused. Jaanuarist juulini lisandub vahekaart &bdquo;Saabujad&ldquo;.',vb:'90 0 300 300',pr:1,
+  d:()=>{const L5=[['Eesti'],['Euroopa'],['Saabujad',null,1],['T&otilde;en&auml;osus',null,1],['Naabermaad',null,1]];const L=tabX(L5);
+   return OVHEAD()+tabsRow(110,L5,4,{attrs:[0,0,an('popB','','ctr')]})+
+    [['Stepikotkas','L&auml;ti &middot; eile &middot; LOFK'],['Lumekakk','Soome &middot; 2 p &middot; Tiira'],['Punanokk-vart','Leedu &middot; 3 p &middot; eBird']].map(([n,m],k)=>OCARD(142+k*50,n,'',m,{h:44,btn:0,attr:an('inA',`animation-delay:${k*120}ms`)})).join('')+
+    `<g ${an('popB','','ctr')}><rect x="${L[2].x-2}" y="106" width="${L[2].w+4}" height="30" rx="8" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 3"/></g>`+F1(L[4].x+L[4].w/2,124)}},
+];
+
+/* ===== Uudised ===== */
+const uudised=[
+ {t:'Uudised &uuml;hes kohas',p:'Uudised tulevad EO&Uuml;-lt ja naaberriikide linnu&uuml;hingutelt. Allika nupp j&auml;tab alles &uuml;he allika uudised.',vb:'90 0 300 300',
+  d:()=>{const ch=srcChips(44,-1,{bg:[an('colA','--c0:#fff;--c1:#2d7a4b')],tx:[an('colA','--c0:#222a26;--c1:#fff')]});const [ex,ey]=srcChips.eou;
+   return PAGE('Uudised')+ch+SRCH(74)+TRICON(352,75)+
+    NCARD(110,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+
+    `<g ${an('outA')}>${NCARD(172,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')}</g>`+
+    `<g ${an('slideA','--dy:-62px')}>${NCARD(234,'Kiivitaja','EO&Uuml; kutsub linnuretkele Matsallu','EO&Uuml; &middot; 5 p')}</g>`+F1(ex,ey)}},
+ {t:'Eestikeelne t&otilde;lge',p:'Naabermaade uudised on t&otilde;lgitud eesti keelde. Artiklis saad nupuga vahetada t&otilde;lke ja originaali.',vb:'90 0 300 300',pr:1,
+  d:()=>PAGE('Uudised')+T(96,58,8.5,'BirdLife Suomi &middot; 3 p',G)+
+   `<g ${an('outA')}>${T(96,80,14,'Siidisabasid on Soomes',B)}${T(96,98,14,'tavalisest rohkem',B)}</g><g ${an('inA')}>${T(96,80,14,'Tilhi&auml; on Suomessa',B)}${T(96,98,14,'tavallista enemm&auml;n',B)}</g>`+
+   `<rect x="290" y="44" width="94" height="22" rx="11" fill="#e4f1e8" ${an('colA','--c0:#e4f1e8;--c1:#fff')} stroke="#dde4df"/>`+
+   `<g ${an('outA')}>${T(337,59,9,'eesti keeles',`font-weight="600" ${M} fill="#2d7a4b"`)}</g><g ${an('inA')}>${T(337,59,9,'originaal',`font-weight="600" ${M}`)}</g>`+
+   `<rect x="96" y="112" width="288" height="96" rx="10" fill="#dde4df"/><image href="${esc(avUrl('Siidisaba'))}" x="96" y="112" width="288" height="96" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"/>`+
+   [0,1,2,3].map(k=>`<rect x="96" y="${222+k*16}" width="${[288,270,280,170][k]}" height="7" rx="3.5" fill="#e6ebe8"/>`).join('')+F1(337,55)},
+ {t:'Otsing ja artikkel',p:'Otsing leiab uudised m&auml;rks&otilde;na j&auml;rgi. Uudisele vajutades avaneb artikkel ja nupp &bdquo;Ava originaal&ldquo; viib algallikasse.',vb:'90 0 300 300',
+  d:()=>PAGE('Uudised')+srcChips(44,-1)+`<g ${an('outB')}>`+SRCH(74)+`<g ${an('inA')}>${SRCH(74,'vaatlus')}</g>`+TRICON(352,75)+
+   NCARD(110,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+`<g ${an('outA')}>${NCARD(172,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')}${NCARD(234,'Kiivitaja','EO&Uuml; kutsub linnuretkele Matsallu','EO&Uuml; &middot; 5 p')}</g></g>`+
+   `<g ${an('inB')}><rect x="84" y="0" width="312" height="300" fill="#fff"/>${T(96,30,9,'&lsaquo; Uudised',`font-weight="600" fill="#2d7a4b"`)}${T(96,56,14,'Talvine linnuvaatlus algab',B)}${T(96,74,14,'jaanuaris',B)}${T(96,90,8.5,'EO&Uuml; &middot; 2 p',G)}`+
+   `<rect x="96" y="100" width="288" height="92" rx="10" fill="#dde4df"/><image href="${esc(avUrl('Rasvatihane'))}" x="96" y="100" width="288" height="92" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"/>`+
+   [0,1,2].map(k=>`<rect x="96" y="${204+k*15}" width="${[288,276,200][k]}" height="7" rx="3.5" fill="#e6ebe8"/>`).join('')+
+   `<rect x="96" y="256" width="116" height="28" rx="8" fill="#2d7a4b"/>${T(154,274,10,'Ava originaal',`${B} ${M} fill="#fff"`)}</g>`+F2(200,86,240,140)},
+];
+
+/* ===== &Uuml;ritused ===== */
+const EVS=[['Rasvatihane','Talvine linnuvaatlus','L 09.01 &middot; &uuml;le Eesti','EO&Uuml;'],['Kiivitaja','Linnuretk Matsallu','P 17.01 &middot; Matsalu','EstBirding'],['Sookurg','Kevadr&auml;nde vaatlus','L 23.01 &middot; P&auml;rnu','Muu']];
+const ECHIPS=[['K&otilde;ik'],['EstBirding'],['EO&Uuml;'],['Muu']];
+const evChips=(y,o={})=>{let x=96;return ECHIPS.map(([n],i)=>{const w=dec(n).length*5.6+18;const s=`<rect x="${x}" y="${y}" width="${w}" height="20" rx="10" fill="${i===0?'#2d7a4b':'#fff'}" stroke="${i===0?'#2d7a4b':'#dde4df'}" ${(o.bg&&o.bg[i])||''}/>`+T(x+w/2,y+13.5,9,n,`font-weight="600" ${M} fill="${i===0?'#fff':'#222a26'}" ${(o.tx&&o.tx[i])||''}`);if(i===2)evChips.eou=[x+w/2,y+10];x+=w+5;return s}).join('')};
+const EVHEAD=(o={})=>PAGE('&Uuml;ritused')+`<rect x="96" y="44" width="160" height="24" rx="12" fill="#f2f8f4" stroke="#dde4df"/><rect x="98" y="46" width="78" height="20" rx="10" fill="#fff" stroke="#2d7a4b"/>`+T(137,60,9,'Tulevased',`font-weight="600" ${M}`)+T(216,60,9,'M&ouml;&ouml;dunud',`font-weight="600" ${M} fill="#6c7f74"`)+evChips(76,o);
+const ECARD=(y,e,o={})=>`<g ${o.attr||''}><rect x="96" y="${y}" width="288" height="48" rx="10" fill="#fff" stroke="#dde4df"/><rect x="104" y="${y+7}" width="34" height="34" rx="7" fill="#f2f8f4"/>`+
+  T(121,y+21,7.5,dec(e[2]).split(' ')[0],`${B} ${M} fill="#2d7a4b"`)+T(121,y+34,10,dec(e[2]).split(' ')[1].slice(0,2),`${B} ${M}`)+T(148,y+21,10.5,e[1],'font-weight="700"')+T(148,y+36,8.5,e[2],G)+pill(384-dec(e[3]).length*5.2-20,y+8,e[3],'#eef2ef','#4a5852')+`</g>`;
+const uritused=[
+ {t:'Tulevased &uuml;ritused',p:'&Uuml;ritused on kuude kaupa ja j&auml;rgmine &uuml;ritus on esile t&otilde;stetud. Nupud j&auml;tavad alles EstBirdingu, EO&Uuml; v&otilde;i muud &uuml;ritused.',vb:'90 0 300 300',
+  d:()=>{const hd=EVHEAD({bg:[an('colA','--c0:#2d7a4b;--c1:#fff'),0,an('colA','--c0:#fff;--c1:#2d7a4b')],tx:[an('colA','--c0:#fff;--c1:#222a26'),0,an('colA','--c0:#222a26;--c1:#fff')]});const [ex,ey]=evChips.eou;
+   return hd+`<rect x="96" y="106" width="288" height="66" rx="12" fill="#e4f1e8"/>`+T(108,124,8.5,'J&auml;rgmine',`${B} fill="#1f5a36"`)+T(108,144,13,'Talvine linnuvaatlus',B)+T(108,162,9,'L 09.01 &middot; &uuml;le Eesti &middot; EO&Uuml;',G)+
+    T(96,192,10,'jaanuar',`${B} ${G}`)+`<g ${an('outA')}>${ECARD(200,EVS[1])}</g><g ${an('slideA','--dy:-52px')}>${ECARD(252,EVS[2],{attr:an('outA')})}</g>`+
+    `<g ${an('inA')}>${ECARD(200,EVS[0])}</g>`+F1(ex,ey)}},
+ {t:'&Uuml;rituse leht',p:'&Uuml;ritusele vajutades n&auml;ed aega, kohta ja kirjeldust. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse ja &bdquo;Ava kaardil&ldquo; n&auml;itab kohta kaardil.',vb:'90 0 300 300',
+  d:()=>{const [mx,my]=at('ee','Matsalu');return EVHEAD()+`<g ${an('outA')}>${ECARD(106,EVS[1])}${ECARD(158,EVS[0])}${ECARD(210,EVS[2])}</g>`+
+   `<g ${an('inA')}><rect x="84" y="0" width="312" height="300" fill="#fff"/>${T(96,26,9,'&lsaquo; K&otilde;ik &uuml;ritused',`font-weight="600" fill="#2d7a4b"`)}${T(96,52,15,'Linnuretk Matsallu',B)}${pill(96,60,'EstBirding','#eef2ef','#4a5852')}`+
+   T(96,96,9.5,'P 17.01 &middot; kell 9.00&ndash;14.00')+T(96,112,9.5,'Matsalu, L&auml;&auml;nemaa')+[0,1].map(k=>`<rect x="96" y="${124+k*14}" width="${[288,210][k]}" height="7" rx="3.5" fill="#e6ebe8"/>`).join('')+
+   `<svg x="96" y="156" width="288" height="86" viewBox="${mx-80} ${my-24} 160 48" preserveAspectRatio="xMidYMid slice">${osm('ee',60)}<circle cx="${mx}" cy="${my}" r="5" fill="#2d7a4b" stroke="#fff" stroke-width="2"/></svg>`+
+   `<rect x="96" y="252" width="140" height="30" rx="8" fill="#2d7a4b" ${an('colB','--c0:#2d7a4b;--c1:#1f5a36')}/>${T(166,271,10,'Lisa kalendrisse',`${B} ${M} fill="#fff"`)}<rect x="244" y="252" width="140" height="30" rx="8" fill="#fff" stroke="#dde4df"/>${T(314,271,10,'Ava kaardil',`${B} ${M}`)}</g>`+F2(240,130,166,267)}},
+ {t:'Lisa &uuml;ritus lingist',p:'Administraator saab &uuml;rituse lisada lingi kleepimisega. Pealkiri, aeg ja koht loetakse lingilt, siis kontrolli v&auml;lju ja salvesta.',vb:'90 0 300 300',
+  d:()=>EVHEAD()+ECARD(106,EVS[0])+ECARD(158,EVS[1])+
+   panel(100,40,280,250,T(116,64,13,'Lisa &uuml;ritus',B)+T(116,80,8.5,'Kleebi &uuml;rituse link, kontrolli v&auml;lju ja salvesta.',G)+T(116,100,8.5,'&Uuml;rituse link',`${B} ${G}`)+
+    `<rect x="116" y="106" width="182" height="24" rx="7" fill="#fff" stroke="#dde4df"/>`+`<g ${an('inA')}>${T(124,122,9,'https://www.eoy.ee/talvine-vaatlus')}</g>`+
+    `<rect x="304" y="106" width="60" height="24" rx="7" fill="#2d7a4b"/>${T(334,122,9,'Loe link',`${B} ${M} fill="#fff"`)}`+
+    [['Pealkiri*','Talvine linnuvaatlus'],['Algus*','09.01.2027 09:00'],['Koht','&uuml;le Eesti']].map(([l,v],k)=>{const y=142+k*44;return T(116,y+8,8.5,l,`${B} ${G}`)+`<rect x="116" y="${y+14}" width="248" height="22" rx="7" fill="#fff" stroke="#dde4df"/><g ${an('inB',`animation-delay:${k*150}ms`)}>${T(124,y+29,9.5,v)}</g>`}).join(''),an('popA','','ctr'))+F2(200,118,334,118)},
+];
+
 /* ===== Rakendus ===== */
 const app=[
  {t:'Vaheta kaarti',p:'Kaardi &uuml;laservas vahetad kaarti: Linnuliigid, Euroopa v&otilde;i Rariliin.',vb:'200 0 280 290',
@@ -371,13 +533,14 @@ const app=[
     `<g ${an('midA')}>${osm('eu')}${PIN('eu','Helsinki','Siidisaba')+PIN('eu','Stockholm','Habekakk')+PIN('eu','Gdansk','Stepikotkas')}</g>`)+
    `<rect x="226" y="12" width="232" height="28" rx="14" fill="#fff" stroke="#dde4df"/><g ${an('slideA','--dx:77px')}><g ${an('slideB','--dx:77px')}><rect x="229" y="15" width="74" height="22" rx="11" fill="#e4f1e8" stroke="#2d7a4b"/></g></g>`+
    T(266,30,10,'Linnuliigid',`font-weight="600" ${M}`)+T(342,30,10,'Euroopa',`font-weight="600" ${M}`)+T(419,30,10,'Rariliin',`font-weight="600" ${M}`)+F2(342,26,419,26)},
- {t:'K&otilde;ik liigid',p:'Nupp &bdquo;K&otilde;ik liigid&ldquo; avab k&otilde;ik liigid pildiruudustikuna. N&auml;htud liigid on hallid ja loendur n&auml;itab, mitu oled n&auml;inud.',vb:'205 0 270 290',
-  d:()=>side(search()+stdRows())+MAP('ee',stdPins())+chip(380,14,86,'K&otilde;ik liigid',{bg:an('colA','--c0:#fff;--c1:#e4f1e8')})+
-   panel(214,46,254,244,T(228,68,13,'K&otilde;ik liigid',B)+T(454,68,9.5,'n&auml;htud 3 / 9',`${G} ${E}`)+`<rect x="228" y="76" width="226" height="5" rx="2.5" fill="#eef2ef"/><rect x="228" y="76" width="75" height="5" rx="2.5" fill="#2d7a4b"/>`+
-    ['Rasvatihane','Talvike','Siidisaba','Hallr&auml;stas','Kuldnokk','Sookurg','Kiivitaja','Punarind','Laulur&auml;stas'].map((n,k)=>{const c=k%3,r=Math.floor(k/3),x=228+c*77,y=90+r*64,seen=[0,3,6].includes(k);
-     return `<g ${an('popA',`animation-delay:${k*50}ms`,'ctr')}><rect x="${x}" y="${y}" width="71" height="58" rx="8" fill="#fff" stroke="#dde4df"/><rect x="${x}" y="${y}" width="71" height="38" rx="8" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${x}" y="${y}" width="71" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"${seen?' style="filter:grayscale(1);opacity:.55"':''}/>${T(x+6,y+51,8.5,n,`font-weight="600" ${seen?'fill="#8a958f"':''}`)}${seen?`<circle cx="${x+10}" cy="${y+10}" r="7" fill="#fff"/><path d="M${x+6.5} ${y+10}l2.5 2.5 4.5-5" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`:''}</g>`}).join(''),an('popA','','ctr'))+F1(423,26)},
+ {t:'Juhend igal vahekaardil',p:'K&uuml;sim&auml;rgiga nupp avab selle juhendi. See on olemas kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.',vb:'90 0 300 300',
+  d:()=>PAGE('Uudised')+srcChips(44,-1)+NCARD(76,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+NCARD(138,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')+
+   `<circle cx="370" cy="24" r="13" fill="#fff" stroke="#dde4df"/>${T(370,29,13,'?',`${B} ${M} fill="#2d7a4b"`)}<circle cx="370" cy="24" r="13" fill="none" stroke="#2d7a4b" stroke-width="2" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/>`+
+   panel(110,60,264,170,`<rect x="124" y="74" width="30" height="30" rx="8" fill="#2d7a4b"/>`+T(164,88,12,'EstBirds &mdash; juhend',B)+T(164,101,8.5,'P&otilde;hit&otilde;ed saad selgeks minutiga.',G)+
+    [['&Uuml;levaade',0],['Uudised',1],['&Uuml;ritused',0]].map(([n,on],i)=>{const x=124+i*76;return `<rect x="${x}" y="114" width="70" height="22" rx="11" fill="${on?'#2d7a4b':'#fff'}" stroke="${on?'#2d7a4b':'#dde4df'}"/>`+T(x+35,129,9.5,n,`font-weight="600" ${M} fill="${on?'#fff':'#222a26'}"`)}).join('')+
+    `<rect x="124" y="146" width="236" height="72" rx="8" fill="#f2f8f4"/>`+[0,1,2].map(k=>`<rect x="134" y="${158+k*16}" width="${[200,170,120][k]}" height="7" rx="3.5" fill="#dde4df"/>`).join(''),an('popA','','ctr'))+F1(370,24)},
  {t:'Ilma v&otilde;rguta',p:'Ka ilma v&otilde;rguta n&auml;ed viimati laaditud vaatlusi ja kaarti. Uued andmed tulevad, kui v&otilde;rk on tagasi.',vb:'200 0 280 290',
-  d:()=>side(search()+stdRows())+MAP('ee',stdPins()+`<g ${an('inB')}>${PIN('ee','Tallinn','Sookurg',{fresh:1})}</g>`)+
+  d:()=>side(search()+sbBar()+sbRows())+MAP('ee',stdPins()+`<g ${an('inB')}>${PIN('ee','Tallinn','Sookurg',{fresh:1})}</g>`)+
    `<g ${an('popA','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#dde4df"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#6c7f74" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#6c7f74"/><path d="M428 28l24 24" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/></g>`+
    `<g ${an('popB','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#2d7a4b"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#2d7a4b"/></g>`},
  {t:'Sinu asukoht',p:'Seadetes saad sisse l&uuml;litada valiku &bdquo;N&auml;ita minu asukohta&ldquo;. Siis n&auml;ed oma asukohta Linnuliigid kaardil.',vb:'0 20 340 240',
@@ -387,13 +550,16 @@ const app=[
    MAP('ee',stdPins(4)+`<g ${an('inA')}><circle cx="${ux}" cy="${uy}" r="10" fill="#2a7de1" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/></g><circle cx="${ux}" cy="${uy}" r="7" fill="#2a7de1" stroke="#fff" stroke-width="2.5" ${an('popA','','ctr')}/>`)+F1(171,98)}},
 ];
 
-const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand},{id:'eu',n:'Euroopa',s:eu},{id:'rl',n:'Rariliin',s:rl},{id:'app',n:'Rakendus',s:app}];
+const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
 
 const IC={
  map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
  trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+ chart:'<path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/>',
+ news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'};
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const REF=[
@@ -404,18 +570,20 @@ const REF=[
   ['Nupud real','Ava Elurikkuses, GBIF, t&otilde;en&auml;osuse kaart, teavituse kell ja nool, mis avab rea.'],
   ['Avatud rida','Avatud real on nupp &bdquo;Arvuta t&otilde;en&auml;osus&ldquo;, liigiinfo, kevadine saabumine, r&auml;ndeajad ning viimase vaatluse asukoht ja andmed.'],
   ['N&auml;htud liigid','Nimele vajutades m&auml;rgid liigi n&auml;htuks. Filtrite all olev l&uuml;liti &bdquo;Peida n&auml;htud liigid&ldquo; peidab need nimekirjast ja kaardilt.'],
+  ['K&otilde;ik liigid','K&uuml;lgriba nupp &bdquo;K&otilde;ik liigid&ldquo; avab k&otilde;ik liigid piltidega ruudustikuna. N&auml;htud liigid on hallid ja loendur n&auml;itab, mitu oled n&auml;inud.'],
   ['Filtrid','L&uuml;liti &bdquo;7p&ldquo; j&auml;tab alles viimase seitsme p&auml;eva vaatlused. Nupp &bdquo;Uuenda Elurikkusest&ldquo; laadib vaatlused kohe uuesti. Viimase uuenduse aeg on kirjas samas.'],
-  ['eBird EE','Lisab kaardile eBirdi vaatlused Eestist. Need on eraldi m&auml;rgiga.'],
+  ['eBird EE','K&uuml;lgriba nupp &bdquo;eBird EE&ldquo; lisab kaardile eBirdi vaatlused Eestist. Need on eraldi m&auml;rgiga.'],
   ['M&auml;rgid kaardil','T&auml;nased ja eilsed vaatlused on kaardil r&otilde;ngaga, vanemad on tuhmimad. V&auml;rskeimad m&auml;rgid on pealmised.'],
   ['Tundlikud liigid','Tundlike liikide puhul n&auml;idatakse ainult valda v&otilde;i leiukohta. Pesapaiku ei n&auml;idata kunagi.']]],
  ['trend','Ennustus ja r&auml;nne','T&otilde;en&auml;osus, r&auml;ndeajad, kevadr&auml;nne',[
-  ['T&otilde;en&auml;osus','Kaardi nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega praegusel perioodil. Iga liik on eraldi real.'],
+  ['T&otilde;en&auml;osus','K&uuml;lgriba nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega praegusel perioodil. Iga liik on eraldi real.'],
   ['T&otilde;en&auml;osuse kaart','Sihtm&auml;rgi ikoon v&auml;rvib kaardil ruudud selle j&auml;rgi, kui t&otilde;en&auml;oliselt liiki seal praegu kohtab.'],
   ['Ennusta','Nupp &bdquo;Ennusta&ldquo; valib liigi ennustuse jaoks. See on n&auml;htav ainult siis, kui ennustus on sisse l&uuml;litatud.'],
   ['R&auml;ndeajad','Kevad- ja s&uuml;gisr&auml;nde aken n&auml;dalate kaupa: algus, tipp ja l&otilde;pp. Hall silt &bdquo;hinnang&ldquo; t&auml;hendab, et aeg on hinnanguline.'],
-  ['Kevadr&auml;nne','Paneel n&auml;itab sel kevadel saabunud liike ja nende esimest vaatlust Elurikkuses.'],
+  ['Kevadr&auml;nne','K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; avab k&uuml;lgribal sel kevadel saabunud liigid ja nende esimese vaatluse Elurikkuses.'],
   ['Oodatavad r&auml;ndajad','Kaardi avamisel n&auml;ed selle n&auml;dala oodatavaid r&auml;ndajaid. Akna saab t&auml;naseks sulgeda v&otilde;i &uuml;ksiku liigi peita.'],
-  ['Tuulekaart','Tuulekaart n&auml;itab tuule suunda ja tugevust. P&auml;rituul soodustab r&auml;nnet.']]],
+  ['Ennustuse kiht','Nupp &bdquo;Ennustus&ldquo; kaardi paremas &uuml;lanurgas lisab kaardile hooaja kohad ja l&auml;henevad linnud. Lillad m&auml;rgid on hooaja kohad koos v&otilde;imalusega protsentides, sinised on l&auml;henevate lindude viimased vaatlused.'],
+  ['Tuulekaart','K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab kaardi nurgas Windy tuulekaardi. V&auml;rv n&auml;itab tuule tugevust ja valged jooned suunda. Nupud S, M ja L muudavad akna suurust, X sulgeb selle. Telefonis avaneb tuulekaart kogu ekraanil.']]],
  ['globe','Euroopa','Riigid, m&auml;rgised, allikad',[
   ['Riigid','Riigi nupud j&auml;tavad alles &uuml;he riigi vaatlused. &bdquo;K&otilde;ik&ldquo; n&auml;itab k&otilde;iki riike.'],
   ['M&auml;rgised','&bdquo;Riigiti&ldquo; paneb liigile m&auml;rgi igasse riiki, &bdquo;Uusim riik&ldquo; ainult sinna, kus teda viimati n&auml;hti.'],
@@ -433,9 +601,30 @@ const REF=[
   ['Talverarid','Detsembrist veebruarini lisandub jaotis &bdquo;Talverarid&ldquo;. L&uuml;liti n&auml;itab v&otilde;i peidab need liigid.'],
   ['Liigi kaart','Koht, vaatleja, k&auml;itumine ja isendite arv. T&auml;pse asukoha korral avab nupp &bdquo;Ava Waze\'is&ldquo; teekonna.'],
   ['Ligikaudne asukoht','Tundliku leiu m&auml;rk on katkendjoonega ja Waze\'i nuppu pole.']]],
+ ['chart','&Uuml;levaade','P&auml;eva arvud, haruldused, ennustus',[
+  ['P&auml;eva arvud','&Uuml;lal on haruldused Eestis, naabermaades ja l&auml;henemas olevad linnud. &Uuml;levaade uueneb iga p&auml;ev.'],
+  ['Eesti','Viimase aja haruldused Eestis. Nupp &bdquo;N&auml;ita kaardil&ldquo; avab vaatluse kaardil.'],
+  ['Euroopa','Haruldused naaberriikidest ja mujalt Euroopast.'],
+  ['T&otilde;en&auml;osus','Liigid kolmes r&uuml;hmas: &bdquo;Juba Eestis&ldquo;, &bdquo;L&auml;henemas&ldquo; ja &bdquo;Hooaeg&ldquo;. Protsent n&auml;itab v&otilde;imalust liiki Eestis n&auml;ha.',1],
+  ['Kas ennustus oli &otilde;ige?','Hinda ennustust: &otilde;ige, osaliselt, vale v&otilde;i v&otilde;imatu. M&auml;rkus aitab j&auml;rgmist ennustust parandada.',1],
+  ['Naabermaad','Naaberriikide hiljutised haruldused.',1],
+  ['Saabujad','Jaanuarist juulini n&auml;ed sel aastal saabunud liike.',1]]],
+ ['news','Uudised','Allikad, t&otilde;lge, otsing',[
+  ['Allikad','EO&Uuml; ja naaberriikide linnu&uuml;hingud. Allika nupp j&auml;tab alles &uuml;he allika uudised.'],
+  ['Naaberriikide uudised','Naaberriikide linnu&uuml;hingute uudised.',1],
+  ['T&otilde;lge','V&otilde;&otilde;rkeelsed uudised on t&otilde;lgitud eesti keelde. Artiklis vahetab nupp t&otilde;lke ja originaali.'],
+  ['Otsing','Leiab uudised m&auml;rks&otilde;na j&auml;rgi.'],
+  ['Artikkel','Nupp &bdquo;Ava originaal&ldquo; avab uudise algallikas. Nupp &bdquo;Lae rohkem&ldquo; n&auml;itab vanemaid uudiseid.'],
+  ['Teised uudisteallikad','Loendi l&otilde;pus on lingid teistele uudisteallikatele.']]],
+ ['cal','&Uuml;ritused','Tulevased, allikad, &uuml;rituse leht',[
+  ['Tulevased ja m&ouml;&ouml;dunud','Valik &bdquo;Tulevased&ldquo; v&otilde;i &bdquo;M&ouml;&ouml;dunud&ldquo; vahetab vaadet. &Uuml;ritused on kuude kaupa.'],
+  ['Allikas','Nupud &bdquo;EstBirding&ldquo;, &bdquo;EO&Uuml;&ldquo; ja &bdquo;Muu&ldquo; j&auml;tavad alles &uuml;he allika &uuml;ritused.'],
+  ['&Uuml;rituse leht','Aeg, koht, kirjeldus ja kaart. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse, &bdquo;Ava kaardil&ldquo; n&auml;itab kohta.'],
+  ['Lisa &uuml;ritus','Administraator lisab &uuml;rituse lingi kleepimisega ja kontrollib v&auml;lju enne salvestamist.']]],
  ['bell','Rakendus ja seaded','Kaardi valik, teavitused, v&otilde;rguta kasutus',[
   ['Kaardi valik','Kaartide vahel liigud kaardi &uuml;laservas olevate nuppudega.'],
-  ['K&otilde;ik liigid','Kaardi nupp &bdquo;K&otilde;ik liigid&ldquo; avab k&otilde;ik liigid pildiruudustikuna. N&auml;htud liigid on hallid.'],
+  ['Juhend','K&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.'],
+  ['Premium','Lukuga t&auml;histatud funktsioonid on Premium-kasutajale.'],
   ['Teavitused','Kell liigi real l&uuml;litab teavituse sisse. Teade tuleb, kui liiki on n&auml;htud uuel p&auml;eval, ka siis, kui rakendus on suletud.'],
   ['Brauseri luba','Esimesel korral k&uuml;sib brauser luba. Teavituste olekut n&auml;ed seadetes.'],
   ['V&otilde;rguta kasutus','Ilma v&otilde;rguta n&auml;itab rakendus viimati laaditud andmeid ja kaarti.'],
@@ -461,7 +650,9 @@ const whyIll=[
   WHY.forEach(function(w){ w[0] = dec(w[0]); w[1] = dec(w[1]); });
 
   var EMAIL = 'estbirds@gmail.com', INSTAGRAM = 'estbirds';
-  var REF_OPEN = { core: 0, rand: 1, eu: 2, rl: 3, app: 4 };
+  var ICO_LOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var PR = ' <em class="pr">' + ICO_LOCK + 'Premium</em>';
+  var REF_OPEN = { core: 0, rand: 1, eu: 2, rl: 3, ulevaade: 4, uudised: 5, uritused: 6, app: 7 };
   var ICO_MAIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   var ICO_IG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
 
@@ -510,7 +701,7 @@ const whyIll=[
     var sel = tops.querySelector('[aria-selected=true]'); if (sel && sel.scrollIntoView) { try { sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
     track.innerHTML = S.map(function(s, i){
       return '<div class="slide" role="group" aria-roledescription="samm" aria-label="' + (i + 1) + '/' + S.length + '"><div class="stage"><div class="sv"></div><div class="loop"><i></i></div></div>' +
-        '<div class="stext"><span class="n">' + esc(topic.n) + ' &middot; samm ' + (i + 1) + '/' + S.length + '</span><h3>' + esc(s.t) + '</h3><p>' + esc(s.p) + '</p></div></div>';
+        '<div class="stext"><span class="n">' + esc(topic.n) + ' &middot; samm ' + (i + 1) + '/' + S.length + ((s.pr || topic.pr) ? PR : '') + '</span><h3>' + esc(s.t) + '</h3><p>' + esc(s.p) + '</p></div></div>';
     }).join('');
     dots.innerHTML = S.map(function(s){ return '<button type="button" aria-label="' + esc(s.t) + '"><i></i></button>'; }).join('');
     slides = Array.prototype.slice.call(track.children); cur = -1; track.scrollLeft = 0;
@@ -546,7 +737,7 @@ const whyIll=[
       if (!hit.length) return ''; any++;
       return '<details class="acc"' + (qq || k === openRef ? ' open' : '') + '><summary><span class="ic">' + icon(r[0]) + '</span><span><strong>' + esc(r[1]) + '</strong><small>' + esc(r[2]) + '</small></span><span class="cnt">' + hit.length + '</span>' +
         '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><dl>' +
-        hit.map(function(it){ return '<div class="it"><dt>' + hl(it[0], qq) + '</dt><dd>' + hl(it[1], qq) + '</dd></div>'; }).join('') + '</dl></details>';
+        hit.map(function(it){ return '<div class="it"><dt>' + hl(it[0], qq) + (it[2] ? PR : '') + '</dt><dd>' + hl(it[1], qq) + '</dd></div>'; }).join('') + '</dl></details>';
     }).join('');
     q('.accs').innerHTML = any ? html : '<p class="empty">Midagi ei leitud. Proovi m&otilde;nda teist s&otilde;na.</p>';
   }
@@ -556,10 +747,10 @@ const whyIll=[
     if (!document.getElementById('ebGuideCss')){ var st = document.createElement('style'); st.id = 'ebGuideCss'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div');
     root.id = 'ebGuide';
-    root.className = 'hidden-in-export';
+    root.className = 'hidden-in-export' + (premium ? ' is-prem' : '');
     root.innerHTML = shell();
     document.body.appendChild(root);
-    q('.topics').innerHTML = TOPICS.map(function(t){ return '<button type="button" role="tab" data-id="' + t.id + '">' + esc(t.n) + '<small>' + t.s.length + '</small></button>'; }).join('');
+    q('.topics').innerHTML = TOPICS.map(function(t){ return '<button type="button" role="tab" data-id="' + t.id + '">' + esc(t.n) + (t.pr ? '<span class="lk" title="Premium">' + ICO_LOCK + '</span>' : '') + '<small>' + t.s.length + '</small></button>'; }).join('');
     q('.why').innerHTML = WHY.map(function(w, i){ return '<article>' + whyIll[i]() + '<h4>' + esc(w[0]) + '</h4><p>' + esc(w[1]) + '</p></article>'; }).join('');
     root.addEventListener('click', function(e){
       var t = e.target;
@@ -608,7 +799,10 @@ const whyIll=[
     try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) {}
   }
   function isOpen(){ return !!(root && root.classList.contains('open')); }
-  window.EBGuide = { open: open, close: close, isOpen: isOpen };
+  /* the Linnuliigid and Euroopa maps are premium-only, so their guide hides the Premium tags; the React tabs call setPremium() */
+  var premium = /\/maps\/(linnuliigid|europe)\//.test(location.pathname);
+  function setPremium(on){ premium = !!on; if (root) root.classList.toggle('is-prem', premium); }
+  window.EBGuide = { open: open, close: close, isOpen: isOpen, setPremium: setPremium };
 
   function wire(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-eb-guide]'), function(b){

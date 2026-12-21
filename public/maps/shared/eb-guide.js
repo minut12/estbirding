@@ -49,7 +49,7 @@
 '#ebGuide .stext h3{margin:0;font-size:26px;line-height:1.1;letter-spacing:-.015em;color:#222a26}',
 '#ebGuide .stext p{margin:0;color:var(--g-ink2);font-size:15.5px;max-width:36ch}',
 '#ebGuide .tnav{display:flex;align-items:center;gap:10px}',
-'#ebGuide .dots{display:flex;gap:4px;flex:1;flex-wrap:wrap}',
+'#ebGuide .dots{display:flex;gap:4px;flex:1;min-width:0;flex-wrap:wrap}',
 '#ebGuide .dots button{border:0;background:none;padding:0 2px;height:44px;cursor:pointer;display:flex;align-items:center}',
 '#ebGuide .dots button i{display:block;width:8px;height:8px;border-radius:99px;background:var(--g-line);transition:width .2s,background .2s}',
 '#ebGuide .dots button[aria-current=true] i{width:24px;background:var(--g-pri)}',
@@ -105,11 +105,16 @@
 '#ebGuide .ebg-body{padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px))}',
 '#ebGuide .slide{grid-template-columns:1fr}#ebGuide .stage{padding:12px 12px 0}#ebGuide .stext{padding:14px 16px 18px}',
 '#ebGuide .stext h3{font-size:21px}#ebGuide .stext p{font-size:15px}#ebGuide .tbtn{padding:0 14px}',
+/* P207c: phone nav = dots row on top, buttons below (a long next-topic label squeezed the dots into one column) */
+'#ebGuide .tnav{flex-wrap:wrap;gap:8px}#ebGuide .dots{flex:1 0 100%;justify-content:center;flex-wrap:nowrap}#ebGuide .dots button{height:28px}',
+'#ebGuide .tnav .tbtn{flex:1 1 0;min-width:0;height:auto;min-height:44px;padding:8px 12px;line-height:1.25}#ebGuide .tnav .ebg-prev{flex:0 0 auto}',
 '#ebGuide .acc dl{grid-template-columns:1fr}#ebGuide .srch{flex:1 1 100%}#ebGuide .acc summary .cnt{display:none}',
 '#ebGuide .why,#ebGuide .contact{grid-template-columns:1fr}',
 '}',
 '@media (max-width:900px){',
-'#ebGuide.open{padding:0;top:var(--appHeader,0px);bottom:var(--appBottomNav,0px);align-items:stretch;background:#fff}',
+'#ebGuide.open{padding:0;top:var(--appHeader,0px);bottom:0;align-items:stretch;background:#fff}',
+/* P207c: run to the screen bottom, keep the last content clear of the floating app tab bar */
+'#ebGuide .ebg-scroll{padding-bottom:var(--appBottomNav,0px)}',
 '#ebGuide .ebg{width:100%;border-radius:0;max-height:none;box-shadow:none}',
 '}',
 '@media (prefers-reduced-motion:reduce){#ebGuide .scene *{animation-play-state:paused!important;animation-delay:var(--still,-3.9s)!important}#ebGuide .loop i{animation:none}#ebGuide *{transition:none!important}}',
@@ -518,7 +523,7 @@ const whyIll=[
       narrow = track.clientWidth < 520;
       slides.forEach(function(sl, k){
         var sv = sl.querySelector('.sv');
-        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + (narrow ? S[k].vb : '0 0 480 300') + '" style="--still:' + (S[k].still || '-3.9s') + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + S[k].d() + '</svg>' : '';
+        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + ((narrow && S[k].vb) ? S[k].vb : '0 0 480 300') + '" style="--still:' + (S[k].still || '-3.9s') + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + S[k].d() + '</svg>' : '';
         var l = sl.querySelector('.loop i'); l.style.animation = 'none'; void l.offsetWidth; l.style.animation = '';
       });
       cur = i;
@@ -528,6 +533,8 @@ const whyIll=[
     q('.ebg-prev').disabled = (i === 0 && ti === 0);
     q('.ebg-next').innerHTML = last ? (nt ? 'J&auml;rgmine teema: ' + esc(nt.n) : 'K&otilde;ik funktsioonid') : 'Edasi';
     if (scroll && slides[i]) { try { track.scrollTo({ left: slides[i].offsetLeft, behavior: 'smooth' }); } catch (e) { track.scrollLeft = slides[i].offsetLeft; } }
+    /* P207c: on a phone the buttons sit below the scene; bring the scene back into view when it was scrolled past */
+    if (scroll) { var sc = q('.ebg-scroll'), tr = track.getBoundingClientRect(), sr = sc.getBoundingClientRect(); if (tr.top < sr.top) sc.scrollTop -= (sr.top - tr.top) + 8; }
   }
 
   var norm = function(s){ return String(s).toLocaleLowerCase('et'); };

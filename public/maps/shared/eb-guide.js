@@ -515,12 +515,6 @@ const uritused=[
    T(96,96,9.5,'P 17.01 &middot; kell 9.00&ndash;14.00')+T(96,112,9.5,'Matsalu, L&auml;&auml;nemaa')+[0,1].map(k=>`<rect x="96" y="${124+k*14}" width="${[288,210][k]}" height="7" rx="3.5" fill="#e6ebe8"/>`).join('')+
    `<svg x="96" y="156" width="288" height="86" viewBox="${mx-80} ${my-24} 160 48" preserveAspectRatio="xMidYMid slice">${osm('ee',60)}<circle cx="${mx}" cy="${my}" r="5" fill="#2d7a4b" stroke="#fff" stroke-width="2"/></svg>`+
    `<rect x="96" y="252" width="140" height="30" rx="8" fill="#2d7a4b" ${an('colB','--c0:#2d7a4b;--c1:#1f5a36')}/>${T(166,271,10,'Lisa kalendrisse',`${B} ${M} fill="#fff"`)}<rect x="244" y="252" width="140" height="30" rx="8" fill="#fff" stroke="#dde4df"/>${T(314,271,10,'Ava kaardil',`${B} ${M}`)}</g>`+F2(240,130,166,267)}},
- {t:'Lisa &uuml;ritus lingist',p:'Administraator saab &uuml;rituse lisada lingi kleepimisega. Pealkiri, aeg ja koht loetakse lingilt, siis kontrolli v&auml;lju ja salvesta.',vb:'90 0 300 300',
-  d:()=>EVHEAD()+ECARD(106,EVS[0])+ECARD(158,EVS[1])+
-   panel(100,40,280,250,T(116,64,13,'Lisa &uuml;ritus',B)+T(116,80,8.5,'Kleebi &uuml;rituse link, kontrolli v&auml;lju ja salvesta.',G)+T(116,100,8.5,'&Uuml;rituse link',`${B} ${G}`)+
-    `<rect x="116" y="106" width="182" height="24" rx="7" fill="#fff" stroke="#dde4df"/>`+`<g ${an('inA')}>${T(124,122,9,'https://www.eoy.ee/talvine-vaatlus')}</g>`+
-    `<rect x="304" y="106" width="60" height="24" rx="7" fill="#2d7a4b"/>${T(334,122,9,'Loe link',`${B} ${M} fill="#fff"`)}`+
-    [['Pealkiri*','Talvine linnuvaatlus'],['Algus*','09.01.2027 09:00'],['Koht','&uuml;le Eesti']].map(([l,v],k)=>{const y=142+k*44;return T(116,y+8,8.5,l,`${B} ${G}`)+`<rect x="116" y="${y+14}" width="248" height="22" rx="7" fill="#fff" stroke="#dde4df"/><g ${an('inB',`animation-delay:${k*150}ms`)}>${T(124,y+29,9.5,v)}</g>`}).join(''),an('popA','','ctr'))+F2(200,118,334,118)},
 ];
 
 /* ===== Rakendus ===== */
@@ -619,8 +613,7 @@ const REF=[
  ['cal','&Uuml;ritused','Tulevased, allikad, &uuml;rituse leht',[
   ['Tulevased ja m&ouml;&ouml;dunud','Valik &bdquo;Tulevased&ldquo; v&otilde;i &bdquo;M&ouml;&ouml;dunud&ldquo; vahetab vaadet. &Uuml;ritused on kuude kaupa.'],
   ['Allikas','Nupud &bdquo;EstBirding&ldquo;, &bdquo;EO&Uuml;&ldquo; ja &bdquo;Muu&ldquo; j&auml;tavad alles &uuml;he allika &uuml;ritused.'],
-  ['&Uuml;rituse leht','Aeg, koht, kirjeldus ja kaart. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse, &bdquo;Ava kaardil&ldquo; n&auml;itab kohta.'],
-  ['Lisa &uuml;ritus','Administraator lisab &uuml;rituse lingi kleepimisega ja kontrollib v&auml;lju enne salvestamist.']]],
+  ['&Uuml;rituse leht','Aeg, koht, kirjeldus ja kaart. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse, &bdquo;Ava kaardil&ldquo; n&auml;itab kohta.']]],
  ['bell','Rakendus ja seaded','Kaardi valik, teavitused, v&otilde;rguta kasutus',[
   ['Kaardi valik','Kaartide vahel liigud kaardi &uuml;laservas olevate nuppudega.'],
   ['Juhend','K&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.'],
@@ -723,7 +716,8 @@ const whyIll=[
     var ti = TOPICS.indexOf(topic), nt = TOPICS[ti + 1], last = i === S.length - 1;
     q('.ebg-prev').disabled = (i === 0 && ti === 0);
     q('.ebg-next').innerHTML = last ? (nt ? 'J&auml;rgmine teema: ' + esc(nt.n) : 'K&otilde;ik funktsioonid') : 'Edasi';
-    if (scroll && slides[i]) { try { track.scrollTo({ left: slides[i].offsetLeft, behavior: 'smooth' }); } catch (e) { track.scrollLeft = slides[i].offsetLeft; } }
+    /* P207d: offsetLeft is measured from the overlay, not the track; on a wide window that overshot by more than half a slide and the snap skipped a step */
+    if (scroll && slides[i]) { var sx = slides[i].offsetLeft - slides[0].offsetLeft; try { track.scrollTo({ left: sx, behavior: 'smooth' }); } catch (e) { track.scrollLeft = sx; } }
     /* P207c: on a phone the buttons sit below the scene; bring the scene back into view when it was scrolled past */
     if (scroll) { var sc = q('.ebg-scroll'), tr = track.getBoundingClientRect(), sr = sc.getBoundingClientRect(); if (tr.top < sr.top) sc.scrollTop -= (sr.top - tr.top) + 8; }
   }

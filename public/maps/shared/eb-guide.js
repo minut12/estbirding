@@ -113,7 +113,12 @@
 '#ebGuide .stext h3{font-size:21px}#ebGuide .stext p{font-size:15px}#ebGuide .tbtn{padding:0 14px}',
 /* P207c: phone nav = dots row on top, buttons below (a long next-topic label squeezed the dots into one column) */
 '#ebGuide .tnav{flex-wrap:wrap;gap:8px}#ebGuide .dots{flex:1 0 100%;justify-content:center;flex-wrap:nowrap}#ebGuide .dots button{height:28px}',
-'#ebGuide .tnav .tbtn{flex:1 1 0;min-width:0;height:auto;min-height:44px;padding:8px 12px;line-height:1.25}#ebGuide .tnav .ebg-prev{flex:0 0 auto}',
+/* P207h: on a phone the step nav stays pinned above the app tab bar, so Edasi is always one tap away */
+'#ebGuide .tnav{position:sticky;bottom:6px;z-index:3;background:rgba(255,255,255,.97);border:1px solid #dde4df;border-radius:16px;padding:2px 6px 6px;box-shadow:0 6px 18px rgba(31,90,54,.14);gap:2px 6px}#ebGuide .dots button{height:20px}',
+/* P207h: tighter phone header and step text, so picture + text + nav fit one screen */
+'#ebGuide .ebg-head{padding:12px 16px 0}#ebGuide .ebg-head p{display:none}#ebGuide .ebg-tabs{margin-top:8px}#ebGuide .ebg-tabs button{padding:8px 4px 10px}#ebGuide .ebg-body{padding-top:10px}',
+'#ebGuide .stage svg{width:min(100%,calc(40vh * var(--ar,1.6)));margin:0 auto}#ebGuide .stage{padding:8px 8px 0}#ebGuide .loop{margin-top:6px}#ebGuide .stext{padding:10px 12px 12px;gap:4px}#ebGuide .stext h3{font-size:19px}',
+'#ebGuide .tnav .tbtn{flex:1 1 0;min-width:0;height:auto;min-height:42px;padding:6px 12px;line-height:1.2}#ebGuide .tnav .ebg-prev{flex:0 0 auto}',
 '#ebGuide .acc dl{grid-template-columns:1fr}#ebGuide .srch{flex:1 1 100%}#ebGuide .acc summary .cnt{display:none}',
 '#ebGuide .why,#ebGuide .contact{grid-template-columns:1fr}',
 '}',
@@ -281,7 +286,7 @@ const core=[
    panel(214,46,254,244,T(228,68,13,'K&otilde;ik liigid',B)+T(454,68,9.5,'n&auml;htud 3 / 9',`${G} ${E}`)+`<rect x="228" y="76" width="226" height="5" rx="2.5" fill="#eef2ef"/><rect x="228" y="76" width="75" height="5" rx="2.5" fill="#2d7a4b"/>`+
     ['Rasvatihane','Talvike','Siidisaba','Hallr&auml;stas','Kuldnokk','Sookurg','Kiivitaja','Punarind','Laulur&auml;stas'].map((n,k)=>{const c=k%3,r=Math.floor(k/3),x=228+c*77,y=90+r*64,seen=[0,3,6].includes(k);
      return `<g ${an('popA',`animation-delay:${k*50}ms`,'ctr')}><rect x="${x}" y="${y}" width="71" height="58" rx="8" fill="#fff" stroke="#dde4df"/><rect x="${x}" y="${y}" width="71" height="38" rx="8" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${x}" y="${y}" width="71" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"${seen?' style="filter:grayscale(1);opacity:.55"':''}/>${T(x+6,y+51,8.5,n,`font-weight="600" ${seen?'fill="#8a958f"':''}`)}${seen?`<circle cx="${x+10}" cy="${y+10}" r="7" fill="#fff"/><path d="M${x+6.5} ${y+10}l2.5 2.5 4.5-5" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`:''}</g>`}).join(''),an('popA','','ctr')))+F1(...sbAt('K&otilde;ik liigid'))},
- {t:'Vaata, kus liiki kohata',p:'Sihtm&auml;rgi ikoon liigi real v&auml;rvib kaardil ruudud, kus liiki praegu k&otilde;ige t&otilde;en&auml;olisemalt kohtab.',vb:'100 30 380 250',
+ {t:'Vaata, kus liiki kohata',p:'Sihtm&auml;rgi ikoon liigi real v&auml;rvib kaardil ruudud, kus liiki praegu k&otilde;ige t&otilde;en&auml;olisemalt kohtab.',vb:'200 20 280 260',
   d:()=>side(search()+row(56,'Sookurg','eile &middot; Nigula')+
    `<rect x="142" y="64" width="18" height="18" rx="5" ${A('s4btn')} fill="#fff" stroke="#2d7a4b"/><circle cx="151" cy="73" r="5" fill="none" stroke="#2d7a4b" stroke-width="1.3"/><circle cx="151" cy="73" r="1.5" fill="#2d7a4b"/>`+
    row(96,'Kiivitaja','t&auml;na &middot; Matsalu')+row(136,'Laulur&auml;stas','2 p &middot; Tartu')+row(176,'Kuldnokk','3 p &middot; P&auml;rnu'))+
@@ -292,14 +297,14 @@ const core=[
   d:()=>side(search()+sbBar({bg:{'eBird EE':A('s5ebtn'),'Tuulekaart':A('s5wbtn')},tx:{'eBird EE':A('s5etx'),'Tuulekaart':A('s5wtx')}})+sbRows())+MAP('ee',stdPins(2)+
    [['Saaremaa','Hallhaigur'],['Tallinn','Kiivitaja'],['Tartumaa','Kuldnokk'],['Voru','Sookurg'],['Viru','Laulur&auml;stas']].map(([k,n],i)=>`<g class="an" style="animation-name:eg-s5pin;animation-delay:${i*60}ms">${PIN('ee',k,n,{eb:1})}</g>`).join(''))+
    (narrow?WND(4,4,282,282,{attr:an('s5wnd','','ctr'),k:'s5wind'}):WND(248,12,220,180,{attr:an('s5wnd','','ctr'),k:'s5wind'}))+F2(...sbAt('eBird EE'),...sbAt('Tuulekaart'))},
- {t:'Telli teavitus',p:'Vajuta liigi real kellale. Saad teate, kui liiki on Elurikkuses v&otilde;i eBirdis uuesti n&auml;htud.',vb:'100 0 380 240',
+ {t:'Telli teavitus',p:'Vajuta liigi real kellale. Saad teate, kui liiki on Elurikkuses v&otilde;i eBirdis uuesti n&auml;htud.',vb:'0 0 290 230',
   d:()=>{const [x,y]=at('ee','Nigula');return side(search()+row(56,'Sookurg','eile &middot; Nigula',{bellAttr:A('s6ring','transform-origin:top center'),bellPath:A('s6on')})+
    row(96,'Kiivitaja','t&auml;na &middot; Matsalu')+row(136,'Laulur&auml;stas','2 p &middot; Tartu')+row(176,'Kuldnokk','3 p &middot; P&auml;rnu'))+
    MAP('ee',`<circle cx="${x}" cy="${y}" r="12" fill="#2d7a4b" ${A('s6pulse','transform-origin:center')}/>`+PIN('ee','Nigula','Sookurg')+PIN('ee','Matsalu','Kiivitaja'))+
-   `<g ${A('s6toast')}><rect x="222" y="12" width="240" height="56" rx="14" fill="#fff" stroke="#dde4df"/>
+   `<g transform="translate(${narrow?-200:0} 0)"><g ${A('s6toast')}><rect x="222" y="12" width="240" height="56" rx="14" fill="#fff" stroke="#dde4df"/>
     <image href="/icons/estbirds-96.png" x="234" y="24" width="32" height="32" clip-path="url(#egTile)"/>
     <text x="276" y="36" font-size="10.5" font-weight="700" fill="#222a26">EstBirds</text><text x="450" y="36" font-size="9" fill="#6c7f74" text-anchor="end">n&uuml;&uuml;d</text>
-    <text x="276" y="52" font-size="10.5" fill="#4a5852">Sookurg: uus vaatlus t&auml;na</text></g>`+fing('s6fing')}},
+    <text x="276" y="52" font-size="10.5" fill="#4a5852">Sookurg: uus vaatlus t&auml;na</text></g></g>`+fing('s6fing')}},
 ];
 
 /* ===== Ennustus ja r&auml;nne ===== */
@@ -362,11 +367,11 @@ const euChips=()=>{let x=10,y=46,s='';[['K&otilde;ik',42],['Soome',12],['Rootsi'
   const on=k===0,tg=k===1;s+=`<rect x="${x}" y="${y}" width="${w}" height="18" rx="9" fill="${on?'#2d7a4b':'#fff'}" stroke="${on||tg?'#2d7a4b':'#dde4df'}" ${on?an('colA','--c0:#2d7a4b;--c1:#fff'):tg?an('colA','--c0:#fff;--c1:#2d7a4b'):''}/>`+
   T(x+w/2,y+12.5,9.5,`${n} ${c}`,`font-weight="600" ${M} fill="${on?'#fff':'#222a26'}" ${on?an('colA','--c0:#fff;--c1:#222a26'):tg?an('colA','--c0:#222a26;--c1:#fff'):''}`);if(tg)euChips.soome=[x+w/2,y+9];x+=w+5});return s};
 const eu=[
- {t:'Vali riik',p:'Riigi nupud k&uuml;lgriba &uuml;laosas j&auml;tavad alles &uuml;he riigi vaatlused. &bdquo;K&otilde;ik&ldquo; n&auml;itab k&otilde;iki riike.',vb:'0 30 370 230',
+ {t:'Vali riik',p:'Riigi nupud k&uuml;lgriba &uuml;laosas j&auml;tavad alles &uuml;he riigi vaatlused. &bdquo;K&otilde;ik&ldquo; n&auml;itab k&otilde;iki riike.',vb:'0 0 300 270',
   d:()=>{const ch=euChips();const [cx,cy]=euChips.soome;const [fx,fy]=geo('eu',[61.8,26.0]);const L=[['Siidisaba','Soome &middot; t&auml;na','',1,0],['Habekakk','Rootsi &middot; eile','SR',0],['Stepikotkas','Poola &middot; 2 p','MR',0],['Lumekakk','Soome &middot; 3 p','R',1,-80],['Punanokk-vart','L&auml;ti &middot; 4 p','SR',0]];
    return side(search()+ch+L.map((r,k)=>`<g ${r[3]?(r[4]?an('slideA',`--dy:${r[4]}px`):''):an('outA')}>${row(96+k*40,r[0],r[1],{plain:1,rar:r[2]})}</g>`).join(''))+
     MAP('eu',`<ellipse cx="${fx}" cy="${fy}" rx="46" ry="66" fill="#2d7a4b" fill-opacity=".22" stroke="#2d7a4b" stroke-width="2" ${an('inA')}/>`+PIN('eu','Helsinki','Siidisaba')+PIN('eu','Kuopio','Lumekakk')+`<g ${an('outA')}>${PIN('eu','Stockholm','Habekakk')+PIN('eu','Gdansk','Stepikotkas')+PIN('eu','Riga','Punanokk-vart')}</g>`)+F1(cx,cy)}},
- {t:'Riigiti v&otilde;i uusim riik',p:'Valik &bdquo;M&auml;rgised&ldquo; m&auml;&auml;rab, kas liigil on m&auml;rk igas riigis v&otilde;i ainult seal, kus teda viimati n&auml;hti.',vb:'0 20 370 250',
+ {t:'Riigiti v&otilde;i uusim riik',p:'Valik &bdquo;M&auml;rgised&ldquo; m&auml;&auml;rab, kas liigil on m&auml;rk igas riigis v&otilde;i ainult seal, kus teda viimati n&auml;hti.',vb:'0 0 300 250',
   d:()=>{const [hx,hy]=at('eu','Helsinki'),[sx,sy]=at('eu','Stockholm'),[rx,ry]=at('eu','Riga');
    return side(search()+T(14,58,10.5,'M&auml;rgised','font-weight="600"')+`<rect x="14" y="64" width="128" height="24" rx="12" fill="#f2f8f4" stroke="#dde4df"/><g ${an('slideA','--dx:62px')}><rect x="16" y="66" width="62" height="20" rx="10" fill="#fff" stroke="#2d7a4b"/></g>`+
    T(47,80,9.5,'Riigiti',`font-weight="600" ${M}`)+T(110,80,9.5,'Uusim riik',`font-weight="600" ${M}`)+
@@ -393,7 +398,7 @@ const eu=[
     MAP('eu',D.map(([dx,dy])=>`<line x1="${cx}" y1="${cy}" x2="${cx+dx}" y2="${cy+dy}" stroke="#222a26" stroke-width="1.4" ${an('inA')}/>`).join('')+
     D.map(([dx,dy,n])=>`<g ${an('slideA',`--dx:${dx}px;--dy:${dy}px`)}>${PIN('eu',[cx,cy],n)}</g><g ${an('inA')}><rect x="${cx+dx-30}" y="${cy+dy+(dy<0?-30:16)}" width="60" height="14" rx="7" fill="#fff"/>${T(cx+dx,cy+dy+(dy<0?-20:26),9,n,`font-weight="600" ${M}`)}</g>`).join('')+
     `<g ${an('outA')}>${PIN('eu',[cx,cy],'Siidisaba')}<circle cx="${cx+11}" cy="${cy-11}" r="8" fill="#222a26" stroke="#fff" stroke-width="1.5"/>${T(cx+11,cy-7.5,8.5,'+3',`${B} ${M} fill="#fff"`)}</g>`)+F1(cx,cy)}},
- {t:'GPS-saatjaga linnud',p:'L&uuml;liti &bdquo;GPS-saatjaga linnud&ldquo; n&auml;itab saatjaga lindude viimast asukohta. Tundlike liikide t&auml;pset asukohta ei n&auml;idata.',vb:'100 40 370 240',
+ {t:'GPS-saatjaga linnud',p:'L&uuml;liti &bdquo;GPS-saatjaga linnud&ldquo; n&auml;itab saatjaga lindude viimast asukohta. Tundlike liikide t&auml;pset asukohta ei n&auml;idata.',vb:'0 40 300 220',
   d:()=>side(search()+T(14,60,10,'Filtrid',`${B} ${G}`)+
    [['Ainult viimased 7 p&auml;eva',1],['Ainult haruldased',0],['Peida n&auml;htud liigid',1]].map(([n,on],k)=>{const y=72+k*30;return T(14,y+12,10,n)+`<rect x="156" y="${y}" width="30" height="16" rx="8" fill="${on?'#2d7a4b':'#dde4df'}"/><circle cx="${on?178:164}" cy="${y+8}" r="6" fill="#fff"/>`}).join('')+
    T(14,174,10,'GPS-saatjaga linnud','font-weight="600"')+pill(118,163,'Uus','#fdf3e4','#8a4b06',26)+sw(156,162,...SWON)+
@@ -404,7 +409,7 @@ const eu=[
 /* ===== Rariliin ===== */
 const RL=[['Habekakk','t&auml;na &middot; Tartumaa','SR',0,'Tartumaa'],['Stepikotkas','eile &middot; Saaremaa','MR',1,'Saaremaa'],['Lumekakk','2 p &middot; Hiiumaa','R',0,'Hiiumaa'],['Mustlagle','3 p &middot; P&auml;rnumaa','R',1,'Parnumaa'],['Punanokk-vart','5 p &middot; L&auml;&auml;nemaa','SR',0,'Laanemaa']];
 const rl=[
- {t:'Haruldused &uuml;hes nimekirjas',p:'Rariliin n&auml;itab Eesti haruldaste liikide v&auml;rskeimaid vaatlusi Elurikkusest ja eBirdist. Pildi nurgas on haruldusaste R, SR v&otilde;i MR.',vb:'0 0 300 260',
+ {t:'Haruldused &uuml;hes nimekirjas',p:'Rariliin n&auml;itab Eesti haruldaste liikide v&auml;rskeimaid vaatlusi Elurikkusest ja eBirdist. Pildi nurgas on haruldusaste R, SR v&otilde;i MR.',vb:'0 0 320 260',
   d:()=>side(search()+RL.map((r,k)=>`<g ${an('inA',`animation-delay:${-1100+k*220}ms`)}>${row(56+k*40,r[0],r[1],{plain:1,rar:r[2],eb:r[3]})}</g>`).join(''))+
    MAP('ee',RL.map((r,k)=>`<g ${an('popA',`animation-delay:${-1100+k*220}ms`,'ctr')}>${PIN('ee',r[4],r[0],{eb:r[3]})}</g>`).join(''))},
  {t:'Viimased vaatlused',p:'Kaardi avamisel n&auml;ed viimase seitsme p&auml;eva haruldusi. Liigi nimele vajutades liigub kaart selle vaatluseni.',vb:'200 0 280 290',
@@ -416,7 +421,7 @@ const rl=[
     `<rect x="228" y="88" width="66" height="22" rx="11" fill="#fff" stroke="#dde4df"/>${T(261,103,10,'Lumekakk',`font-weight="600" ${M}`)}`+
     T(228,126,9,'&Auml;ra t&auml;na teavitust rohkem kuva',`${G} text-decoration="underline"`),an('outA'))+
    panel(250,92,176,70,AVC(268,112,9,'Habekakk')+T(282,116,12,'Habekakk',B)+pill(346,105,'SR','#222a26','#fff',24)+T(264,134,9.5,'Koht &middot; Tartumaa',G)+T(264,150,9.5,'Isendeid &middot; 1',G),an('popB','','ctr'))+F1(270,73)}},
- {t:'Allikas ja j&auml;rjestus',p:'Filtrite all saad valida allika: k&otilde;ik, Elurikkus v&otilde;i eBird. J&auml;rjestuseks vali uusimad ees v&otilde;i t&auml;hestiku j&auml;rgi.',vb:'0 30 300 260',
+ {t:'Allikas ja j&auml;rjestus',p:'Filtrite all saad valida allika: k&otilde;ik, Elurikkus v&otilde;i eBird. J&auml;rjestuseks vali uusimad ees v&otilde;i t&auml;hestiku j&auml;rgi.',vb:'0 44 300 250',
   d:()=>side(search()+T(14,72,10,'Allikas','font-weight="600"')+`<rect x="62" y="56" width="128" height="24" rx="12" fill="#f2f8f4" stroke="#dde4df"/><g ${an('slideA','--dx:84px')}><rect x="64" y="58" width="40" height="20" rx="10" fill="#fff" stroke="#2d7a4b"/></g>`+
    T(84,72,9,'K&otilde;ik',`font-weight="600" ${M}`)+T(126,72,9,'Elurikkus',`font-weight="600" ${M}`)+T(168,72,9,'eBird',`font-weight="600" ${M}`)+
    T(14,102,10,'J&auml;rjestus','font-weight="600"')+`<rect x="62" y="86" width="128" height="24" rx="12" fill="#f2f8f4" stroke="#dde4df"/><g ${an('slideB','--dx:62px')}><rect x="64" y="88" width="62" height="20" rx="10" fill="#fff" stroke="#2d7a4b"/></g>`+
@@ -425,7 +430,7 @@ const rl=[
    `<g ${an('outA')}>${row(160,'Habekakk','t&auml;na &middot; Tartumaa',{plain:1,rar:'SR'})}${row(240,'Lumekakk','2 p &middot; Hiiumaa',{plain:1,rar:'R'})}</g>`+
    `<g ${an('slideA','--dy:-40px')}><g ${an('slideB','--dy:-40px')}>${row(200,'Mustlagle','3 p &middot; P&auml;rnumaa',{plain:1,rar:'R',eb:1})}</g></g>`)+
    MAP('ee',PIN('ee','Saaremaa','Stepikotkas',{eb:1})+PIN('ee','Parnumaa','Mustlagle',{eb:1})+`<g ${an('outA')}>${PIN('ee','Tartumaa','Habekakk')+PIN('ee','Hiiumaa','Lumekakk')}</g>`)+F2(168,68,158,98)},
- {t:'Talverarid',p:'Talverarid on liigid, mis on Eestis haruldased ainult talvel. Nende vaatlused 1. detsembrist veebruari l&otilde;puni on nimekirjas eraldi jaotises. L&uuml;liti n&auml;itab v&otilde;i peidab need.',vb:'0 20 300 280',
+ {t:'Talverarid',p:'Talverarid on liigid, mis on Eestis haruldased ainult talvel. Nende vaatlused 1. detsembrist veebruari l&otilde;puni on nimekirjas eraldi jaotises. L&uuml;liti n&auml;itab v&otilde;i peidab need.',vb:'0 0 300 300',
   d:()=>side(search()+plainRows(RL.slice(0,2).map(r=>[r[0],r[1],r[2],r[3]]))+`<rect x="0" y="140" width="200" height="34" fill="#f2f8f4"/>`+flake(20,157)+T(32,161,10.5,'Talverarid','font-weight="600"')+sw(156,149,...SWON)+
    `<g ${an('inA')}>${T(14,196,10,'Talverarid',`${B} fill="#3b5f86"`)}</g>`+
    [['Habekakk','Talvine teade','SR'],['Lumekakk','Talvine teade','R']].map((r,k)=>`<g ${an('popA',`animation-delay:${k*140}ms`,'ctr')}>${AVC(26,218+k*40,12,r[0])}${T(46,215+k*40,12,r[0],'font-weight="600"')}${pill(46,221+k*40,r[1],'#e8f0fa','#3b5f86')}</g>`).join(''))+
@@ -543,7 +548,7 @@ const app=[
   d:()=>side(search()+sbBar()+sbRows())+MAP('ee',stdPins()+`<g ${an('inB')}>${PIN('ee','Tallinn','Sookurg',{fresh:1})}</g>`)+
    `<g ${an('popA','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#dde4df"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#6c7f74" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#6c7f74"/><path d="M428 28l24 24" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/></g>`+
    `<g ${an('popB','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#2d7a4b"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#2d7a4b"/></g>`},
- {t:'Sinu asukoht',p:'Seadetes saad sisse l&uuml;litada valiku &bdquo;N&auml;ita minu asukohta&ldquo;. Siis n&auml;ed oma asukohta Linnuliikide kaardil.',vb:'0 20 340 240',
+ {t:'Sinu asukoht',p:'Seadetes saad sisse l&uuml;litada valiku &bdquo;N&auml;ita minu asukohta&ldquo;. Siis n&auml;ed oma asukohta Linnuliikide kaardil.',vb:'0 0 300 240',
   d:()=>{const [ux,uy]=at('ee','Tartu');return side(T(14,32,15,'Seaded',B)+T(14,60,10,'Kaart',`${B} ${G}`)+`<rect x="10" y="70" width="180" height="58" rx="10" fill="#fff" stroke="#dde4df"/><rect x="20" y="84" width="28" height="28" rx="7" fill="#e4f1e8"/>`+
    `<path d="M34 106s6-5 6-10a6 6 0 0 0-12 0c0 5 6 10 6 10z" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`+T(56,96,10,'N&auml;ita minu asukohta','font-weight="600"')+T(56,110,8.5,'GPS Linnuliigid (EE)',G)+T(56,121,8.5,'kaardil',G)+
    sw(156,90,...SWON)+`<rect x="10" y="138" width="180" height="58" rx="10" fill="#fff" stroke="#dde4df"/><rect x="20" y="152" width="28" height="28" rx="7" fill="#e4f1e8"/>`+T(56,164,10,'Elurikkuse vaatleja nimi','font-weight="600"')+T(56,179,8.5,'Liigiinfo n&auml;itab sinu vaatlust',G))+
@@ -715,7 +720,8 @@ const whyIll=[
       narrow = track.clientWidth < 520;
       slides.forEach(function(sl, k){
         var sv = sl.querySelector('.sv');
-        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + ((narrow && S[k].vb) ? S[k].vb : '0 0 480 300') + '" style="--still:' + (S[k].still || '-3.9s') + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + S[k].d() + '</svg>' : '';
+        var vb = (narrow && S[k].vb) ? S[k].vb : '0 0 480 300', vp = vb.split(' ');
+        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + vb + '" style="--still:' + (S[k].still || '-3.9s') + ';--ar:' + (vp[2] / vp[3]).toFixed(3) + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + S[k].d() + '</svg>' : '';
         var l = sl.querySelector('.loop i'); l.style.animation = 'none'; void l.offsetWidth; l.style.animation = '';
       });
       cur = i;
@@ -728,6 +734,8 @@ const whyIll=[
     if (scroll && slides[i]) { var sx = slides[i].offsetLeft - slides[0].offsetLeft; try { track.scrollTo({ left: sx, behavior: 'smooth' }); } catch (e) { track.scrollLeft = sx; } }
     /* P207c: on a phone the buttons sit below the scene; bring the scene back into view when it was scrolled past */
     if (scroll) { var sc = q('.ebg-scroll'), tr = track.getBoundingClientRect(), sr = sc.getBoundingClientRect(); if (tr.top < sr.top) sc.scrollTop -= (sr.top - tr.top) + 8; }
+    /* P207h: on a phone, when the pinned nav covers this step's text, lift the page just enough (never past the top of the picture) */
+    if (scroll && narrow && slides[i]) { var sc2 = q('.ebg-scroll'), tp = slides[i].querySelector('.stext p').getBoundingClientRect(), nv = q('.tnav').getBoundingClientRect(), t2 = track.getBoundingClientRect(), s2 = sc2.getBoundingClientRect(), d = tp.bottom + 6 - nv.top; if (d > 0) sc2.scrollTop += Math.min(d, Math.max(0, t2.top - s2.top - 4)); }
   }
 
   var norm = function(s){ return String(s).toLocaleLowerCase('et'); };

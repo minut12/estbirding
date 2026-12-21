@@ -638,9 +638,11 @@ const WHY=[
  ['Tundlikud liigid on kaitstud','Pesapaiku ei n&auml;idata. Tundlike liikide asukoht on ainult valla v&otilde;i leiukoha t&auml;psusega.'],
 ];
 const whyIll=[
- ()=>`<svg class="ill" viewBox="214 60 252 116">${DEFS}${MAP('ee',PIN('ee','Matsalu','Kiivitaja')+PIN('ee','Tartu','Laulur&auml;stas',{eb:1})+PIN('ee','Nigula','Sookurg'))}</svg>`,
+ ()=>{const P=['Matsalu','Tartu','Nigula'].map(k=>at('ee',k)),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  /* P207g: frame all three pins (the fixed box cut the Tartu pin) */
+  return `<svg class="ill" viewBox="${cx-126} ${cy-58} 252 116">${DEFS}${MAP('ee',PIN('ee','Matsalu','Kiivitaja')+PIN('ee','Tartu','Laulur&auml;stas',{eb:1})+PIN('ee','Nigula','Sookurg'))}</svg>`},
  ()=>`<svg class="ill" viewBox="0 0 240 110">${DEFS}<rect width="240" height="110" fill="#f2f8f4"/>${['Sookurg','Kiivitaja','Kuldnokk'].map((n,k)=>`${AVC(26,24+k*31,11,n)}<text x="44" y="${28+k*31}" font-size="11" font-weight="600" fill="#222a26">${n}</text><rect x="150" y="${18+k*31}" width="72" height="12" rx="6" fill="#dde4df"/><rect x="150" y="${18+k*31}" width="${[56,30,44][k]}" height="12" rx="6" fill="#2d7a4b"/>`).join('')}</svg>`,
- ()=>{const [x,y]=at('ee','Tartumaa');return `<svg class="ill" viewBox="${x-126} ${y-58} 252 116">${DEFS}${MAP('ee',`<circle cx="${x}" cy="${y}" r="34" fill="rgba(45,122,75,.22)" stroke="#2d7a4b" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M${x} ${y-22}l22 8v13c0 13-9 21-22 25-13-4-22-12-22-25V${y-14}z" fill="#2d7a4b"/><path d="M${x-9} ${y+1}l6 6 12-13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)}</svg>`}];
+ ()=>{const [x,y]=at('ee','Tartumaa'),vx=Math.min(Math.max(x-126,200),480-252);return `<svg class="ill" viewBox="${vx} ${y-58} 252 116">${DEFS}${MAP('ee',`<circle cx="${x}" cy="${y}" r="34" fill="rgba(45,122,75,.22)" stroke="#2d7a4b" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M${x} ${y-22}l22 8v13c0 13-9 21-22 25-13-4-22-12-22-25V${y-14}z" fill="#2d7a4b"/><path d="M${x-9} ${y+1}l6 6 12-13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)}</svg>`}];
 
 
   /* decode every data string once (the file stores Estonian as entities) */
@@ -680,7 +682,7 @@ const whyIll=[
       '</div>' +
       '<div class="ebg-body" data-panel="why" hidden><div class="why"></div></div>' +
       '<div class="ebg-body" data-panel="contact" hidden><div class="contact">' +
-        '<div class="ccard"><h4>Kirjuta Kristianile</h4><p>Tagasiside, koost&ouml;&ouml;pakkumine v&otilde;i lihtsalt tervitus &ndash; k&otilde;ige kiiremini j&otilde;uab kohale e-kiri. Loen iga kirja l&auml;bi.</p>' +
+        '<div class="ccard"><h4>Kirjuta EstBirdsi arendajale</h4><p>Tagasiside, koost&ouml;&ouml;pakkumine v&otilde;i lihtsalt tervitus &ndash; k&otilde;ige kiiremini j&otilde;uab kohale e-kiri. Iga kiri loetakse l&auml;bi.</p>' +
         '<div class="btns"><a href="mailto:' + EMAIL + '">Saada e-kiri</a><a class="sec" href="https://www.instagram.com/' + INSTAGRAM + '/" target="_blank" rel="noopener">Ava Instagram</a></div></div>' +
         '<div class="clist">' +
         '<a class="cl" href="mailto:' + EMAIL + '"><i>' + ICO_MAIL + '</i><div><strong>E-post</strong><small>' + EMAIL + '</small></div></a>' +

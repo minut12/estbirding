@@ -281,7 +281,7 @@ const core=[
    panel(214,46,254,244,T(228,68,13,'K&otilde;ik liigid',B)+T(454,68,9.5,'n&auml;htud 3 / 9',`${G} ${E}`)+`<rect x="228" y="76" width="226" height="5" rx="2.5" fill="#eef2ef"/><rect x="228" y="76" width="75" height="5" rx="2.5" fill="#2d7a4b"/>`+
     ['Rasvatihane','Talvike','Siidisaba','Hallr&auml;stas','Kuldnokk','Sookurg','Kiivitaja','Punarind','Laulur&auml;stas'].map((n,k)=>{const c=k%3,r=Math.floor(k/3),x=228+c*77,y=90+r*64,seen=[0,3,6].includes(k);
      return `<g ${an('popA',`animation-delay:${k*50}ms`,'ctr')}><rect x="${x}" y="${y}" width="71" height="58" rx="8" fill="#fff" stroke="#dde4df"/><rect x="${x}" y="${y}" width="71" height="38" rx="8" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${x}" y="${y}" width="71" height="38" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"${seen?' style="filter:grayscale(1);opacity:.55"':''}/>${T(x+6,y+51,8.5,n,`font-weight="600" ${seen?'fill="#8a958f"':''}`)}${seen?`<circle cx="${x+10}" cy="${y+10}" r="7" fill="#fff"/><path d="M${x+6.5} ${y+10}l2.5 2.5 4.5-5" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`:''}</g>`}).join(''),an('popA','','ctr')))+F1(...sbAt('K&otilde;ik liigid'))},
- {t:'Vaata, kus liiki kohata',p:'Sihtm&auml;rgi ikoon liigi real v&auml;rvib kaardil ruudud, kus liiki praegu k&otilde;ige t&otilde;en&auml;olisemalt n&auml;eb.',vb:'100 30 380 250',
+ {t:'Vaata, kus liiki kohata',p:'Sihtm&auml;rgi ikoon liigi real v&auml;rvib kaardil ruudud, kus liiki praegu k&otilde;ige t&otilde;en&auml;olisemalt kohtab.',vb:'100 30 380 250',
   d:()=>side(search()+row(56,'Sookurg','eile &middot; Nigula')+
    `<rect x="142" y="64" width="18" height="18" rx="5" ${A('s4btn')} fill="#fff" stroke="#2d7a4b"/><circle cx="151" cy="73" r="5" fill="none" stroke="#2d7a4b" stroke-width="1.3"/><circle cx="151" cy="73" r="1.5" fill="#2d7a4b"/>`+
    row(96,'Kiivitaja','t&auml;na &middot; Matsalu')+row(136,'Laulur&auml;stas','2 p &middot; Tartu')+row(176,'Kuldnokk','3 p &middot; P&auml;rnu'))+
@@ -306,7 +306,7 @@ const core=[
 const MIG=[[0,0,1,2,3,3,2,1,0,0,0,0,0,0,0,0,1,2,3,3,2,1,0,0,0,0],[0,1,2,3,3,2,1,1,0,0,0,0,0,0,0,1,1,2,3,2,1,0,0,0,0,0],[0,0,0,1,2,3,3,2,1,0,0,0,0,0,0,0,0,1,2,3,3,2,1,0,0,0]];
 const MC=['#eef2ef','#cfe3d5','#8fc3a0','#2d7a4b'];
 const rand=[
- {t:'T&otilde;en&auml;osus praegu',p:'K&uuml;lgriba nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega. Kuude riba n&auml;itab, millal liiki k&otilde;ige t&otilde;en&auml;olisemalt n&auml;eb.',vb:'0 0 270 290',
+ {t:'T&otilde;en&auml;osus praegu',p:'K&uuml;lgriba nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega. Kuude riba n&auml;itab, millal liiki k&otilde;ige t&otilde;en&auml;olisemalt kohtab.',vb:'0 0 270 290',
   d:()=>side(search()+sbBar(ON('T&otilde;en&auml;osus'))+sbRows())+MAP('ee',stdPins())+NW(
    panel(214,46,254,236,T(230,70,13,'T&otilde;en&auml;osus',B)+T(230,84,9.5,'praegusel perioodil',G)+
     [['Rasvatihane',96,[9,9,8,7,6,6,6,7,8,9,9,9]],['Talvike',71,[6,7,7,6,5,4,4,4,5,6,7,7]],['Hallr&auml;stas',64,[5,5,6,7,6,4,3,4,6,7,6,5]],['Siidisaba',38,[5,4,3,1,0,0,0,0,1,3,5,6]]].map(([n,pc,m],k)=>{const y=96+k*46;
@@ -321,11 +321,12 @@ const rand=[
    [[[57.6,23.9],'Stepikotkas'],[[59.83,22.95],'Lumekakk']].map(([ll,n],i)=>`<g ${an('popA',`animation-delay:${200+i*90}ms`,'ctr')}>${PPIN('ee',geo('ee',ll),n,{lah:1})}</g>`).join(''))+
    PREDPILL(an('colA','--c0:#fff;--c1:#534AB7'),an('predTx','color:#534AB7'))+
    `<g ${an('inA')}><rect x="338" y="230" width="130" height="50" rx="10" fill="#fff" stroke="#dde4df"/><circle cx="352" cy="245" r="5" fill="none" stroke="${VIO}" stroke-width="2.5"/>${T(362,248.5,8.5,'Hooaja kohad')}<circle cx="352" cy="264" r="5" fill="none" stroke="${BLU}" stroke-width="2.5"/>${T(362,262,8,'L&auml;henemas:')}${T(362,272,8,'viimased vaatlused')}</g>`+F1(424,26)}},
- {t:'R&auml;ndeajad',p:'Liigi nime all olev riba n&auml;itab r&auml;ndeaega. Tumeroheline osa on r&auml;nde tipp ja joon t&auml;histab t&auml;nast n&auml;dalat.',vb:'0 40 300 220',
+ {t:'R&auml;ndeajad',p:'Liigi nime all olev riba n&auml;itab aasta kuid. Roheline on kevadr&auml;nne, oran&#382; s&uuml;gisr&auml;nne ja tume joon t&auml;nane p&auml;ev.',vb:'0 40 300 220',
   d:()=>side(search()+[['Sookurg','eile &middot; Nigula'],['Kiivitaja','t&auml;na &middot; Matsalu'],['Laulur&auml;stas','2 p &middot; Tartu']].map((r,k)=>{const y=52+k*58;
     return AVC(26,y+17,12,r[0])+T(46,y+14,12,r[0],'font-weight="600"')+T(46,y+28,9.5,r[1],G)+
-     MIG[k].map((v,j)=>`<rect x="${46+j*5.4}" y="${y+35}" width="4.4" height="8" rx="1.2" fill="${MC[v]}" class="an bot" style="animation-name:eg-growA;animation-delay:${j*25}ms"/>`).join('')+
-     `<line x1="${46+25*5.4+2}" y1="${y+32}" x2="${46+25*5.4+2}" y2="${y+46}" stroke="#b45309" stroke-width="1.6" ${an('inA')}/>`+
+     /* P207e: the row strip is 12 months like the app's .sb-mig: green = spring migration, amber = autumn, faded = edge month, dark line = today */
+     [[0,0,3,1,1,0,0,4,2,2,0,0],[0,3,1,1,0,0,0,4,2,2,4,0],[0,0,3,1,1,0,0,0,2,2,4,0]][k].map((v,j)=>`<rect x="${46+j*12.5}" y="${y+36}" width="11.5" height="6" rx="1" fill="${['#e3e8e5','#2f7d4f','#b45309','#2f7d4f','#b45309'][v]}"${v>2?' opacity=".45"':''} class="an bot" style="animation-name:eg-growA;animation-delay:${j*30}ms"/>`).join('')+
+     `<rect x="${46+150*(355/365)-1}" y="${y+33}" width="2" height="12" rx="1" fill="#1f3a2a" ${an('inA')}/>`+
      (k===2?`<g ${an('popB','','ctr')}>${pill(120,y+5,'hinnang','#eef2ef','#6c7f74')}</g>`:'')+`<line x1="10" y1="${y+52}" x2="190" y2="${y+52}" stroke="#eef2ef"/>`}).join(''))+MAP('ee',stdPins(3))+
    panel(220,40,246,190,AVC(240,60,10,'Sookurg')+T(256,64,12,'R&auml;ndeajad &middot; Sookurg',B)+
     MIG[0].map((v,j)=>`<rect x="${234+j*8.4}" y="${176-v*26-4}" width="6.4" height="${v*26+4}" rx="2" fill="${MC[v]}"/>`).join('')+
@@ -333,7 +334,7 @@ const rand=[
     T(234+18.5*8.4,88,9.5,'tipp',`fill="#2d7a4b" ${B} ${M}`)+
     `<line x1="${234+25*8.4+3}" y1="90" x2="${234+25*8.4+3}" y2="180" stroke="#b45309" stroke-width="1.6"/>`+T(234+25*8.4+3,214,9.5,'t&auml;na',`fill="#b45309" ${M}`)+
     T(234,214,9.5,'kevad',G)+T(234+16*8.4,214,9.5,'s&uuml;gis',G),an('popB','','ctr'))},
- {t:'Kevadr&auml;nne',p:'K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; avab k&uuml;lgribal sel kevadel saabunud liigid. Ajajoon n&auml;itab r&auml;ndeaega ja esimest vaatlust.',vb:'0 0 270 290',
+ {t:'Kevadr&auml;nne',p:'K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; n&auml;itab k&uuml;lgribal sel kevadel saabunud liike. Ajajoon n&auml;itab r&auml;ndeaega ja esimest vaatlust.',vb:'0 0 270 290',
   d:()=>side(search()+sbBar(ON('Kevadr&auml;nne'))+`<g ${an('outA')}>${sbRows()}</g>`+
    `<g ${an('inA')}><rect x="8" y="90" width="184" height="206" rx="10" fill="#fff" stroke="#dde4df"/><rect x="8" y="90" width="184" height="40" rx="10" fill="#fbf5ec"/>`+
     T(18,107,11,'Kevadr&auml;nne',`${B} fill="#5b4423"`)+T(18,121,7.5,'Saabumised &middot; Elurikkuse andmetel','fill="#8a6b4f"')+`<path d="M178 102l6 6M184 102l-6 6" stroke="#8a6b4f" stroke-width="1.5" stroke-linecap="round"/>`+
@@ -343,7 +344,7 @@ const rand=[
      `<line x1="40" y1="${y+26}" x2="182" y2="${y+26}" stroke="#f0d9b8" stroke-width="2"/><rect x="${40+st*1.3}" y="${y+22}" width="${(e-st)*1.3}" height="8" rx="4" fill="#f6e3c4"/>
      <circle cx="${40+f*1.3}" cy="${y+26}" r="4" fill="#5b4423" ${an('popA',`animation-delay:${k*120}ms`,'ctr')}/>`}).join('')+`</g>`)+
    MAP('ee',stdPins())+F1(...sbAt('Kevadr&auml;nne'))},
- {t:'Oodatavad r&auml;ndajad',p:'Kaardi avamisel n&auml;ed liike, kelle r&auml;nne k&auml;ib sel n&auml;dalal. Akna saab t&auml;naseks sulgeda v&otilde;i &uuml;ksiku liigi peita.',vb:'205 10 270 285',still:'-3.1s',
+ {t:'Oodatavad r&auml;ndajad',p:'Kaardi avamisel n&auml;ed liike, kelle r&auml;ndeaeg praegu k&auml;ib. Nupp &bdquo;&Auml;ra t&auml;na teavitust rohkem kuva&ldquo; peidab akna t&auml;naseks. &Uuml;ksiku liigi saad loendist peita.',vb:'205 10 270 285',still:'-3.1s',
   d:()=>{const rows=[['Siidisaba','r&auml;nde tipp','#e4f1e8','#1f5a36',[1,2,4,6,7,6,5,4]],['Talvike','r&auml;nde algus','#eef6f0','#2d7a4b',[0,1,1,2,3,4,4,5]],['Hallr&auml;stas','tipp m&ouml;&ouml;das','#f1f4f2','#4a5852',[6,7,5,4,3,2,2,1]],['Lumekakk','hinnang','#eef2ef','#6c7f74',[0,1,1,1,2,1,1,0]]];
    const R=(r,k)=>{const y=72+k*44;return AVC(238,y+14,11,r[0])+T(256,y+12,11,r[0],'font-weight="600"')+pill(256,y+18,r[1],r[2],r[3])+
      r[4].map((v,j)=>`<rect x="${366+j*8}" y="${y+26-v*3}" width="6" height="${v*3+2}" rx="1.5" fill="${j===4?'#2d7a4b':'#cfe3d5'}"/>`).join('')+
@@ -351,7 +352,7 @@ const rand=[
    return side(search()+sbBar()+sbRows())+MAP('ee',stdPins())+panel(214,20,254,268,T(228,40,9,'Linnuliigid &middot; 21.12&ndash;27.12',G)+T(228,58,13.5,'Oodatavad r&auml;ndajad',B)+T(452,44,16,'&times;',`${G} ${M}`)+
     R(rows[0],0)+`<g ${an('outA')}>${R(rows[1],1)}</g><g ${an('slideA','--dy:-44px')}>${R(rows[2],2)}${R(rows[3],3)}</g>`+
     `<rect x="228" y="252" width="226" height="26" rx="8" fill="#f2f8f4" stroke="#dde4df"/>${T(341,269,10,'&Auml;ra t&auml;na teavitust rohkem kuva',`font-weight="600" ${M}`)}`,an('outB'))+F2(448,130,341,265)}},
- {t:'Tuulekaart',p:'K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab Windy tuulekaardi. V&auml;rv n&auml;itab tuule tugevust ja valged jooned tuule suunda. P&auml;rituul soodustab r&auml;nnet.',vb:'0 0 270 290',
+ {t:'Tuulekaart',p:'K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab Windy tuulekaardi. V&auml;rv n&auml;itab tuule kiirust ja valged jooned tuule suunda. P&auml;rituul soodustab lindude r&auml;nnet.',vb:'0 0 270 290',
   d:()=>side(search()+sbBar(ON('Tuulekaart'))+sbRows())+MAP('ee',stdPins())+
    (narrow?WND(4,4,262,282,{attr:an('popA','','ctr')}):WND(236,12,232,196,{attr:an('popA','','ctr')}))+F1(...sbAt('Tuulekaart'))},
 ];
@@ -365,7 +366,7 @@ const eu=[
   d:()=>{const ch=euChips();const [cx,cy]=euChips.soome;const [fx,fy]=geo('eu',[61.8,26.0]);const L=[['Siidisaba','Soome &middot; t&auml;na','',1,0],['Habekakk','Rootsi &middot; eile','SR',0],['Stepikotkas','Poola &middot; 2 p','MR',0],['Lumekakk','Soome &middot; 3 p','R',1,-80],['Punanokk-vart','L&auml;ti &middot; 4 p','SR',0]];
    return side(search()+ch+L.map((r,k)=>`<g ${r[3]?(r[4]?an('slideA',`--dy:${r[4]}px`):''):an('outA')}>${row(96+k*40,r[0],r[1],{plain:1,rar:r[2]})}</g>`).join(''))+
     MAP('eu',`<ellipse cx="${fx}" cy="${fy}" rx="46" ry="66" fill="#2d7a4b" fill-opacity=".22" stroke="#2d7a4b" stroke-width="2" ${an('inA')}/>`+PIN('eu','Helsinki','Siidisaba')+PIN('eu','Kuopio','Lumekakk')+`<g ${an('outA')}>${PIN('eu','Stockholm','Habekakk')+PIN('eu','Gdansk','Stepikotkas')+PIN('eu','Riga','Punanokk-vart')}</g>`)+F1(cx,cy)}},
- {t:'Riigiti v&otilde;i uusim riik',p:'Valik &bdquo;M&auml;rgised&ldquo; otsustab, kas liigil on m&auml;rk igas riigis v&otilde;i ainult seal, kus teda viimati n&auml;hti.',vb:'0 20 370 250',
+ {t:'Riigiti v&otilde;i uusim riik',p:'Valik &bdquo;M&auml;rgised&ldquo; m&auml;&auml;rab, kas liigil on m&auml;rk igas riigis v&otilde;i ainult seal, kus teda viimati n&auml;hti.',vb:'0 20 370 250',
   d:()=>{const [hx,hy]=at('eu','Helsinki'),[sx,sy]=at('eu','Stockholm'),[rx,ry]=at('eu','Riga');
    return side(search()+T(14,58,10.5,'M&auml;rgised','font-weight="600"')+`<rect x="14" y="64" width="128" height="24" rx="12" fill="#f2f8f4" stroke="#dde4df"/><g ${an('slideA','--dx:62px')}><rect x="16" y="66" width="62" height="20" rx="10" fill="#fff" stroke="#2d7a4b"/></g>`+
    T(47,80,9.5,'Riigiti',`font-weight="600" ${M}`)+T(110,80,9.5,'Uusim riik',`font-weight="600" ${M}`)+
@@ -386,7 +387,7 @@ const eu=[
     `<g ${an('popA','','ctr')}><circle cx="${kx}" cy="${ky}" r="17" fill="none" stroke="#222a26" stroke-width="2"/></g>`+
     `<g ${an('popB','','ctr')}><circle cx="${bx}" cy="${by}" r="24" fill="rgba(180,83,9,.14)" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 3"/>${PIN('eu','Bialowieza','Habekakk')}${pill(bx-29,by+18,'ligikaudne','#fff','#8a4b06',58)}</g>`)+
     panel(214,40,200,70,T(228,62,12,'Stepikotkas',B)+T(228,78,9,'allikad',G)+pill(228,84,'eBird',TEAL,'#fff',40)+pill(272,84,'Tarsiger','#6d5bd0','#fff',52)+pill(328,84,'LOFK','#b45309','#fff',40),an('popB','','ctr'))}},
- {t:'Mitu liiki &uuml;hes kohas',p:'Kui samas kohas on mitu liiki, n&auml;ed &uuml;ht m&auml;rki numbriga. Vajuta sellele ja m&auml;rgid avanevad ringina.',vb:'200 0 280 290',
+ {t:'Mitu liiki &uuml;hes kohas',p:'Kui samas kohas on mitu liiki, on kaardil &uuml;ks m&auml;rk ja selle juures arv &bdquo;+N&ldquo;. Vajuta m&auml;rgile ja liigid asetuvad ringikujuliselt selle &uuml;mber.',vb:'200 0 280 290',
   d:()=>{const [cx,cy]=at('eu','Eesti');const D=[[-46,-34,'Siidisaba'],[46,-34,'Habekakk'],[-46,34,'Lumekakk'],[46,34,'Talvike']];
    return side(search()+plainRows([['Siidisaba','Eesti &middot; t&auml;na'],['Habekakk','Eesti &middot; t&auml;na','SR'],['Lumekakk','Eesti &middot; t&auml;na','R'],['Talvike','Eesti &middot; t&auml;na']]))+
     MAP('eu',D.map(([dx,dy])=>`<line x1="${cx}" y1="${cy}" x2="${cx+dx}" y2="${cy+dy}" stroke="#222a26" stroke-width="1.4" ${an('inA')}/>`).join('')+
@@ -406,7 +407,7 @@ const rl=[
  {t:'Haruldused &uuml;hes nimekirjas',p:'Rariliin n&auml;itab Eesti haruldaste liikide v&auml;rskeimaid vaatlusi Elurikkusest ja eBirdist. Pildi nurgas on haruldusaste R, SR v&otilde;i MR.',vb:'0 0 300 260',
   d:()=>side(search()+RL.map((r,k)=>`<g ${an('inA',`animation-delay:${-1100+k*220}ms`)}>${row(56+k*40,r[0],r[1],{plain:1,rar:r[2],eb:r[3]})}</g>`).join(''))+
    MAP('ee',RL.map((r,k)=>`<g ${an('popA',`animation-delay:${-1100+k*220}ms`,'ctr')}>${PIN('ee',r[4],r[0],{eb:r[3]})}</g>`).join(''))},
- {t:'Viimased vaatlused',p:'Kaardi avamisel n&auml;ed viimase n&auml;dala leide. Liigi nimele vajutades liigub kaart selle vaatluseni.',vb:'200 0 280 290',
+ {t:'Viimased vaatlused',p:'Kaardi avamisel n&auml;ed viimase seitsme p&auml;eva haruldusi. Liigi nimele vajutades liigub kaart selle vaatluseni.',vb:'200 0 280 290',
   d:()=>{const [tx,ty]=at('ee','Tartumaa');const dx=330-tx,dy=190-ty;
    return MAP('ee',RL.map(r=>PIN('ee',r[4],r[0],{eb:r[3],fresh:r[0]==='Habekakk'})).join(''),90,an('slideA',`--dx:${dx}px;--dy:${dy}px`))+side(search()+plainRows(RL.map(r=>[r[0],r[1],r[2],r[3]])))+
    panel(214,16,252,118,T(228,38,12.5,'Viimased vaatlused',B)+T(228,52,9.5,'viimase 7 p&auml;eva jooksul',G)+
@@ -424,7 +425,7 @@ const rl=[
    `<g ${an('outA')}>${row(160,'Habekakk','t&auml;na &middot; Tartumaa',{plain:1,rar:'SR'})}${row(240,'Lumekakk','2 p &middot; Hiiumaa',{plain:1,rar:'R'})}</g>`+
    `<g ${an('slideA','--dy:-40px')}><g ${an('slideB','--dy:-40px')}>${row(200,'Mustlagle','3 p &middot; P&auml;rnumaa',{plain:1,rar:'R',eb:1})}</g></g>`)+
    MAP('ee',PIN('ee','Saaremaa','Stepikotkas',{eb:1})+PIN('ee','Parnumaa','Mustlagle',{eb:1})+`<g ${an('outA')}>${PIN('ee','Tartumaa','Habekakk')+PIN('ee','Hiiumaa','Lumekakk')}</g>`)+F2(168,68,158,98)},
- {t:'Talverarid',p:'Talvel, detsembrist veebruarini, lisandub jaotis &bdquo;Talverarid&ldquo;. L&uuml;liti n&auml;itab v&otilde;i peidab need liigid.',vb:'0 20 300 280',
+ {t:'Talverarid',p:'Talverarid on liigid, mis on Eestis haruldased ainult talvel. Nende vaatlused 1. detsembrist veebruari l&otilde;puni on nimekirjas eraldi jaotises. L&uuml;liti n&auml;itab v&otilde;i peidab need.',vb:'0 20 300 280',
   d:()=>side(search()+plainRows(RL.slice(0,2).map(r=>[r[0],r[1],r[2],r[3]]))+`<rect x="0" y="140" width="200" height="34" fill="#f2f8f4"/>`+flake(20,157)+T(32,161,10.5,'Talverarid','font-weight="600"')+sw(156,149,...SWON)+
    `<g ${an('inA')}>${T(14,196,10,'Talverarid',`${B} fill="#3b5f86"`)}</g>`+
    [['Habekakk','Talvine teade','SR'],['Lumekakk','Talvine teade','R']].map((r,k)=>`<g ${an('popA',`animation-delay:${k*140}ms`,'ctr')}>${AVC(26,218+k*40,12,r[0])}${T(46,215+k*40,12,r[0],'font-weight="600"')}${pill(46,221+k*40,r[1],'#e8f0fa','#3b5f86')}</g>`).join(''))+
@@ -441,14 +442,14 @@ const rl=[
 
 /* ===== &Uuml;levaade ===== */
 const ulevaade=[
- {t:'P&auml;eva &uuml;levaade',p:'&Uuml;levaade koondab haruldased vaatlused Eestist ja naabermaadest. &Uuml;lal on p&auml;eva arvud ja &uuml;levaade uueneb iga p&auml;ev.',vb:'90 0 300 300',
+ {t:'&Uuml;levaade l&uuml;hidalt',p:'&Uuml;levaade koondab viimase kahe n&auml;dala haruldused Eestis ja naabermaades. &Uuml;lal on nende arv. &Uuml;levaade uueneb kaks korda p&auml;evas.',vb:'90 0 300 300',
   d:()=>OVHEAD({tile:i=>an('popA',`animation-delay:${i*120}ms`,'ctr')})+T(96,122,9.5,'Habekakk on Tartumaal juba kolmandat p&auml;eva.',`fill="#4a5852" ${an('inA')}`)+
    `<g transform="translate(0 18)">${tabsRow(116,OVT,0)}</g>`+
    OCARD(166,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus',{attr:an('inA','animation-delay:150ms')})+OCARD(234,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird',{attr:an('inA','animation-delay:300ms')})},
- {t:'Eesti haruldused',p:'Vahekaardil &bdquo;Eesti&ldquo; on viimase aja haruldused. Nupp &bdquo;N&auml;ita kaardil&ldquo; avab vaatluse kaardil.',vb:'90 0 300 300',
+ {t:'Eesti haruldused',p:'Vahekaardil &bdquo;Eesti&ldquo; on viimase kahe n&auml;dala haruldused. Nupp &bdquo;N&auml;ita kaardil&ldquo; n&auml;itab vaatlust kaardil.',vb:'90 0 300 300',
   d:()=>OVHEAD()+tabsRow(110,OVT,0)+OCARD(142,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus',{btnAttr:an('colA')})+OCARD(210,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')+
    MINIMAP(110,128,260,150,'Tartumaa','Habekakk',an('popB','','ctr'))+F1(334,189)},
- {t:'Euroopa haruldused',p:'Vahekaardil &bdquo;Euroopa&ldquo; on haruldused naaberriikidest ja mujalt Euroopast. Iga liik on eraldi kaardil.',vb:'90 0 300 300',
+ {t:'Euroopa haruldused',p:'Vahekaardil &bdquo;Euroopa&ldquo; on haruldused naaberriikidest ja mujalt Euroopast.',vb:'90 0 300 300',
   d:()=>{const L=tabX(OVT);return OVHEAD()+tabsRow(110,OVT,0,{under:()=>`<g ${an('slideA',`--dx:${L[1].x-L[0].x}px`)}><rect x="${L[0].x}" y="130" width="${L[1].w}" height="2.5" rx="1" fill="#2d7a4b"/></g>`})+
    `<g ${an('outA')}>${OCARD(142,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus')+OCARD(210,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')}</g>`+
    `<g ${an('inA')}>${OCARD(142,'Lumekakk','Super rari','Soome &middot; t&auml;na &middot; eBird')+OCARD(210,'Punanokk-vart','Rari','L&auml;ti &middot; eile &middot; eBird')}</g>`+F1(L[1].x+L[1].w/2,124)}},
@@ -458,7 +459,7 @@ const ulevaade=[
     return `<g ${an('inA',`animation-delay:${k*140}ms`)}>${T(96,y+9,8.5,g,`${B} fill="#534AB7"`)}<rect x="96" y="${y+13}" width="288" height="38" rx="9" fill="#fff" stroke="#dde4df"/>${AVC(114,y+32,11,n)}`+
      T(132,y+28,10.5,n,B)+T(132,y+42,8,meta,G)+`<rect x="330" y="${y+21}" width="46" height="20" rx="10" fill="#efeefb"/>`+T(353,y+35,10,'~'+pc+'%',`${B} ${M} fill="#534AB7"`)+
      (k===2?[2,3,1,0,0,0,0,0,0,1,4,5].map((v,j)=>`<rect x="${250+j*6}" y="${y+44-v*2.4}" width="4" height="${v*2.4+1}" rx="1" fill="${j===11?'#534AB7':'#cfcbf2'}"/>`).join(''):'')+`</g>`}).join('')}},
- {t:'Hinda ennustust',p:'Ennustuse kaardil vasta k&uuml;simusele &bdquo;Kas ennustus oli &otilde;ige?&ldquo;. L&uuml;hike m&auml;rkus aitab j&auml;rgmist ennustust parandada.',vb:'90 0 300 300',pr:1,
+ {t:'Hinda ennustust',p:'Ennustuse juures vasta k&uuml;simusele &bdquo;Kas ennustus oli &otilde;ige?&ldquo;. L&uuml;hike m&auml;rkus aitab j&auml;rgmist ennustust parandada.',vb:'90 0 300 300',pr:1,
   d:()=>{const R=[['&otilde;ige','#059669'],['osaliselt','#f59e0b'],['vale','#dc2626'],['v&otilde;imatu','#78716c']];
    return OVHEAD()+tabsRow(110,OVT,2)+`<rect x="96" y="140" width="288" height="152" rx="10" fill="#fff" stroke="#dde4df"/>${AVC(120,164,14,'Habekakk')}`+T(142,162,11.5,'Habekakk',B)+T(142,177,9,'Tartumaa &middot; Juba Eestis',G)+
     `<rect x="330" y="152" width="46" height="20" rx="10" fill="#efeefb"/>`+T(353,166,10,'~60%',`${B} ${M} fill="#534AB7"`)+
@@ -487,6 +488,11 @@ const uudised=[
    `<g ${an('outA')}>${T(337,59,9,'eesti keeles',`font-weight="600" ${M} fill="#2d7a4b"`)}</g><g ${an('inA')}>${T(337,59,9,'originaal',`font-weight="600" ${M}`)}</g>`+
    `<rect x="96" y="112" width="288" height="96" rx="10" fill="#dde4df"/><image href="${esc(avUrl('Siidisaba'))}" x="96" y="112" width="288" height="96" preserveAspectRatio="xMidYMid slice" clip-path="url(#egTile)"/>`+
    [0,1,2,3].map(k=>`<rect x="96" y="${222+k*16}" width="${[288,270,280,170][k]}" height="7" rx="3.5" fill="#e6ebe8"/>`).join('')+F1(337,55)},
+ {t:'Viimased ja arhiiv',p:'Vaade &bdquo;Viimased&ldquo; n&auml;itab viimase kahe n&auml;dala uudiseid. Vanemad uudised liiguvad ise vaatesse &bdquo;Arhiiv&ldquo;.',vb:'90 0 300 300',
+  d:()=>PAGE('Uudised')+`<rect x="96" y="44" width="150" height="26" rx="8" fill="#eef2ef"/><rect x="99" y="47" width="72" height="20" rx="6" fill="#fff" ${an('outA')}/><rect x="171" y="47" width="72" height="20" rx="6" fill="#fff" ${an('inA')}/>`+
+   T(135,61,9.5,'Viimased','font-weight="600" text-anchor="middle"')+T(207,61,9.5,'Arhiiv','font-weight="600" text-anchor="middle"')+
+   `<g ${an('outA')}>${NCARD(82,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')}${NCARD(144,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')}</g>`+
+   `<g ${an('inA')}>${NCARD(82,'Sookurg','S&uuml;gisr&auml;nde kokkuv&otilde;te','EO&Uuml; &middot; 4 n&auml;dalat')}${NCARD(144,'Kiivitaja','Linnuretk Saaremaale','EO&Uuml; &middot; 2 kuud')}</g>`+F1(207,57)},
  {t:'Otsing ja artikkel',p:'Otsing leiab uudised m&auml;rks&otilde;na j&auml;rgi. Uudisele vajutades avaneb artikkel ja nupp &bdquo;Ava originaal&ldquo; viib algallikasse.',vb:'90 0 300 300',
   d:()=>PAGE('Uudised')+srcChips(44,-1)+`<g ${an('outB')}>`+SRCH(74)+`<g ${an('inA')}>${SRCH(74,'vaatlus')}</g>`+TRICON(352,75)+
    NCARD(110,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+`<g ${an('outA')}>${NCARD(172,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')}${NCARD(234,'Kiivitaja','EO&Uuml; kutsub linnuretkele Matsallu','EO&Uuml; &middot; 5 p')}</g></g>`+
@@ -527,17 +533,17 @@ const app=[
     `<g ${an('midA')}>${osm('eu')}${PIN('eu','Helsinki','Siidisaba')+PIN('eu','Stockholm','Habekakk')+PIN('eu','Gdansk','Stepikotkas')}</g>`)+
    `<rect x="226" y="12" width="232" height="28" rx="14" fill="#fff" stroke="#dde4df"/><g ${an('slideA','--dx:77px')}><g ${an('slideB','--dx:77px')}><rect x="229" y="15" width="74" height="22" rx="11" fill="#e4f1e8" stroke="#2d7a4b"/></g></g>`+
    T(266,30,10,'Linnuliigid',`font-weight="600" ${M}`)+T(342,30,10,'Euroopa',`font-weight="600" ${M}`)+T(419,30,10,'Rariliin',`font-weight="600" ${M}`)+F2(342,26,419,26)},
- {t:'Juhend igal vahekaardil',p:'K&uuml;sim&auml;rgiga nupp avab selle juhendi. See on olemas kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.',vb:'90 0 300 300',
+ {t:'Juhend igal vahekaardil',p:'Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi. See on olemas kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.',vb:'90 0 300 300',
   d:()=>PAGE('Uudised')+srcChips(44,-1)+NCARD(76,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+NCARD(138,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')+
-   `<circle cx="370" cy="24" r="13" fill="#fff" stroke="#dde4df"/>${T(370,29,13,'?',`${B} ${M} fill="#2d7a4b"`)}<circle cx="370" cy="24" r="13" fill="none" stroke="#2d7a4b" stroke-width="2" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/>`+
+   `<circle cx="370" cy="24" r="13" fill="#e4f1e8"/><g transform="translate(360.4 14.4) scale(.8)" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#2d7a4b" stroke="none" d="M15.6 12.6l-1.9-.6c-.5-1.2-1.7-1.9-3-1.8-1.9.2-3.3 1.8-3.4 3.7L2.4 19.6l4.3-1.4c.9 1 2.3 1.6 3.7 1.5 2.9-.2 4.9-2.9 4.6-5.9z"/><path d="M14 2.5h7a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 0 1-1.5 1.5h-3.5l-2.3 2v-2H14a1.5 1.5 0 0 1-1.5-1.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M16.2 5.1a1.3 1.3 0 1 1 1.9 1.1c-.4.2-.6.5-.6.9" stroke-width="1.8"/></g><circle cx="370" cy="24" r="13" fill="none" stroke="#2d7a4b" stroke-width="2" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/>`+
    panel(110,60,264,170,`<rect x="124" y="74" width="30" height="30" rx="8" fill="#2d7a4b"/>`+T(164,88,12,'EstBirds &mdash; juhend',B)+T(164,101,8.5,'P&otilde;hit&otilde;ed saad selgeks minutiga.',G)+
     [['&Uuml;levaade',0],['Uudised',1],['&Uuml;ritused',0]].map(([n,on],i)=>{const x=124+i*76;return `<rect x="${x}" y="114" width="70" height="22" rx="11" fill="${on?'#2d7a4b':'#fff'}" stroke="${on?'#2d7a4b':'#dde4df'}"/>`+T(x+35,129,9.5,n,`font-weight="600" ${M} fill="${on?'#fff':'#222a26'}"`)}).join('')+
     `<rect x="124" y="146" width="236" height="72" rx="8" fill="#f2f8f4"/>`+[0,1,2].map(k=>`<rect x="134" y="${158+k*16}" width="${[200,170,120][k]}" height="7" rx="3.5" fill="#dde4df"/>`).join(''),an('popA','','ctr'))+F1(370,24)},
- {t:'Ilma v&otilde;rguta',p:'Ka ilma v&otilde;rguta n&auml;ed viimati laaditud vaatlusi ja kaarti. Uued andmed tulevad, kui v&otilde;rk on tagasi.',vb:'200 0 280 290',
+ {t:'Ilma v&otilde;rguta',p:'Ilma internetita n&auml;ed viimati laaditud vaatlusi, kaarte, uudiseid ja &uuml;ritusi. Kui &uuml;hendus taastub, tulevad uued andmed.',vb:'200 0 280 290',
   d:()=>side(search()+sbBar()+sbRows())+MAP('ee',stdPins()+`<g ${an('inB')}>${PIN('ee','Tallinn','Sookurg',{fresh:1})}</g>`)+
    `<g ${an('popA','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#dde4df"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#6c7f74" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#6c7f74"/><path d="M428 28l24 24" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/></g>`+
    `<g ${an('popB','','ctr')}><circle cx="440" cy="40" r="20" fill="#fff" stroke="#2d7a4b"/><path d="M428 38a17 17 0 0 1 24 0M432 43a11 11 0 0 1 16 0" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round"/><circle cx="440" cy="49" r="2" fill="#2d7a4b"/></g>`},
- {t:'Sinu asukoht',p:'Seadetes saad sisse l&uuml;litada valiku &bdquo;N&auml;ita minu asukohta&ldquo;. Siis n&auml;ed oma asukohta Linnuliigid kaardil.',vb:'0 20 340 240',
+ {t:'Sinu asukoht',p:'Seadetes saad sisse l&uuml;litada valiku &bdquo;N&auml;ita minu asukohta&ldquo;. Siis n&auml;ed oma asukohta Linnuliikide kaardil.',vb:'0 20 340 240',
   d:()=>{const [ux,uy]=at('ee','Tartu');return side(T(14,32,15,'Seaded',B)+T(14,60,10,'Kaart',`${B} ${G}`)+`<rect x="10" y="70" width="180" height="58" rx="10" fill="#fff" stroke="#dde4df"/><rect x="20" y="84" width="28" height="28" rx="7" fill="#e4f1e8"/>`+
    `<path d="M34 106s6-5 6-10a6 6 0 0 0-12 0c0 5 6 10 6 10z" fill="none" stroke="#2d7a4b" stroke-width="1.6"/>`+T(56,96,10,'N&auml;ita minu asukohta','font-weight="600"')+T(56,110,8.5,'GPS Linnuliigid (EE)',G)+T(56,121,8.5,'kaardil',G)+
    sw(156,90,...SWON)+`<rect x="10" y="138" width="180" height="58" rx="10" fill="#fff" stroke="#dde4df"/><rect x="20" y="152" width="28" height="28" rx="7" fill="#e4f1e8"/>`+T(56,164,10,'Elurikkuse vaatleja nimi','font-weight="600"')+T(56,179,8.5,'Liigiinfo n&auml;itab sinu vaatlust',G))+
@@ -557,27 +563,26 @@ const IC={
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'};
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const REF=[
- ['map','Linnuliigid kaart','Otsing, liigi rida, m&auml;rgid kaardil',[
+ ['map','Linnuliikide kaart','Otsing, liigi rida, m&auml;rgid kaardil',[
   ['Otsing','Leiab liigi eesti nime j&auml;rgi. Otsingukast on k&uuml;lgriba &uuml;laosas.'],
-  ['Liigi rida','Igal liigil on oma rida: pilt, nimi ja viimane vaatlus. Nime all olev riba n&auml;itab r&auml;ndeaega ja jooksvat n&auml;dalat.'],
+  ['Liigi rida','Igal liigil on oma rida: pilt, nimi ja viimane vaatlus. Nime all olev riba n&auml;itab r&auml;ndekuid ja t&auml;nast p&auml;eva.'],
   ['Haruldusaste','Pildi nurgas olev t&auml;ht n&auml;itab haruldust: R on haruldane, SR v&auml;ga haruldane ja MR eriti haruldane liik.'],
   ['Nupud real','Ava Elurikkuses, GBIF, t&otilde;en&auml;osuse kaart, teavituse kell ja nool, mis avab rea.'],
-  ['Avatud rida','Avatud real on nupp &bdquo;Arvuta t&otilde;en&auml;osus&ldquo;, liigiinfo, kevadine saabumine, r&auml;ndeajad ning viimase vaatluse asukoht ja andmed.'],
+  ['Avatud rida','Rea avamisel n&auml;ed nuppu &bdquo;Arvuta t&otilde;en&auml;osus&ldquo;, liigiinfot, kevadist saabumist, r&auml;ndeaegu ning viimase vaatluse kohta ja andmeid.'],
   ['N&auml;htud liigid','Nimele vajutades m&auml;rgid liigi n&auml;htuks. Filtrite all olev l&uuml;liti &bdquo;Peida n&auml;htud liigid&ldquo; peidab need nimekirjast ja kaardilt.'],
   ['K&otilde;ik liigid','K&uuml;lgriba nupp &bdquo;K&otilde;ik liigid&ldquo; avab k&otilde;ik liigid piltidega ruudustikuna. N&auml;htud liigid on hallid ja loendur n&auml;itab, mitu oled n&auml;inud.'],
   ['Filtrid','L&uuml;liti &bdquo;7p&ldquo; j&auml;tab alles viimase seitsme p&auml;eva vaatlused. Nupp &bdquo;Uuenda Elurikkusest&ldquo; laadib vaatlused kohe uuesti. Viimase uuenduse aeg on kirjas samas.'],
   ['eBird EE','K&uuml;lgriba nupp &bdquo;eBird EE&ldquo; lisab kaardile eBirdi vaatlused Eestist. Need on eraldi m&auml;rgiga.'],
-  ['M&auml;rgid kaardil','T&auml;nased ja eilsed vaatlused on kaardil r&otilde;ngaga, vanemad on tuhmimad. V&auml;rskeimad m&auml;rgid on pealmised.'],
+  ['M&auml;rgid kaardil','T&auml;nase vaatluse m&auml;rgil on vilkuv roheline r&otilde;ngas, eilse m&auml;rgil heleroheline r&otilde;ngas. Kui l&uuml;liti &bdquo;7p&ldquo; on sees, on vanemad m&auml;rgid tuhmimad. V&auml;rskemad m&auml;rgid on pealmised.'],
   ['Tundlikud liigid','Tundlike liikide puhul n&auml;idatakse ainult valda v&otilde;i leiukohta. Pesapaiku ei n&auml;idata kunagi.']]],
  ['trend','Ennustus ja r&auml;nne','T&otilde;en&auml;osus, r&auml;ndeajad, kevadr&auml;nne',[
   ['T&otilde;en&auml;osus','K&uuml;lgriba nupp &bdquo;T&otilde;en&auml;osus&ldquo; avab liikide nimekirja koos t&otilde;en&auml;osusega praegusel perioodil. Iga liik on eraldi real.'],
   ['T&otilde;en&auml;osuse kaart','Sihtm&auml;rgi ikoon v&auml;rvib kaardil ruudud selle j&auml;rgi, kui t&otilde;en&auml;oliselt liiki seal praegu kohtab.'],
-  ['Ennusta','Nupp &bdquo;Ennusta&ldquo; valib liigi ennustuse jaoks. See on n&auml;htav ainult siis, kui ennustus on sisse l&uuml;litatud.'],
-  ['R&auml;ndeajad','Kevad- ja s&uuml;gisr&auml;nde aken n&auml;dalate kaupa: algus, tipp ja l&otilde;pp. Hall silt &bdquo;hinnang&ldquo; t&auml;hendab, et aeg on hinnanguline.'],
-  ['Kevadr&auml;nne','K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; avab k&uuml;lgribal sel kevadel saabunud liigid ja nende esimese vaatluse Elurikkuses.'],
-  ['Oodatavad r&auml;ndajad','Kaardi avamisel n&auml;ed selle n&auml;dala oodatavaid r&auml;ndajaid. Akna saab t&auml;naseks sulgeda v&otilde;i &uuml;ksiku liigi peita.'],
+  ['R&auml;ndeajad','Avatud real n&auml;ed kevad- ja s&uuml;gisr&auml;nde aega n&auml;dalate kaupa: algust, tippu ja l&otilde;ppu. Hall silt &bdquo;hinnang&ldquo; t&auml;hendab, et aeg on hinnatud.'],
+  ['Kevadr&auml;nne','K&uuml;lgriba nupp &bdquo;Kevadr&auml;nne&ldquo; n&auml;itab k&uuml;lgribal sel kevadel saabunud liike ja nende esimest vaatlust Elurikkuses.'],
+  ['Oodatavad r&auml;ndajad','Kaardi avamisel n&auml;ed liike, kelle r&auml;ndeaeg praegu k&auml;ib. Nupp &bdquo;&Auml;ra t&auml;na teavitust rohkem kuva&ldquo; peidab akna t&auml;naseks. &Uuml;ksiku liigi saad loendist peita.'],
   ['Ennustuse kiht','Nupp &bdquo;Ennustus&ldquo; kaardi paremas &uuml;lanurgas lisab kaardile hooaja kohad ja l&auml;henevad linnud. Lillad m&auml;rgid on hooaja kohad koos v&otilde;imalusega protsentides, sinised on l&auml;henevate lindude viimased vaatlused.'],
-  ['Tuulekaart','K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab kaardi nurgas Windy tuulekaardi. V&auml;rv n&auml;itab tuule tugevust ja valged jooned suunda. Nupud S, M ja L muudavad akna suurust, X sulgeb selle. Telefonis avaneb tuulekaart kogu ekraanil.']]],
+  ['Tuulekaart','K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab kaardi nurgas Windy tuulekaardi. V&auml;rv n&auml;itab tuule kiirust ja valged jooned suunda. Nupud S, M ja L muudavad akna suurust, X sulgeb selle. Telefonis avaneb tuulekaart kogu ekraanil.']]],
  ['globe','Euroopa','Riigid, m&auml;rgised, allikad',[
   ['Riigid','Riigi nupud j&auml;tavad alles &uuml;he riigi vaatlused. &bdquo;K&otilde;ik&ldquo; n&auml;itab k&otilde;iki riike.'],
   ['M&auml;rgised','&bdquo;Riigiti&ldquo; paneb liigile m&auml;rgi igasse riiki, &bdquo;Uusim riik&ldquo; ainult sinna, kus teda viimati n&auml;hti.'],
@@ -585,28 +590,29 @@ const REF=[
   ['Liigi kaart','Riik, koht, vaatluste arv ja kas liik on r&auml;ndel. Nupp &bdquo;Ava eBirdis&ldquo; avab vaatluse eBirdis, teine nupp kopeerib koordinaadid.'],
   ['Allikad','eBird, Tarsiger ja LOFK. Sama vaatlus mitmest allikast on &uuml;ks m&auml;rk. Asukohata vaatlused on ainult nimekirjas.'],
   ['Ligikaudne asukoht','Katkendjoonega m&auml;rk t&auml;hendab, et asukoht on teada ainult piirkonna t&auml;psusega.'],
-  ['Mitu liiki &uuml;hes kohas','Numbriga m&auml;rk avaneb vajutades ringina, nii n&auml;ed iga liiki eraldi.'],
+  ['Mitu liiki &uuml;hes kohas','Arv &bdquo;+N&ldquo; m&auml;rgi juures t&auml;hendab mitut liiki samas kohas. Vajutamisel asetuvad liigid ringikujuliselt m&auml;rgi &uuml;mber.'],
   ['GPS-saatjaga linnud','L&uuml;liti n&auml;itab saatjaga lindude viimast asukohta. Tundlike liikide t&auml;pset asukohta ei n&auml;idata.']]],
  ['star','Rariliin','Haruldused, allikas, talverarid',[
   ['Haruldused','Eesti haruldaste liikide v&auml;rskeimad vaatlused Elurikkusest ja eBirdist. Haruldusaste on pildi nurgas: R, SR v&otilde;i MR.'],
-  ['Viimased vaatlused','Kaardi avamisel n&auml;ed viimase n&auml;dala leide. Nupp &bdquo;&Auml;ra t&auml;na teavitust rohkem kuva&ldquo; peidab teate t&auml;naseks.'],
+  ['Viimased vaatlused','Kaardi avamisel n&auml;ed viimase seitsme p&auml;eva haruldusi. Nupp &bdquo;N&auml;ita kaardil&ldquo; viib nendeni ja &bdquo;&Auml;ra t&auml;na teavitust rohkem kuva&ldquo; peidab akna t&auml;naseks.'],
   ['Allikas','Valik &bdquo;Allikas&ldquo; n&auml;itab k&otilde;iki vaatlusi v&otilde;i ainult Elurikkuse v&otilde;i eBirdi omi.'],
   ['J&auml;rjestus','&bdquo;Uusim enne&ldquo; paneb v&auml;rskeimad vaatlused ette, &bdquo;T&auml;hestikuline&ldquo; sorteerib nime j&auml;rgi.'],
-  ['Talverarid','Detsembrist veebruarini lisandub jaotis &bdquo;Talverarid&ldquo;. L&uuml;liti n&auml;itab v&otilde;i peidab need liigid.'],
+  ['Talverarid','Talverarid on liigid, mis on Eestis haruldased ainult talvel. Nende vaatlused 1. detsembrist veebruari l&otilde;puni on nimekirjas eraldi jaotises. L&uuml;liti &bdquo;Talverarid&ldquo; n&auml;itab v&otilde;i peidab need.'],
   ['Liigi kaart','Koht, vaatleja, k&auml;itumine ja isendite arv. T&auml;pse asukoha korral avab nupp &bdquo;Ava Waze\'is&ldquo; teekonna.'],
   ['Ligikaudne asukoht','Tundliku leiu m&auml;rk on katkendjoonega ja Waze\'i nuppu pole.']]],
- ['chart','&Uuml;levaade','P&auml;eva arvud, haruldused, ennustus',[
-  ['P&auml;eva arvud','&Uuml;lal on haruldused Eestis, naabermaades ja l&auml;henemas olevad linnud. &Uuml;levaade uueneb iga p&auml;ev.'],
-  ['Eesti','Viimase aja haruldused Eestis. Nupp &bdquo;N&auml;ita kaardil&ldquo; avab vaatluse kaardil.'],
+ ['chart','&Uuml;levaade','Arvud, haruldused, ennustus',[
+  ['Arvud &uuml;lal','Viimase kahe n&auml;dala haruldused Eestis ja naabermaades ning l&auml;henevad linnud. &Uuml;levaade uueneb kaks korda p&auml;evas.'],
+  ['Eesti','Viimase kahe n&auml;dala haruldused Eestis. Nupp &bdquo;N&auml;ita kaardil&ldquo; n&auml;itab vaatlust kaardil.'],
   ['Euroopa','Haruldused naaberriikidest ja mujalt Euroopast.'],
   ['T&otilde;en&auml;osus','Liigid kolmes r&uuml;hmas: &bdquo;Juba Eestis&ldquo;, &bdquo;L&auml;henemas&ldquo; ja &bdquo;Hooaeg&ldquo;. Protsent n&auml;itab v&otilde;imalust liiki Eestis n&auml;ha.',1],
   ['Kas ennustus oli &otilde;ige?','Hinda ennustust: &otilde;ige, osaliselt, vale v&otilde;i v&otilde;imatu. M&auml;rkus aitab j&auml;rgmist ennustust parandada.',1],
   ['Naabermaad','Naaberriikide hiljutised haruldused.',1],
   ['Saabujad','Jaanuarist juulini n&auml;ed sel aastal saabunud liike.',1]]],
- ['news','Uudised','Allikad, t&otilde;lge, otsing',[
+ ['news','Uudised','Allikad, arhiiv, t&otilde;lge, otsing',[
   ['Allikad','EO&Uuml; ja naaberriikide linnu&uuml;hingud. Allika nupp j&auml;tab alles &uuml;he allika uudised.'],
   ['Naaberriikide uudised','Naaberriikide linnu&uuml;hingute uudised.',1],
   ['T&otilde;lge','V&otilde;&otilde;rkeelsed uudised on t&otilde;lgitud eesti keelde. Artiklis vahetab nupp t&otilde;lke ja originaali.'],
+  ['Viimased ja arhiiv','Vaade &bdquo;Viimased&ldquo; n&auml;itab viimase kahe n&auml;dala uudiseid. Vanemad uudised liiguvad ise vaatesse &bdquo;Arhiiv&ldquo;.'],
   ['Otsing','Leiab uudised m&auml;rks&otilde;na j&auml;rgi.'],
   ['Artikkel','Nupp &bdquo;Ava originaal&ldquo; avab uudise algallikas. Nupp &bdquo;Lae rohkem&ldquo; n&auml;itab vanemaid uudiseid.'],
   ['Teised uudisteallikad','Loendi l&otilde;pus on lingid teistele uudisteallikatele.']]],
@@ -616,11 +622,11 @@ const REF=[
   ['&Uuml;rituse leht','Aeg, koht, kirjeldus ja kaart. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse, &bdquo;Ava kaardil&ldquo; n&auml;itab kohta.']]],
  ['bell','Rakendus ja seaded','Kaardi valik, teavitused, v&otilde;rguta kasutus',[
   ['Kaardi valik','Kaartide vahel liigud kaardi &uuml;laservas olevate nuppudega.'],
-  ['Juhend','K&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.'],
-  ['Premium','Lukuga t&auml;histatud funktsioonid on Premium-kasutajale.'],
+  ['Juhend','Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.'],
+  ['Premium','Lukuga t&auml;histatud funktsioonid on Premium-kasutajatele.'],
   ['Teavitused','Kell liigi real l&uuml;litab teavituse sisse. Teade tuleb, kui liiki on n&auml;htud uuel p&auml;eval, ka siis, kui rakendus on suletud.'],
   ['Brauseri luba','Esimesel korral k&uuml;sib brauser luba. Teavituste olekut n&auml;ed seadetes.'],
-  ['V&otilde;rguta kasutus','Ilma v&otilde;rguta n&auml;itab rakendus viimati laaditud andmeid ja kaarti.'],
+  ['V&otilde;rguta kasutus','Ilma internetita n&auml;itab rakendus viimati laaditud andmeid ja kaarte.'],
   ['Seaded','L&uuml;liti &bdquo;N&auml;ita minu asukohta&ldquo; lisab sinu asukoha kaardile. Elurikkuse vaatleja nimi lisab liigiinfosse sinu viimase vaatluse.']]],
 ];
 

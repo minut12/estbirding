@@ -82,6 +82,8 @@ export default function Index() {
       const stateTab = window.history.state?.estbirding?.activeTab;
       if (stateTab === 'uudised' || NEWS_HASHES.has(window.location.hash)) {
         setActive('uudised');
+      } else if (window.location.pathname === '/') {
+        setActive((prev) => (prev === 'uudised' ? 'kaart' : prev)); // P214
       }
     };
 
@@ -90,7 +92,18 @@ export default function Index() {
   }, []);
 
   useEffect(() => {
-    if (active !== 'uudised') return;
+    if (active !== 'uudised') {
+      // P214: leaving Uudised clears #news and its history state, so a reload does not reopen Uudised
+      const st = window.history.state;
+      if (NEWS_HASHES.has(window.location.hash) || st?.estbirding?.activeTab === 'uudised') {
+        window.history.replaceState(
+          { ...(st || {}), estbirding: undefined, estbirdingNews: undefined },
+          '',
+          window.location.pathname + window.location.search,
+        );
+      }
+      return;
+    }
     const nextHash = NEWS_HASHES.has(window.location.hash) ? window.location.hash : '#news';
     window.history.replaceState(
       {

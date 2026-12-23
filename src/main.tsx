@@ -30,6 +30,15 @@ if (new URLSearchParams(window.location.search).get('reset') === '1') {
   }
 }
 
+// P214: ?v=<timestamp> only busts the cache on reload; drop it from the address once the page has loaded
+{
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('v')) {
+    url.searchParams.delete('v');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  }
+}
+
 void (async function autoFixTranslateEndpoint() {
   try {
     const key = 'translate_endpoint_v1';

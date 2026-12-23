@@ -414,6 +414,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P212e', kind: 'patch', text: 'Kaitsealused liigid on liikide arvudes sees; sagedus protsendina retkedest' },
       { date: '2026-12-23', ref: 'P212f', kind: 'patch', text: '\u201eRetk\u201c on n\u00fc\u00fcd vaatlusp\u00e4ev' },
       { date: '2026-12-23', ref: 'P212g', kind: 'minor', text: 'Kohal on n\u00e4ha ka I kategooria kaitsealused liigid, mida on n\u00e4htud sama valla v\u00f5i linna alal' },
+      { date: '2026-12-23', ref: 'P212h', kind: 'minor', text: 'Kohal on harulduste aeg: millised haruldused on siin valitud kuudel mitmel aastal n\u00e4htud' },
     ],
   },
   {

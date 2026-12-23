@@ -1024,6 +1024,8 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 #hsPanel .hs-cap{padding:12px 14px 6px;font-size:12.5px;color:var(--eb-moss-650)}
 #hsPanel .hs-nb{padding:6px 14px 0;font-size:12px;color:var(--eb-moss-650)}
 #hsPanel .hs-r.sp{grid-template-columns:36px minmax(0,1fr) auto}
+#hsPanel .hs-rb{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--eb-black);color:var(--eb-white);font-size:10.5px;font-weight:700;vertical-align:1px}
+#hsPanel .hs-r[hidden]{display:none}
 #hsPanel .hs-av{display:block;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--eb-moss-100)}
 #hsPanel .hs-msg{padding:18px 14px;font-size:13.5px;color:var(--eb-moss-650)}
 #hsPanel .hs-ft{padding:12px 14px 4px;font-size:12px;color:var(--eb-moss-650)}
@@ -13834,6 +13836,28 @@ window.toggleNotification = async function(speciesName) {
       + m.species.map(function(n){ return '<li><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(n)) + '">' + esc(n) + '</li>'; }).join('')
       + '</ul><div class="hs-ft">T&auml;psem asukoht on varjatud, seep&auml;rast ei ole need liigid arvudes sees. Vallapiirid: Maa- ja Ruumiamet, 01.10.2018.</div>';
   }
+  /* P212h: rarities seen here (about 10 km) in 2 or more years in the chosen months. The badge comes from the app's own list and is left out while that list is not loaded. */
+  function rarityHtml(d){
+    var r = d.rarities, by = r && Array.isArray(r.by_month) ? r.by_month.map(num) : [];
+    if(!r || !Array.isArray(r.list) || by.length !== 12) return '';
+    var ls = r.list.map(function(x){
+      var lv = 'none';
+      try{ lv = (window.getSpeciesMetaShared(x.name) || {}).rarityLevel || 'none'; }catch(e){}
+      return { x: x, tag: rarityToBadge(lv) };
+    });
+    var b = by.indexOf(Math.max.apply(null, by)), pv = (b + 11) % 12, nx = (b + 1) % 12, o = by[pv] > by[nx] ? pv : nx;
+    var top = by[o] >= by[b] * 0.6 ? (o === pv ? [o, b] : [b, o]) : [b];
+    var hint = by[b] > 0 && ls.length < 3 && !top.some(function(i){ return months.indexOf(i + 1) >= 0; });
+    if(!ls.length && !hint) return '';
+    return '<div class="hs-sec">Harulduste aeg<small>' + monthText() + ', umbes 10 km ulatuses</small></div>'
+      + (ls.length ? '<div class="hs-ls">' + ls.map(function(o, i){
+        var x = o.x, t = spCode(x.name) ? 'button' : 'div';
+        return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(x.name) + '"' : '') + ' class="hs-r sp"' + (i >= 6 ? ' hidden' : '') + '><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(x.name)) + '"><span class="hs-nm">' + esc(x.name) + (o.tag ? '<b class="hs-rb">' + esc(o.tag) + '</b>' : '')
+          + (x.from && x.to ? '<span class="hs-mt">' + span(x.from, x.to) + '</span>' : '') + '</span><span class="hs-mt">' + num(x.years) + ' aastal</span></' + t + '>';
+      }).join('') + '</div>' + (ls.length > 6 ? '<button type="button" class="hs-more" data-hs="rar">N&auml;ita k&otilde;iki ' + ls.length + ' haruldust</button>' : '') : '')
+      + (hint ? '<div class="hs-nb">' + (ls.length ? 'Valitud kuudel on siin haruldusi v&auml;he.' : 'Valitud kuudel ei ole siin haruldusi mitmel aastal n&auml;htud.') + ' Parim aeg on ' + top.map(function(i){ return NOM[i]; }).join(' ja ') + '.</div>' : '')
+      + (ls.length ? '<div class="hs-ft">Aastad n&auml;itavad, mitmel aastal alates 2016. aastast on lindu siin valitud kuudel n&auml;htud. Kuup&auml;evad n&auml;itavad liigi parimat aega Eestis.</div>' : '');
+  }
   function placeHtml(d){
     var bm = Array.isArray(d.by_month) ? d.by_month : [], sp = Array.isArray(d.top_species) ? d.top_species : [];
     var val = function(x){ return x.score == null ? num(x.species) : num(x.score); }; // under 10 trips: species seen so far
@@ -13852,6 +13876,7 @@ window.toggleNotification = async function(speciesName) {
           + '<i style="height:' + Math.round(n / mx * h) + 'px"></i>' + LET[i] + '</div>';
       }).join('') + '</div>'
       + (thin ? '<div class="hs-nb">Viirutatud kuudel on alla 10 vaatlusp&auml;eva, arv n&auml;itab seni n&auml;htud liike.</div>' : '')
+      + rarityHtml(d)
       + '<div class="hs-sec">K&otilde;ige sagedamini n&auml;htud<small>' + monthText() + ', % vaatlusp&auml;evadest</small></div><div class="hs-ls">'
       + sp.map(function(s){
         var t = !s.area && spCode(s.name) ? 'button' : 'div';
@@ -13891,6 +13916,7 @@ window.toggleNotification = async function(speciesName) {
     else if(a === 'now') setMonths(nowMonths());
     else if(a === 'year') setMonths(allMonths());
     else if(a === 'more'){ more = true; paintList(); }
+    else if(a === 'rar'){ b.previousElementSibling.querySelectorAll('[hidden]').forEach(function(x){ x.hidden = false; }); b.remove(); }
     else if(a === 'retry'){ if(place) openPlace(place); else load(false); }
     else if(m){
       if(months.length === 12) setMonths([m]); // from the whole year, a tap picks that month

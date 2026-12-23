@@ -601,6 +601,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-07', ref: 'P97a', kind: 'patch', text: 'Tagasi liikumine viib Seadetesse' },
       { date: '2026-10-12', ref: 'P128', kind: 'minor', text: 'Elurikkuse vaatleja nimi (liigiinfo jaoks)' },
       { date: '2026-12-20', ref: 'P208d', kind: 'patch', text: 'Versioonid peidetud Tase 1 kasutajatele' },
+      { date: '2026-12-23', ref: 'P211b', kind: 'minor', text: 'Elurikkuse vaatleja nimi salvestub kontole ja on olemas k\u00f5igis sinu seadmetes' },
     ],
   },
   {

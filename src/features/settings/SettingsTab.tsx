@@ -30,7 +30,7 @@ import { LINNULIIGID_SCOPE, RARILIIN_SCOPE } from '@/lib/mapScope';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
 import { getSupabaseConfigSource, isDeveloperModeEnabled, setDeveloperModeEnabled } from '@/config/supabaseConfig';
 import { broadcastGpsConfigToMapIframes } from '@/config/gpsConfig';
-import { loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
+import { ELURIKKUS_OBSERVER_EVENT, loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 
 type ResetMode = 'soft' | 'hard' | null;
 type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions';
@@ -183,6 +183,20 @@ export default function SettingsTab() {
       console.warn('[Settings] News sources section did not render while settings page is open');
     }
   }, [settingsPage]);
+
+  // P211b: the account's name can arrive after this page has opened.
+  useEffect(() => {
+    const onSync = () => setObserverName(loadElurikkusObserver());
+    window.addEventListener(ELURIKKUS_OBSERVER_EVENT, onSync);
+    return () => window.removeEventListener(ELURIKKUS_OBSERVER_EVENT, onSync);
+  }, []);
+
+  const saveObserverName = async (name: string) => {
+    if (!user) return;
+    if ((await saveElurikkusObserver(name, user.id)) === 'device') {
+      toast.warning('Nimi j\u00e4i praegu ainult sellesse seadmesse. Kontole salvestame selle j\u00e4rgmisel avamisel.');
+    }
+  };
 
   const onVersionTap = () => {
     if (devMode) return;
@@ -411,13 +425,13 @@ export default function SettingsTab() {
               <div className="flex-1 min-w-0 flex flex-col gap-2">
                 <RowText
                   title={<>Elurikkuse vaatleja nimi</>}
-                  sub={<>Liigiinfo n&auml;itab siis sinu viimast vaatlust. Hoitakse ainult selles seadmes.</>}
+                  sub={<>Liigiinfo n&auml;itab siis sinu viimast vaatlust. Nimi salvestatakse sinu kontole.</>}
                 />
                 <Input
                   value={observerName}
                   onChange={(e) => setObserverName(e.target.value)}
-                  onBlur={(e) => saveElurikkusObserver(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') saveElurikkusObserver(e.currentTarget.value); }}
+                  onBlur={(e) => void saveObserverName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void saveObserverName(e.currentTarget.value); }}
                   placeholder="Eesnimi Perenimi"
                   aria-label="Elurikkuse vaatleja nimi"
                   autoComplete="name"

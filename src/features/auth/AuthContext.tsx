@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback, ty
 import type { Session, User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { beginObserverSync, forgetElurikkusObserver } from '@/lib/elurikkusObserver';
 
 export type AppRole = 'admin' | 'user_level_1' | 'user_level_2';
 
@@ -20,9 +21,11 @@ interface AuthState {
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 async function ensureProfileAndRole(user: User): Promise<void> {
-  // Upsert profile
-  const { error: profileError } = await supabase
-    .from('profiles' as any)
+  // Upsert profile. P211b: the same request returns the Elurikkus observer name; a separate GET could be
+  // answered by the service worker's older copy on a slow network.
+  const applyObserver = beginObserverSync(user.id);
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
     .upsert(
       {
         id: user.id,
@@ -30,8 +33,11 @@ async function ensureProfileAndRole(user: User): Promise<void> {
         display_name: user.user_metadata?.display_name ?? user.email?.split('@')[0] ?? '',
       },
       { onConflict: 'id' }
-    );
+    )
+    .select('elurikkus_observer')
+    .maybeSingle();
   if (profileError) console.warn('[auth] profile upsert error:', profileError.message);
+  else if (profile) void applyObserver(profile.elurikkus_observer);
 
   // Check if user already has a role
   const { data: existingRoles } = await supabase
@@ -186,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     writeRoleCache(null);
+    forgetElurikkusObserver();
     try { await caches.delete('estbirding-data-v1'); } catch { /* cache API missing */ }
     await supabase.auth.signOut();
     setSession(null);

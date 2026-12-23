@@ -410,6 +410,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P212c', kind: 'major', text: 'Liigirikkamad kohad kaardil kuude kaupa; koha juures parim aeg ja sagedasemad liigid' },
       { date: '2026-12-23', ref: 'P212d', kind: 'minor', text: 'Parimad kuup\u00e4evad ja piirkonna kaitsealused liigid koha juures, arvud k\u00f5igil ringidel ja kuudel' },
       { date: '2026-12-23', ref: 'P212e', kind: 'patch', text: 'Kaitsealused liigid on liikide arvudes sees; sagedus protsendina retkedest' },
+      { date: '2026-12-23', ref: 'P212f', kind: 'patch', text: '\u201eRetk\u201c on n\u00fc\u00fcd vaatlusp\u00e4ev' },
     ],
   },
   {

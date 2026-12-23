@@ -13774,13 +13774,13 @@ window.toggleNotification = async function(speciesName) {
   }
   function paintList(){
     var rows = data.places.filter(function(p){ return p.rank != null; });
-    if(!rows.length){ setBody('<div class="hs-msg">Nendel kuudel on retki liiga v&auml;he. Vali rohkem kuid.</div>'); return; }
+    if(!rows.length){ setBody('<div class="hs-msg">Nendel kuudel on vaatlusp&auml;evi liiga v&auml;he. Vali rohkem kuid.</div>'); return; }
     var part = more ? rows : rows.slice(0, 30);
-    setBody('<div class="hs-sec">Liigirikkamad kohad<small>Mitu liiki v&otilde;id n&auml;ha ' + num(data.n) + ' retkega</small></div><div class="hs-ls">'
+    setBody('<div class="hs-sec">Liigirikkamad kohad<small>Mitu liiki v&otilde;id n&auml;ha ' + num(data.n) + ' vaatlusp&auml;evaga</small></div><div class="hs-ls">'
       + part.map(function(p){
         var lv = level(p.score);
         return '<button type="button" class="hs-r" data-gi="' + num(p.gi) + '" data-gj="' + num(p.gj) + '"><span class="hs-n" style="background:' + COL[lv] + ';color:' + INK[lv] + '">' + num(p.score) + '</span>'
-          + '<span class="hs-nm">' + esc(p.name) + '<span class="hs-mt">' + (p.county ? esc(p.county) + ' &middot; ' : '') + num(p.visits) + ' retke</span></span>' + CHEV + '</button>';
+          + '<span class="hs-nm">' + esc(p.name) + '<span class="hs-mt">' + (p.county ? esc(p.county) + ' &middot; ' : '') + num(p.visits) + ' vaatlusp&auml;eva</span></span>' + CHEV + '</button>';
       }).join('') + '</div>'
       + (part.length < rows.length ? '<button type="button" class="hs-more" data-hs="more">N&auml;ita k&otilde;iki (' + rows.length + ')</button>' : ''));
   }
@@ -13825,7 +13825,7 @@ window.toggleNotification = async function(speciesName) {
       + names.map(function(p){
         return '<li><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(p.name)) + '">' + esc(p.name) + (p.pct == null ? '' : '<span>' + pct(p.pct) + '</span>') + '</li>';
       }).join('')
-      + '</ul><div class="hs-ft">Protsent n&auml;itab, mitmel retkel sajast on lind valitud kuudel kohatud. Kaitsealused liigid on liikide arvudes sees.</div>';
+      + '</ul><div class="hs-ft">Protsent n&auml;itab, mitmel vaatlusp&auml;eval sajast on lind valitud kuudel kohatud. Kaitsealused liigid on liikide arvudes sees.</div>';
   }
   function placeHtml(d){
     var bm = Array.isArray(d.by_month) ? d.by_month : [], sp = Array.isArray(d.top_species) ? d.top_species : [];
@@ -13836,20 +13836,20 @@ window.toggleNotification = async function(speciesName) {
       return '<li><b>' + span(b.from, b.to) + '</b><span class="hs-mt">umbes ' + num(b.score) + ' liiki</span></li>';
     }).join('');
     return '<div class="hs-sec">Millal minna?</div>'
-      + (best ? '<ul class="hs-best">' + best + '</ul>' : Array.isArray(d.best) ? '<div class="hs-nb">Parimate kuup&auml;evade jaoks on siin retki veel liiga v&auml;he.</div>' : '')
-      + '<div class="hs-cap">Mitu liiki v&otilde;id n&auml;ha 10 retkega</div><div class="hs-bars">'
+      + (best ? '<ul class="hs-best">' + best + '</ul>' : Array.isArray(d.best) ? '<div class="hs-nb">Parimate kuup&auml;evade jaoks on siin vaatlusp&auml;evi veel liiga v&auml;he.</div>' : '')
+      + '<div class="hs-cap">Mitu liiki v&otilde;id n&auml;ha 10 vaatlusp&auml;evaga</div><div class="hs-bars">'
       + bm.map(function(x, i){
         var few = x.score == null, n = val(x);
         if(few) thin = true;
-        return '<div class="' + (months.indexOf(num(x.month)) >= 0 ? 'on' : '') + (few ? ' few' : '') + '" title="' + NOM[i] + ': ' + (few ? num(x.visits) + ' retke, seni n&auml;htud liike ' + n : n + ' liiki') + '">' + n
+        return '<div class="' + (months.indexOf(num(x.month)) >= 0 ? 'on' : '') + (few ? ' few' : '') + '" title="' + NOM[i] + ': ' + (few ? num(x.visits) + (num(x.visits) === 1 ? ' vaatlusp&auml;ev' : ' vaatlusp&auml;eva') + ', seni n&auml;htud liike ' + n : n + ' liiki') + '">' + n
           + '<i style="height:' + Math.round(n / mx * h) + 'px"></i>' + LET[i] + '</div>';
       }).join('') + '</div>'
-      + (thin ? '<div class="hs-nb">Viirutatud kuudel on alla 10 retke, arv n&auml;itab seni n&auml;htud liike.</div>' : '')
-      + '<div class="hs-sec">K&otilde;ige sagedamini n&auml;htud<small>' + monthText() + '</small></div><div class="hs-ls">'
+      + (thin ? '<div class="hs-nb">Viirutatud kuudel on alla 10 vaatlusp&auml;eva, arv n&auml;itab seni n&auml;htud liike.</div>' : '')
+      + '<div class="hs-sec">K&otilde;ige sagedamini n&auml;htud<small>' + monthText() + ', % vaatlusp&auml;evadest</small></div><div class="hs-ls">'
       + sp.map(function(s){
         var t = !s.area && spCode(s.name) ? 'button' : 'div';
         return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(s.name) + '"' : '') + ' class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(s.name)) + '"><span class="hs-nm">' + esc(s.name) + (s.area ? '<span class="hs-mt">10 km piirkonnas</span>' : '') + '</span>'
-          + '<span class="hs-mt">' + pct(s.pct) + ' retkedest</span></' + t + '>';
+          + '<span class="hs-mt">' + pct(s.pct) + '</span></' + t + '>';
       }).join('') + '</div>' + protectedHtml(d.protected);
   }
   function openPlace(p){
@@ -13864,7 +13864,7 @@ window.toggleNotification = async function(speciesName) {
     ask({ type: 'HOTSPOT_REQUEST', gi: p.gi, gj: p.gj, months: months.slice() }, key, function(d, err){
       if(!isOn || place !== p) return;
       if(!d){ setBody(errHtml(err)); return; }
-      el('.hs-sub').innerHTML = (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' retke, ' + num(d.observers) + ' vaatlejat';
+      el('.hs-sub').innerHTML = (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat';
       setBody(placeHtml(d));
     });
   }

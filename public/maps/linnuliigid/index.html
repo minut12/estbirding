@@ -1019,6 +1019,7 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 #hsPanel .hs-best li{flex:1 1 140px;padding:8px 11px;border-radius:10px;background:var(--eb-green-100);font-size:14.5px}
 #hsPanel .hs-pro{list-style:none;margin:0;padding:2px 14px 0;display:flex;flex-wrap:wrap;gap:6px}
 #hsPanel .hs-pro li{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:999px;border:1px solid var(--eb-moss-200);font-size:13px;font-weight:600}
+#hsPanel .hs-pro li span{font-weight:400;color:var(--eb-moss-650)}
 #hsPanel .hs-pro .hs-av{width:26px;height:26px}
 #hsPanel .hs-cap{padding:12px 14px 6px;font-size:12.5px;color:var(--eb-moss-650)}
 #hsPanel .hs-nb{padding:6px 14px 0;font-size:12px;color:var(--eb-moss-650)}
@@ -13816,12 +13817,15 @@ window.toggleNotification = async function(speciesName) {
     var x = String(a).split('-').map(Number), y = String(b).split('-').map(Number);
     return x[0] === y[0] ? x[1] + '.&ndash;' + y[1] + '. ' + NOM[y[0] - 1] : x[1] + '. ' + ABR[x[0] - 1] + ' &ndash; ' + y[1] + '. ' + ABR[y[0] - 1];
   }
-  /* Protected species: the DB gives only names seen somewhere in a fixed square of about 10 km, never a place, date or count. */
+  function pct(v){ return num(v) < 1 ? 'alla 1%' : num(v) + '%'; }
+  /* Protected species: the DB gives names and shares of trips for a fixed square of about 10 km, never a finer place. */
   function protectedHtml(names){
     if(!Array.isArray(names) || !names.length) return '';
     return '<div class="hs-sec">Kaitsealused liigid piirkonnas<small>N&auml;htud viimase 3 aasta jooksul umbes 10 km ulatuses. T&auml;pset kohta ei n&auml;idata.</small></div><ul class="hs-pro">'
-      + names.map(function(n){ return '<li><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(n)) + '">' + esc(n) + '</li>'; }).join('')
-      + '</ul><div class="hs-ft">Kaitsealused liigid ei ole liikide arvudes sees.</div>';
+      + names.map(function(p){
+        return '<li><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(p.name)) + '">' + esc(p.name) + (p.pct == null ? '' : '<span>' + pct(p.pct) + '</span>') + '</li>';
+      }).join('')
+      + '</ul><div class="hs-ft">Protsent n&auml;itab, mitmel retkel sajast on lind valitud kuudel kohatud. Kaitsealused liigid on liikide arvudes sees.</div>';
   }
   function placeHtml(d){
     var bm = Array.isArray(d.by_month) ? d.by_month : [], sp = Array.isArray(d.top_species) ? d.top_species : [];
@@ -13843,9 +13847,9 @@ window.toggleNotification = async function(speciesName) {
       + (thin ? '<div class="hs-nb">Viirutatud kuudel on alla 10 retke, arv n&auml;itab seni n&auml;htud liike.</div>' : '')
       + '<div class="hs-sec">K&otilde;ige sagedamini n&auml;htud<small>' + monthText() + '</small></div><div class="hs-ls">'
       + sp.map(function(s){
-        var t = spCode(s.name) ? 'button' : 'div';
-        return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(s.name) + '"' : '') + ' class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(s.name)) + '"><span class="hs-nm">' + esc(s.name) + '</span>'
-          + '<span class="hs-mt">' + num(s.visits) + ' retkel ' + num(d.visits_in_months) + '-st</span></' + t + '>';
+        var t = !s.area && spCode(s.name) ? 'button' : 'div';
+        return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(s.name) + '"' : '') + ' class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(s.name)) + '"><span class="hs-nm">' + esc(s.name) + (s.area ? '<span class="hs-mt">10 km piirkonnas</span>' : '') + '</span>'
+          + '<span class="hs-mt">' + pct(s.pct) + ' retkedest</span></' + t + '>';
       }).join('') + '</div>' + protectedHtml(d.protected);
   }
   function openPlace(p){

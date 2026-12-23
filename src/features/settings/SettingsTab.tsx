@@ -33,6 +33,7 @@ import { broadcastGpsConfigToMapIframes } from '@/config/gpsConfig';
 import { ELURIKKUS_OBSERVER_EVENT, loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 
 type ResetMode = 'soft' | 'hard' | null;
+type ObserverNote = 'saving' | 'account' | 'cleared' | 'device' | null;
 type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions';
 
 const SETTINGS_GROUP_CLASS = 'rounded-[14px] border border-border bg-card overflow-hidden divide-y divide-border';
@@ -158,6 +159,8 @@ export default function SettingsTab() {
   const [speciesScope, setSpeciesScope] = useState<'ee' | 'rariliin'>('ee');
   const [form, setForm] = useState<AppSettings>(loadSettings);
   const [observerName, setObserverName] = useState<string>(loadElurikkusObserver); // P128
+  const [savedObserver, setSavedObserver] = useState<string>(loadElurikkusObserver); // P211c
+  const [observerNote, setObserverNote] = useState<ObserverNote>(null);
   const [confirmMode, setConfirmMode] = useState<ResetMode>(null);
   const [resetting, setResetting] = useState(false);
   const canManageSettings = isAdminUser || hasPermission(PERMISSIONS.settingsManage);
@@ -186,16 +189,25 @@ export default function SettingsTab() {
 
   // P211b: the account's name can arrive after this page has opened.
   useEffect(() => {
-    const onSync = () => setObserverName(loadElurikkusObserver());
+    const onSync = () => {
+      const name = loadElurikkusObserver();
+      setObserverName(name);
+      setSavedObserver(name);
+    };
     window.addEventListener(ELURIKKUS_OBSERVER_EVENT, onSync);
     return () => window.removeEventListener(ELURIKKUS_OBSERVER_EVENT, onSync);
   }, []);
 
-  const saveObserverName = async (name: string) => {
-    if (!user) return;
-    if ((await saveElurikkusObserver(name, user.id)) === 'device') {
-      toast.warning('Nimi j\u00e4i praegu ainult sellesse seadmesse. Kontole salvestame selle j\u00e4rgmisel avamisel.');
-    }
+  // P211c: saved only by the button or Enter, with a visible result under the field.
+  const observerChanged = observerName.trim() !== savedObserver;
+  const saveObserverName = async () => {
+    if (!user || !observerChanged || observerNote === 'saving') return;
+    setObserverNote('saving');
+    const result = await saveElurikkusObserver(observerName, user.id);
+    const name = loadElurikkusObserver();
+    setObserverName(name);
+    setSavedObserver(name);
+    setObserverNote(result === 'device' ? 'device' : name ? 'account' : 'cleared');
   };
 
   const onVersionTap = () => {
@@ -427,16 +439,30 @@ export default function SettingsTab() {
                   title={<>Elurikkuse vaatleja nimi</>}
                   sub={<>Liigiinfo n&auml;itab siis sinu viimast vaatlust. Nimi salvestatakse sinu kontole.</>}
                 />
-                <Input
-                  value={observerName}
-                  onChange={(e) => setObserverName(e.target.value)}
-                  onBlur={(e) => void saveObserverName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') void saveObserverName(e.currentTarget.value); }}
-                  placeholder="Eesnimi Perenimi"
-                  aria-label="Elurikkuse vaatleja nimi"
-                  autoComplete="name"
-                  maxLength={80}
-                />
+                <div className="flex gap-2">
+                  <Input
+                    value={observerName}
+                    onChange={(e) => { setObserverName(e.target.value); setObserverNote(null); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void saveObserverName(); }}
+                    readOnly={observerNote === 'saving'}
+                    placeholder="Eesnimi Perenimi"
+                    aria-label="Elurikkuse vaatleja nimi"
+                    autoComplete="name"
+                    maxLength={80}
+                  />
+                  <Button
+                    className="shrink-0"
+                    onClick={() => void saveObserverName()}
+                    disabled={!observerChanged || observerNote === 'saving'}
+                  >
+                    {observerNote === 'saving' ? 'Salvestan...' : 'Salvesta'}
+                  </Button>
+                </div>
+                <p role="status" className={`text-[13px] empty:hidden ${observerNote === 'device' ? 'text-amber-700 dark:text-amber-400' : 'text-primary'}`}>
+                  {observerNote === 'account' && <>Salvestatud sinu kontole.</>}
+                  {observerNote === 'cleared' && <>Nimi eemaldatud.</>}
+                  {observerNote === 'device' && <>Salvestatud ainult sellesse seadmesse. Kontole j&otilde;uab see j&auml;rgmisel avamisel.</>}
+                </p>
               </div>
             </div>
           </div>

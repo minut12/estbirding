@@ -408,6 +408,7 @@ export const FEATURES: readonly Feature[] = [
     name: 'Linnukohad',
     changes: [
       { date: '2026-12-23', ref: 'P212c', kind: 'major', text: 'Liigirikkamad kohad kaardil kuude kaupa; koha juures parim aeg ja sagedasemad liigid' },
+      { date: '2026-12-23', ref: 'P212d', kind: 'minor', text: 'Parimad kuup\u00e4evad ja piirkonna kaitsealused liigid koha juures, arvud k\u00f5igil ringidel ja kuudel' },
     ],
   },
   {

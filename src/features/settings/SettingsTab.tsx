@@ -429,6 +429,7 @@ export default function SettingsTab() {
         </SettingsSection>
       )}
 
+      {!isFree && (
       <SettingsSection label="Rakendus">
         <div className={SETTINGS_GROUP_CLASS}>
           <SettingsLinkRow
@@ -439,6 +440,7 @@ export default function SettingsTab() {
           />
         </div>
       </SettingsSection>
+      )}
 
       {canManageSettings && (
         <SettingsSection label="Haldus">
@@ -486,17 +488,17 @@ export default function SettingsTab() {
 
       <p className="text-center text-xs text-muted-foreground select-none">
         <span className="cursor-default" onClick={onVersionTap}>EstBirds &middot; ehitus {APP_VERSION}</span>
-        {' '}&middot;{' '}
+        {!isFree && (<>{' '}&middot;{' '}
         <button type="button" className="font-semibold text-primary" onClick={() => setSettingsPage('versions')}>
           Versioonid
-        </button>
+        </button></>)}
       </p>
     </div>
   );
 
   const renderSettings = () => {
     if (settingsPage === 'home') return renderSettingsHome();
-    if (settingsPage === 'versions') return <>{renderSettingsHeader('Versioonid')}<FeatureVersionsPage /></>;
+    if (settingsPage === 'versions' && !isFree) return <>{renderSettingsHeader('Versioonid')}<FeatureVersionsPage /></>;
     if (!canManageSettings) return renderSettingsHome();
     if (settingsPage === 'news') return <>{renderSettingsHeader('Uudiste allikad')}{renderSettingsNews()}</>;
     if (settingsPage === 'species') return <>{renderSettingsHeader('Liigid')}{renderSettingsSpecies()}</>;
@@ -513,7 +515,7 @@ export default function SettingsTab() {
 
   const renderDesktopContent = () => {
     if (settingsPage === 'home') return renderSettingsHome({ showProfile: false });
-    if (settingsPage === 'versions') return renderDesktopPage('Versioonid', <FeatureVersionsPage />);
+    if (settingsPage === 'versions' && !isFree) return renderDesktopPage('Versioonid', <FeatureVersionsPage />);
     if (!canManageSettings) return renderSettingsHome({ showProfile: false });
     if (settingsPage === 'news') return renderDesktopPage('Uudiste allikad', renderSettingsNews());
     if (settingsPage === 'species') return renderDesktopPage('Liigid', renderSettingsSpecies());
@@ -531,12 +533,14 @@ export default function SettingsTab() {
           isActive={settingsPage === 'home'}
           onClick={() => setSettingsPage('home')}
         />
+        {!isFree && (
         <DesktopNavItem
           icon={History}
           label={<>Versioonid</>}
           isActive={settingsPage === 'versions'}
           onClick={() => setSettingsPage('versions')}
         />
+        )}
       </div>
       <div className="flex flex-col">
         <div className={DESKTOP_NAV_GROUP_LABEL_CLASS}>Haldus</div>

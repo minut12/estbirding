@@ -410,6 +410,13 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-25', ref: 'P84b', kind: 'minor', text: 'Juhend ka Rariliini kaardil' },
       { date: '2026-09-25', ref: 'P84e', kind: 'patch', text: 'Rariliini juhendi tekstid' },
       { date: '2026-12-20', ref: 'P207', kind: 'major', text: 'Uus juhend: animeeritud ringk\u00e4ik viie teemaga ja otsitav funktsioonide loend, ka Euroopa kaardil' },
+      { date: '2026-12-21', ref: 'P207b2', kind: 'patch', text: 'Juhendis p\u00e4ris kaart ja liikide pildid, telefonis paremini paigutatud nupud' },
+      { date: '2026-12-21', ref: 'P207c', kind: 'minor', text: 'Juhend ka \u00fclevaates, uudistes ja \u00fcritustes; tuulekaart ja kevadr\u00e4nne nagu rakenduses, uued sammud ennustusele' },
+      { date: '2026-12-21', ref: 'P207d', kind: 'patch', text: 'Laial ekraanil ei j\u00e4\u00e4 juhendi samm enam vahele; \u00fcrituse lisamise samm eemaldatud' },
+      { date: '2026-12-21', ref: 'P207e', kind: 'patch', text: 'Juhendi tekstid parandatud ja r\u00e4ndeaegade riba nagu rakenduses' },
+      { date: '2026-12-21', ref: 'P207f', kind: 'patch', text: 'Juhendi nupp linnuikooniga; uudiste arhiiv juhendis' },
+      { date: '2026-12-21', ref: 'P207g', kind: 'patch', text: 'Juhendi pildid paremini raamitud, kontaktis arendaja nimeta' },
+      { date: '2026-12-21', ref: 'P207h', kind: 'patch', text: 'Telefonis on juhendi nupud alati n\u00e4htaval ja pildid ei ole enam poolikud' },
     ],
   },
   {
@@ -593,6 +600,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-07', ref: 'P93g', kind: 'minor', text: 'Arvutis kahe paaniga vaade' },
       { date: '2026-10-07', ref: 'P97a', kind: 'patch', text: 'Tagasi liikumine viib Seadetesse' },
       { date: '2026-10-12', ref: 'P128', kind: 'minor', text: 'Elurikkuse vaatleja nimi (liigiinfo jaoks)' },
+      { date: '2026-12-20', ref: 'P208d', kind: 'patch', text: 'Versioonid peidetud Tase 1 kasutajatele' },
     ],
   },
   {

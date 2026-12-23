@@ -13819,6 +13819,7 @@ window.toggleNotification = async function(speciesName) {
     var x = String(a).split('-').map(Number), y = String(b).split('-').map(Number);
     return x[0] === y[0] ? x[1] + '.&ndash;' + y[1] + '. ' + NOM[y[0] - 1] : x[1] + '. ' + ABR[x[0] - 1] + ' &ndash; ' + y[1] + '. ' + ABR[y[0] - 1];
   }
+  function fullDate(d){ var x = String(d).split('-').map(Number); return x[2] + '. ' + ABR[x[1] - 1] + ' ' + x[0]; } // '2026-09-06' to '6. sept 2026'
   function pct(v){ return num(v) < 1 ? 'alla 1%' : num(v) + '%'; }
   /* Protected species: the DB gives names and shares of trips for a fixed square of about 10 km, never a finer place. */
   function protectedHtml(names){
@@ -13853,10 +13854,10 @@ window.toggleNotification = async function(speciesName) {
       + (ls.length ? '<div class="hs-ls">' + ls.map(function(o, i){
         var x = o.x, t = spCode(x.name) ? 'button' : 'div';
         return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(x.name) + '"' : '') + ' class="hs-r sp"' + (i >= 6 ? ' hidden' : '') + '><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(x.name)) + '"><span class="hs-nm">' + esc(x.name) + (o.tag ? '<b class="hs-rb">' + esc(o.tag) + '</b>' : '')
-          + (x.from && x.to ? '<span class="hs-mt">' + span(x.from, x.to) + '</span>' : '') + '</span><span class="hs-mt">' + num(x.years) + ' aastal</span></' + t + '>';
+          + (x.from && x.to ? '<span class="hs-mt">parim aeg ' + span(x.from, x.to) + '</span>' : '') + (x.last ? '<span class="hs-mt">viimati ' + fullDate(x.last) + '</span>' : '') + '</span><span class="hs-mt">' + num(x.years) + ' aastal</span></' + t + '>';
       }).join('') + '</div>' + (ls.length > 6 ? '<button type="button" class="hs-more" data-hs="rar">N&auml;ita k&otilde;iki ' + ls.length + ' haruldust</button>' : '') : '')
       + (hint ? '<div class="hs-nb">' + (ls.length ? 'Valitud kuudel on siin haruldusi v&auml;he.' : 'Valitud kuudel ei ole siin haruldusi mitmel aastal n&auml;htud.') + ' Parim aeg on ' + top.map(function(i){ return NOM[i]; }).join(' ja ') + '.</div>' : '')
-      + (ls.length ? '<div class="hs-ft">Aastad n&auml;itavad, mitmel aastal alates 2016. aastast on lindu siin valitud kuudel n&auml;htud. Kuup&auml;evad n&auml;itavad liigi parimat aega Eestis.</div>' : '');
+      + (ls.length ? '<div class="hs-ft">Aastad n&auml;itavad, mitmel aastal alates 2016. aastast on lindu siin valitud kuudel n&auml;htud. Parim aeg on kogu Eesti kohta. Viimati on viimane kord, kui lindu siin &uuml;ldse n&auml;hti.</div>' : '');
   }
   function placeHtml(d){
     var bm = Array.isArray(d.by_month) ? d.by_month : [], sp = Array.isArray(d.top_species) ? d.top_species : [];

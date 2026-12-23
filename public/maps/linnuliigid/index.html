@@ -1021,6 +1021,7 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 #hsPanel .hs-pro li{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:999px;border:1px solid var(--eb-moss-200);font-size:13px;font-weight:600}
 #hsPanel .hs-pro li span{font-weight:400;color:var(--eb-moss-650)}
 #hsPanel .hs-pro .hs-av{width:26px;height:26px}
+#hsPanel .hs-pb{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--eb-moss-200);background:var(--eb-white);font-size:13px;font-weight:600}
 #hsPanel .hs-cap{padding:12px 14px 6px;font-size:12.5px;color:var(--eb-moss-650)}
 #hsPanel .hs-nb{padding:6px 14px 0;font-size:12px;color:var(--eb-moss-650)}
 #hsPanel .hs-r.sp{grid-template-columns:36px minmax(0,1fr) auto}
@@ -13630,6 +13631,9 @@ window.toggleNotification = async function(speciesName) {
   var isOn = false, panel = null, legend = null, layer = null, svg = null, tip = null;
   var months = [], data = null, place = null, more = false, listTop = 0, cuts = [0, 0, 0];
   var cache = {}, pending = {}, seq = 0, timer = 0;
+  /* P212j: exact spots of the open place. cur = its data, spots = spotData(cur), sel = { i: spot } or { name: species }, view0 = the map before zooming in. */
+  var cur = null, spots = null, sel = null, view0 = null, placeTop = 0;
+  var HAB = { v: ['#2f6fb0', 'Vesi ja rand'], m: ['#2a7d46', 'Mets ja aed'], n: ['#b9801c', 'Niit ja roostik'] };
   var mq = window.matchMedia('(max-width: 900px)');
 
   function esc(v){ return escapeHtml(String(v == null ? '' : v)).replace(/"/g, '&quot;'); }
@@ -13692,6 +13696,8 @@ window.toggleNotification = async function(speciesName) {
     if(!isOn || !layer) return;
     layer.clearLayers();
     tip = null;
+    paintLegend();
+    if(place && spots){ drawSpots(); return; }
     if(!data) return;
     /* P212d: every circle carries its number; one that would cover a better place's number stays a small dot until you zoom in. */
     var used = [], gap = 0.85;
@@ -13711,6 +13717,67 @@ window.toggleNotification = async function(speciesName) {
       label(place);
     }
   }
+  /* P212j: the DB gives a spot only with 3+ observers and a species in it only with 2+; protected species come for admins alone. */
+  function spotData(d){
+    var s = d && d.spots;
+    if(!s || !Array.isArray(s.spots) || !Array.isArray(s.species)) return null;
+    var list = s.spots.map(function(x){ return { lat: num(x[0]), lon: num(x[1]), v: num(x[2]), sp: [] }; }), by = {}, prot = {};
+    s.species.forEach(function(x){
+      by[x.name] = x.at.map(function(q){
+        list[q[0]].sp.push({ name: x.name, k: num(q[1]), h: x.h });
+        return { lat: list[q[0]].lat, lon: list[q[0]].lon, v: num(q[1]), color: HAB[x.h] ? HAB[x.h][0] : '#0f5132' };
+      });
+    });
+    (Array.isArray(s.protected) ? s.protected : []).forEach(function(x){
+      prot[x.name] = x.at.map(function(q){ return { lat: num(q[0]), lon: num(q[1]), v: num(q[2]), color: '#222a26' }; });
+    });
+    list.forEach(function(p){
+      var n = { v: 0, m: 0, n: 0 };
+      p.sp.sort(function(a, b){ return b.k - a.k; }).forEach(function(x){ if(HAB[x.h]) n[x.h] += x.k; });
+      p.h = Object.keys(n).sort(function(a, b){ return n[b] - n[a]; })[0];
+      if(!n[p.h]) p.h = null;
+      p.color = p.h ? HAB[p.h][0] : '#7b857f';
+    });
+    return list.length >= 3 || Object.keys(prot).length ? { list: list, by: by, prot: prot } : null;
+  }
+  function has(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
+  function spotsOf(name){ return !spots ? null : has(spots.by, name) ? spots.by[name] : has(spots.prot, name) ? spots.prot[name] : null; }
+  function shown(){ return sel && sel.name ? spotsOf(sel.name) || [] : spots.list; }
+  function drawSpots(){
+    var ls = shown(), mx = Math.max.apply(null, ls.map(function(p){ return p.v; }).concat([1])), z = map.getZoom(), f = z >= 14 ? 1.15 : z >= 13 ? 1 : z >= 12 ? .7 : .4;
+    ls.slice().sort(function(a, b){ return b.v - a.v; }).forEach(function(p){
+      p.hsR = (6 + 9 * Math.sqrt(p.v / mx)) * f;
+      L.circleMarker([p.lat, p.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: p.hsR, fillColor: p.color, fillOpacity: .85, color: '#fff', weight: 1.5 }).addTo(layer);
+    });
+    var s = sel && !sel.name ? spots.list[sel.i] : null;
+    if(s) L.circleMarker([s.lat, s.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: s.hsR + 4, fill: false, color: '#222a26', weight: 2.5 }).addTo(layer);
+  }
+  function fitTo(pts){
+    var f = free(), s = map.getSize();
+    map.fitBounds(pts.map(function(p){ return [p.lat, p.lon]; }), { animate: false, maxZoom: 15, paddingTopLeft: [24, 28], paddingBottomRight: [24, s.y - f.max.y] });
+  }
+  function fitSpots(){ // the spots with 95% of the visits, so that one far-off spot does not zoom the map out
+    var pts = Object.keys(spots.prot).reduce(function(a, k){ return a.concat(spots.prot[k]); }, []), sum = 0;
+    if(spots.list.length){
+      var all = spots.list.reduce(function(a, p){ return a + p.v; }, 0);
+      pts = spots.list.slice().sort(function(a, b){ return b.v - a.v; }).filter(function(p, i){ var on = i < 3 || sum < all * .95; sum += p.v; return on; });
+    }
+    if(!view0) view0 = { c: map.getCenter(), z: map.getZoom() };
+    fitTo(pts);
+  }
+  function leaveSpots(){
+    if(view0) map.setView(view0.c, view0.z, { animate: false });
+    cur = spots = sel = view0 = null;
+  }
+  function paintLegend(){
+    if(!legend) return;
+    var m = !(place && spots) ? 'places' : sel && sel.name ? 'none' : 'spots';
+    if(legend.__m === m) return;
+    legend.__m = m;
+    legend.style.display = m === 'none' ? 'none' : '';
+    if(m === 'places') legend.innerHTML = '<span>v&auml;hem liike</span>' + COL.map(function(c, i){ return '<i style="background:' + c + ';width:' + (9 + i * 3) + 'px;height:' + (9 + i * 3) + 'px"></i>'; }).join('') + '<span>rohkem</span>';
+    if(m === 'spots') legend.innerHTML = ['v', 'm', 'n'].map(function(k){ return '<i style="background:' + HAB[k][0] + ';width:12px;height:12px"></i><span>' + HAB[k][1] + '</span>'; }).join('');
+  }
   function label(p){
     if(tip){ layer.removeLayer(tip); tip = null; }
     if(!p) return;
@@ -13718,20 +13785,26 @@ window.toggleNotification = async function(speciesName) {
     layer.addLayer(tip);
   }
   function nearest(ev, slack){
-    if(!data) return null;
+    var ls = place && spots ? shown() : data ? data.places : [];
     var best = null, bestD = Infinity;
-    data.places.forEach(function(p){
+    ls.forEach(function(p){
       var d = map.latLngToContainerPoint([p.lat, p.lon]).distanceTo(ev.containerPoint);
       if(d < bestD && d <= Math.max((p.hsR || 4) + 2, slack)){ best = p; bestD = d; }
     });
     return best;
   }
-  function onClick(ev){ var p = nearest(ev, mq.matches ? 22 : 10); if(p) openPlace(p); }
+  function onClick(ev){
+    var p = nearest(ev, mq.matches ? 22 : 10);
+    if(!p) return;
+    if(!(place && spots)) openPlace(p);
+    else if(!(sel && sel.name)) openSpot(spots.list.indexOf(p));
+  }
   function onMove(ev){
     if(mq.matches) return;
     var p = nearest(ev, 6);
-    map.getContainer().classList.toggle('hs-hit', !!p);
-    label(p || place);
+    var sp = !!(place && spots);
+    map.getContainer().classList.toggle('hs-hit', !!p && !(sp && sel && sel.name));
+    if(!sp) label(p || place);
   }
   /* The part of the map that the phone sheet does not cover, in container pixels. */
   function free(){
@@ -13885,9 +13958,48 @@ window.toggleNotification = async function(speciesName) {
           + '<span class="hs-mt">' + pct(s.pct) + '</span></' + t + '>';
       }).join('') + '</div>' + protectedHtml(d.protected) + municipalityHtml(d.municipality);
   }
+  /* P212j: place, one spot, one species: three views of the same data, no new question to the DB. */
+  function backTo(){ return '<button type="button" class="hs-bk" data-hs="place">' + BACK + esc(place.name) + '</button>'; }
+  function paintPlace(top){
+    var d = cur, adm = spots ? Object.keys(spots.prot) : [];
+    el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(place.name) + '</h3><p class="hs-sub">' + (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat</p>')
+      + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div>' : '') + placeHtml(d)
+      + (adm.length ? '<div class="hs-sec">Kaitsealuste liikide t&auml;psed kohad<small>N&auml;evad ainult administraatorid. ' + monthText() + '.</small></div><div class="hs-pro">' + adm.map(function(n){ return '<button type="button" class="hs-pb" data-sp="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
+      + '</div>';
+    el('.hs-sc').scrollTop = top || 0;
+  }
+  function toPlace(){ sel = null; draw(); paintPlace(placeTop); }
+  function into(s){ // from the place view to a spot or a species; the phone sheet goes to half height so the map shows
+    if(!sel) placeTop = el('.hs-sc').scrollTop;
+    sel = s;
+    if(panel.classList.contains('tall')) panel.querySelector('.hs-grab').click();
+    draw();
+  }
+  function openSpot(i){
+    into({ i: i });
+    var s = spots.list[i];
+    el('.hs-body').innerHTML = head(backTo() + '<h3>Linnud selles ringis</h3><p class="hs-sub">' + (s.h ? HAB[s.h][1] + ' &middot; ' : '') + num(s.v) + (num(s.v) === 1 ? ' vaatlusp&auml;ev' : ' vaatlusp&auml;eva') + '</p>')
+      + '<div class="hs-sc" aria-live="polite">' + (s.sp.length ? '<div class="hs-ls" style="padding-top:8px">' + s.sp.slice(0, 30).map(function(x){
+        return '<button type="button" data-sp="' + esc(x.name) + '" class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(x.name)) + '"><span class="hs-nm">' + esc(x.name) + '</span><span class="hs-mt">' + x.k + ' vaatlusp&auml;eval</span></button>';
+      }).join('') + '</div>' : '<div class="hs-msg">Selles ringis ei ole liiki, mida oleks n&auml;inud v&auml;hemalt kaks vaatlejat.</div>')
+      + '<div class="hs-ft">Ring on umbes 300 m lai. N&auml;idatakse kohti, kus on k&auml;inud v&auml;hemalt kolm vaatlejat.</div></div>';
+  }
+  function info(b, name){ if(spCode(name) && typeof __bmSpeciesInfoOpen === 'function') __bmSpeciesInfoOpen(b, spCode(name), name); }
+  function openSpecies(name, b){
+    var at = spotsOf(name);
+    if(!at || !at.length){ info(b, name); return; }
+    into({ name: name });
+    var f = free();
+    if(!at.some(function(p){ return f.contains(map.latLngToContainerPoint([p.lat, p.lon])); })) fitTo(at);
+    el('.hs-body').innerHTML = head(backTo() + '<h3>' + esc(name) + '</h3><p class="hs-sub">' + monthText() + ' n&auml;htud ' + at.length + ' kohas</p>')
+      + '<div class="hs-sc" aria-live="polite">' + (spCode(name) ? '<button type="button" class="hs-more" data-info="' + esc(name) + '">Liigiinfo</button>' : '')
+      + (has(spots.prot, name) ? '<div class="hs-nb">Kaitsealune liik, neid kohti n&auml;evad ainult administraatorid.</div>' : '')
+      + '<div class="hs-ft">Suurem ring t&auml;hendab rohkem vaatlusp&auml;evi. Ring on umbes 300 m lai. M&otilde;ni vaatleja m&auml;rgib linnu asemel koha, kus ta ise seisis.</div></div>';
+  }
   function openPlace(p){
     var sc = el('.hs-sc');
     if(!place && sc) listTop = sc.scrollTop;
+    leaveSpots();
     place = p;
     draw();
     show(p);
@@ -13897,11 +14009,14 @@ window.toggleNotification = async function(speciesName) {
     ask({ type: 'HOTSPOT_REQUEST', gi: p.gi, gj: p.gj, months: months.slice() }, key, function(d, err){
       if(!isOn || place !== p) return;
       if(!d){ setBody(errHtml(err)); return; }
-      el('.hs-sub').innerHTML = (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat';
-      setBody(placeHtml(d));
+      cur = d;
+      spots = spotData(d);
+      paintPlace(0);
+      if(spots){ fitSpots(); draw(); }
     });
   }
   function back(){
+    leaveSpots();
     place = null;
     listShell();
     draw();
@@ -13914,6 +14029,8 @@ window.toggleNotification = async function(speciesName) {
     var a = b.getAttribute('data-hs'), m = Number(b.getAttribute('data-m')), sp = b.getAttribute('data-sp');
     if(a === 'close') close();
     else if(a === 'back') back();
+    else if(a === 'place') toPlace();
+    else if(b.hasAttribute('data-info')) info(b, b.getAttribute('data-info'));
     else if(a === 'now') setMonths(nowMonths());
     else if(a === 'year') setMonths(allMonths());
     else if(a === 'more'){ more = true; paintList(); }
@@ -13923,7 +14040,7 @@ window.toggleNotification = async function(speciesName) {
       if(months.length === 12) setMonths([m]); // from the whole year, a tap picks that month
       else setMonths(months.indexOf(m) >= 0 ? months.filter(function(x){ return x !== m; }) : months.concat([m]).sort(function(x, y){ return x - y; }));
     }
-    else if(sp){ if(typeof __bmSpeciesInfoOpen === 'function') __bmSpeciesInfoOpen(b, spCode(sp), sp); }
+    else if(sp) openSpecies(sp, b);
     else if(b.hasAttribute('data-gi')){
       var p = find(Number(b.getAttribute('data-gi')), Number(b.getAttribute('data-gj')));
       if(p) openPlace(p);
@@ -13971,7 +14088,6 @@ window.toggleNotification = async function(speciesName) {
     wireGrab(panel.querySelector('.hs-grab'));
     legend = document.createElement('div');
     legend.className = 'hs-leg hidden-in-export';
-    legend.innerHTML = '<span>v&auml;hem liike</span>' + COL.map(function(c, i){ return '<i style="background:' + c + ';width:' + (9 + i * 3) + 'px;height:' + (9 + i * 3) + 'px"></i>'; }).join('') + '<span>rohkem</span>';
     document.getElementById('mapWrap').classList.add('hs-on');
     dock();
     if(mq.matches && window.__sbClose) window.__sbClose();
@@ -13981,12 +14097,15 @@ window.toggleNotification = async function(speciesName) {
     map.on('zoomend', draw);
     months = nowMonths();
     data = null; place = null; more = false; listTop = 0;
+    cur = spots = sel = view0 = null;
+    paintLegend();
     listShell();
     load(true);
   }
   function close(){
     if(!isOn) return;
     isOn = false;
+    cur = spots = sel = view0 = null;
     clearTimeout(timer);
     map.off('click', onClick);
     map.off('mousemove', onMove);

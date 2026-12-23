@@ -972,6 +972,67 @@ html:not(.sb-classic) #allSpeciesBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg 
 #bmAllSp button:focus-visible,#bmAllSp input:focus-visible{outline:2px solid var(--sb-primary,var(--eb-green-700));outline-offset:2px}
 @media (max-width:900px){#bmAllSp{position:fixed;left:0;right:0;top:var(--appHeader,0px);bottom:var(--appBottomNav,0px);z-index:calc(var(--eb-z-sheet) + 20);border-radius:0;border:0}#bmAllSp .bm-as-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}#bmAllSp .bm-as-nm{font-size:12.5px;padding:8px 9px 9px}} /* P153: phones - full screen over the sidebar, under the info modal (5000) */
 @media (prefers-reduced-motion:reduce){#bmAllSp .bm-as-tile{transition:none}}
+/* P212c: Linnukohad (hotspots). Bird pins are hidden by hiding Leaflet's standard panes; the hotspots use their own. */
+html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M12 21c-4.2-4.3-6.5-7.6-6.5-10.6a6.5 6.5 0 0 1 13 0c0 3-2.3 6.3-6.5 10.6z'/><circle cx='12' cy='10.3' r='2.3'/></svg>")}
+#mapWrap.hs-on .leaflet-marker-pane,#mapWrap.hs-on .leaflet-shadow-pane,#mapWrap.hs-on .leaflet-overlay-pane,#mapWrap.hs-on .leaflet-tooltip-pane,#mapWrap.hs-on .leaflet-popup-pane{display:none}
+#mapWrap.hs-on #probInfoPanel,#mapWrap.hs-on #bmMigPop,#mapWrap.hs-on .bm-pred-legend,#mapWrap.hs-on .bm-pred-pill,#mapWrap.hs-on #sbPill{display:none!important}
+#sidebar.hs-on .sb-filters,#sidebar.hs-on .panel-content-scroll{display:none}
+#hsPanel{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-height:0;background:var(--eb-white);color:var(--eb-moss-900);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#sidebar>#hsPanel{flex:1 1 auto}
+#hsPanel *{box-sizing:border-box}
+#hsPanel button{font-family:inherit;color:inherit;cursor:pointer}
+#hsPanel button:focus-visible{outline:2px solid var(--eb-green-700);outline-offset:1px}
+#hsPanel .hs-in{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:inherit}
+#hsPanel .hs-grab{display:none;flex:0 0 auto;width:100%;height:22px;border:0;background:transparent;padding:0;touch-action:none}
+#hsPanel .hs-grab::before{content:"";display:block;width:36px;height:4px;margin:0 auto;border-radius:4px;background:var(--eb-moss-200)}
+#hsPanel .hs-hd{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 14px 0}
+#hsPanel h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+#hsPanel .hs-sub{margin:3px 0 0;font-size:12.5px;color:var(--eb-moss-650)}
+#hsPanel .hs-x{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:9px;background:transparent;font-size:18px;color:var(--eb-moss-700)}
+#hsPanel .hs-x:hover{background:var(--eb-moss-75)}
+#hsPanel .hs-bk{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 0;border:0;background:none;color:var(--eb-green-700);font-size:13.5px;font-weight:600}
+#hsPanel .hs-mo{flex:0 0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:12px 14px 0}
+#hsPanel .hs-mo button{height:32px;padding:0;border:0;border-radius:8px;background:var(--eb-moss-100);color:var(--eb-moss-700);font-size:13px;font-weight:600}
+#hsPanel .hs-mo button[aria-pressed="true"]{background:var(--eb-green-700);color:var(--eb-white)}
+#hsPanel .hs-pr{flex:0 0 auto;display:flex;gap:6px;padding:8px 14px 0}
+#hsPanel .hs-pr button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--eb-moss-200);background:var(--eb-white);color:var(--eb-moss-700);font-size:12.5px;font-weight:600}
+#hsPanel .hs-pr button[aria-pressed="true"]{background:var(--eb-moss-900);border-color:var(--eb-moss-900);color:var(--eb-white)}
+#hsPanel .hs-sc{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:10px}
+#hsPanel .hs-sc.wait{opacity:.5}
+#hsPanel .hs-sec{padding:14px 14px 6px;font-size:14.5px;font-weight:700}
+#hsPanel .hs-sec small{display:block;margin-top:1px;font-size:12.5px;font-weight:400;color:var(--eb-moss-650)}
+#hsPanel .hs-ls{padding:0 6px}
+#hsPanel .hs-r{display:grid;grid-template-columns:42px minmax(0,1fr) 16px;gap:11px;align-items:center;width:100%;min-height:50px;padding:7px 8px;border:0;border-radius:10px;background:transparent;text-align:left}
+#hsPanel button.hs-r:hover{background:var(--eb-green-50)}
+#hsPanel .hs-n{display:grid;place-items:center;width:42px;height:34px;border-radius:9px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+#hsPanel .hs-nm{font-size:14.5px;font-weight:600;line-height:1.25}
+#hsPanel .hs-mt{display:block;margin-top:1px;font-size:12.5px;font-weight:400;color:var(--eb-moss-650)}
+#hsPanel .hs-more{display:block;margin:8px 14px 0;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--eb-moss-200);background:var(--eb-white);font-size:13px;font-weight:600}
+#hsPanel .hs-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;padding:0 14px}
+#hsPanel .hs-bars div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--eb-moss-700)}
+#hsPanel .hs-bars i{display:block;width:100%;border-radius:3px 3px 0 0;background:#a9d3b6}
+#hsPanel .hs-bars .on{font-weight:700;color:var(--eb-moss-900)}
+#hsPanel .hs-bars .on i{background:var(--eb-green-700)}
+#hsPanel .hs-r.sp{grid-template-columns:36px minmax(0,1fr) auto}
+#hsPanel .hs-av{display:block;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--eb-moss-100)}
+#hsPanel .hs-msg{padding:18px 14px;font-size:13.5px;color:var(--eb-moss-650)}
+#hsPanel .hs-ft{padding:12px 14px 4px;font-size:12px;color:var(--eb-moss-650)}
+.hs-leg{position:absolute;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:10px;background:var(--eb-white);box-shadow:0 2px 10px rgba(0,0,0,.18);font:12.5px system-ui,sans-serif;color:var(--eb-moss-800);white-space:nowrap}
+#mapWrap>.hs-leg{right:10px;bottom:26px;z-index:var(--eb-z-panel)}
+#hsPanel>.hs-leg{left:0;bottom:calc(100% + 8px)}
+.hs-leg i{display:block;border-radius:50%;border:1.5px solid var(--eb-white);box-shadow:0 0 0 1px rgba(20,60,40,.35)}
+.hs-num{color:var(--eb-white);font:700 11px/22px system-ui,sans-serif;text-align:center;pointer-events:none!important}
+.leaflet-tooltip.hs-tip{padding:5px 9px;border:0;border-radius:8px;background:var(--eb-moss-900);color:var(--eb-white);font:600 12.5px system-ui,sans-serif}
+.leaflet-tooltip.hs-tip::before{display:none}
+#map.hs-hit{cursor:pointer}
+@media (max-width:900px){
+#hsPanel{position:fixed;left:8px;right:8px;bottom:max(8px,var(--appBottomNav,0px));height:min(404px,54vh);z-index:calc(var(--eb-z-sheet) + 5);border-radius:18px;box-shadow:0 10px 34px rgba(20,30,25,.28)}
+#hsPanel.tall{height:calc(100% - max(8px,var(--appBottomNav,0px)) - 60px)}
+#hsPanel.tall>.hs-leg{display:none}
+#hsPanel .hs-grab{display:block}
+#hsPanel .hs-hd{padding-top:0}
+}
+@media print{#hsPanel,.hs-leg{display:none}}
 </style>
 </head>
 <body>
@@ -1005,7 +1066,7 @@ html:not(.sb-classic) #allSpeciesBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg 
 <div id="debugProContent" style="display:none"></div>
     <div id="list"></div>
     <div id="sbVersion" class="sb-version hidden-in-export" style="padding:12px 12px 16px;font-size:12px;line-height:1.4;color:#6b7a72;text-align:center"></div>
-    <script>/* P109 feature version footer (reads ?fv= from MapTab) */(function(){try{var el=document.getElementById('sbVersion');if(!el)return;var fv=new URLSearchParams(location.search).get('fv')||'';if(!fv)return;var N={'linnuliigid':'Linnuliigid','euroopa':'Euroopa','rariliin':'Rariliin','ebird-ee':'eBird EE kiht','tuulekaart':'Tuulekaart','kevadranne':'Kevadr\u00e4nne','toenaosus':'T\u00f5en\u00e4osus','toenaosus-ruudud':'T\u00f5en\u00e4osuse ruudud','randeajad':'R\u00e4ndeajad','ennustus':'Ennustus','oodatavad-randajad':'Oodatavad r\u00E4ndajad','trektellen':'Trektellen','juhend':'Juhend'};var parts=fv.split(',').map(function(x){var i=x.lastIndexOf(':');return {id:x.slice(0,i),v:x.slice(i+1)};}).filter(function(p){return p.id&&p.v;});if(!parts.length)return;el.textContent=(N[parts[0].id]||parts[0].id)+' v'+parts[0].v;el.title=parts.map(function(p){return (N[p.id]||p.id)+' v'+p.v;}).join('\n');}catch(e){}})()</script>
+    <script>/* P109 feature version footer (reads ?fv= from MapTab) */(function(){try{var el=document.getElementById('sbVersion');if(!el)return;var fv=new URLSearchParams(location.search).get('fv')||'';if(!fv)return;var N={'linnuliigid':'Linnuliigid','euroopa':'Euroopa','rariliin':'Rariliin','ebird-ee':'eBird EE kiht','tuulekaart':'Tuulekaart','kevadranne':'Kevadr\u00e4nne','toenaosus':'T\u00f5en\u00e4osus','toenaosus-ruudud':'T\u00f5en\u00e4osuse ruudud','randeajad':'R\u00e4ndeajad','ennustus':'Ennustus','oodatavad-randajad':'Oodatavad r\u00E4ndajad','trektellen':'Trektellen','linnukohad':'Linnukohad','juhend':'Juhend'};var parts=fv.split(',').map(function(x){var i=x.lastIndexOf(':');return {id:x.slice(0,i),v:x.slice(i+1)};}).filter(function(p){return p.id&&p.v;});if(!parts.length)return;el.textContent=(N[parts[0].id]||parts[0].id)+' v'+parts[0].v;el.title=parts.map(function(p){return (N[p.id]||p.id)+' v'+p.v;}).join('\n');}catch(e){}})()</script>
     </div>
   </aside>
   <main id="mapWrap"><div id="map"></div></main>
@@ -13540,6 +13601,358 @@ window.toggleNotification = async function(speciesName) {
   }
 })();
 
+/* P212c: "Linnukohad" - species-rich places on the map (chip after Koik liigid in #windToggleBar).
+   Data: get_hotspots / get_hotspot, Premium-checked in the DB. The iframe has no user session, so the
+   React parent makes the calls (src/lib/hotspots.ts). Bird pins are only hidden with CSS
+   (#mapWrap.hs-on) and are untouched. No top-level let/const. */
+(function(){
+  var LET = ['J','V','M','A','M','J','J','A','S','O','N','D'];
+  var IN = ['jaanuaris','veebruaris','m\u00e4rtsis','aprillis','mais','juunis','juulis','augustis','septembris','oktoobris','novembris','detsembris'];
+  var NOM = ['jaanuar','veebruar','m\u00e4rts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'];
+  var COL = ['#b9dcc4','#6fb588','#2f8f5b','#0f5132'], INK = ['#17402a','#0e2a1b','#ffffff','#ffffff'];
+  var EST = [[57.55, 21.75], [59.7, 28.2]];
+  var CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:.55"><path d="M9 5l7 7-7 7"/></svg>';
+  var BACK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var isOn = false, panel = null, legend = null, layer = null, svg = null, tip = null;
+  var months = [], data = null, place = null, more = false, listTop = 0, cuts = [0, 0, 0];
+  var cache = {}, pending = {}, seq = 0, timer = 0;
+  var mq = window.matchMedia('(max-width: 900px)');
+
+  function esc(v){ return escapeHtml(String(v == null ? '' : v)).replace(/"/g, '&quot;'); }
+  function num(v){ var n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function nowMonths(){
+    var m = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Tallinn', month: 'numeric' }).format(new Date()));
+    return [m, m % 12 + 1].sort(function(a, b){ return a - b; });
+  }
+  function allMonths(){ return [1,2,3,4,5,6,7,8,9,10,11,12]; }
+  function same(a, b){ return a.join(',') === b.join(','); }
+  function monthText(){
+    if(months.length === 12) return 'Aasta jooksul';
+    if(months.length > 3) return 'Valitud kuudel';
+    var ms = months.slice();
+    while(ms.length > 1 && ms[0] === 1 && ms[ms.length - 1] === 12) ms.unshift(ms.pop()); // Dec before Jan
+    var t = ms.map(function(m){ return IN[m - 1]; });
+    var s = t.length > 1 ? t.slice(0, -1).join(', ') + ' ja ' + t[t.length - 1] : t[0];
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /* --- data: one question to the parent, one answer back; answers are kept until reload --- */
+  function ask(msg, key, cb){
+    if(cache[key]){ cb(cache[key], null); return; }
+    if(!window.parent || window.parent === window){ cb(null, 'failed'); return; }
+    var id = ++seq;
+    pending[id] = { key: key, cb: cb, t: setTimeout(function(){ settle(id, null, 'failed'); }, 20000) };
+    msg.reqId = id;
+    window.parent.postMessage(msg, window.location.origin);
+  }
+  function settle(id, d, err){
+    var p = pending[id];
+    if(!p) return;
+    delete pending[id];
+    clearTimeout(p.t);
+    if(d) cache[p.key] = d;
+    p.cb(d, err);
+  }
+  window.addEventListener('message', function(ev){
+    if(ev.source !== window.parent || !ev.data || ev.data.type !== 'HOTSPOTS_RESULT') return;
+    settle(ev.data.reqId, ev.data.data || null, ev.data.error || null);
+  });
+  function errHtml(err){
+    return err === 'premium'
+      ? '<div class="hs-msg">Linnukohad on Premiumis.</div>'
+      : '<div class="hs-msg">Andmeid ei saanud laadida.</div><button type="button" class="hs-more" data-hs="retry">Proovi uuesti</button>';
+  }
+
+  /* --- map --- */
+  function level(score){ return score >= cuts[2] ? 3 : score >= cuts[1] ? 2 : score >= cuts[0] ? 1 : 0; }
+  function radius(lv){ var z = map.getZoom(); return (z <= 6 ? [3.5, 4.5, 6, 9] : z <= 8 ? [5, 6.5, 8.5, 11] : [8, 9, 10, 12])[lv]; }
+  function setCuts(){
+    var s = data.places.map(function(p){ return num(p.score); }).sort(function(a, b){ return a - b; });
+    cuts = [0.4, 0.7, 0.9].map(function(f){ return s.length ? s[Math.floor(f * s.length)] : 0; });
+  }
+  function find(gi, gj){
+    var ps = data ? data.places : [];
+    for(var i = 0; i < ps.length; i++) if(ps[i].gi === gi && ps[i].gj === gj) return ps[i];
+    return null;
+  }
+  function draw(){
+    if(!isOn || !layer) return;
+    layer.clearLayers();
+    tip = null;
+    if(!data) return;
+    var used = [];
+    for(var i = data.places.length - 1; i >= 0; i--){ // best last, so it is drawn on top
+      var p = data.places[i], lv = level(p.score);
+      L.circleMarker([p.lat, p.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: radius(lv), fillColor: COL[lv], fillOpacity: .94, color: '#fff', weight: 1.5 }).addTo(layer);
+    }
+    data.places.forEach(function(q){ // the number only where it does not cover a better place
+      if(level(q.score) < 3) return;
+      var pt = map.latLngToLayerPoint([q.lat, q.lon]);
+      if(used.some(function(u){ return u.distanceTo(pt) < radius(3) * 2; })) return;
+      used.push(pt);
+      L.circleMarker([q.lat, q.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: radius(3), fillColor: COL[3], fillOpacity: 1, color: '#fff', weight: 1.5 }).addTo(layer);
+      L.marker([q.lat, q.lon], { pane: 'bmHsNum', interactive: false, keyboard: false, icon: L.divIcon({ className: 'hs-num', html: esc(q.score), iconSize: [22, 22] }) }).addTo(layer);
+    });
+    if(place){
+      L.circleMarker([place.lat, place.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: radius(3) + 4, fill: false, color: '#222a26', weight: 2.5 }).addTo(layer);
+      label(place);
+    }
+  }
+  function label(p){
+    if(tip){ layer.removeLayer(tip); tip = null; }
+    if(!p) return;
+    tip = L.tooltip({ pane: 'bmHsNum', className: 'hs-tip', direction: 'right', offset: [radius(3) + 5, 0], opacity: 1 }).setLatLng([p.lat, p.lon]).setContent(esc(p.name));
+    layer.addLayer(tip);
+  }
+  function nearest(ev, slack){
+    if(!data) return null;
+    var best = null, bestD = Infinity;
+    data.places.forEach(function(p){
+      var d = map.latLngToContainerPoint([p.lat, p.lon]).distanceTo(ev.containerPoint);
+      if(d < bestD && d <= Math.max(radius(level(p.score)) + 2, slack)){ best = p; bestD = d; }
+    });
+    return best;
+  }
+  function onClick(ev){ var p = nearest(ev, mq.matches ? 22 : 10); if(p) openPlace(p); }
+  function onMove(ev){
+    if(mq.matches) return;
+    var p = nearest(ev, 6);
+    map.getContainer().classList.toggle('hs-hit', !!p);
+    label(p || place);
+  }
+  /* The part of the map that the phone sheet does not cover, in container pixels. */
+  function free(){
+    var s = map.getSize(), b = s.y;
+    if(mq.matches && panel && !panel.classList.contains('tall')){
+      b = Math.min(b, panel.getBoundingClientRect().top - map.getContainer().getBoundingClientRect().top);
+    }
+    return L.bounds([24, 48], [s.x - 24, Math.max(b - 48, 96)]);
+  }
+  function frame(){
+    var f = free(), s = map.getSize();
+    var seen = !!data && data.places.some(function(p){ return f.contains(map.latLngToContainerPoint([p.lat, p.lon])); });
+    if(map.getZoom() > 7 && (seen || !data)) return; // already zoomed in on a corner that has places
+    map.fitBounds(EST, { animate: false, paddingTopLeft: [6, 40], paddingBottomRight: [6, s.y - f.max.y - 40] });
+  }
+  function show(p){
+    var f = free(), pt = map.latLngToContainerPoint([p.lat, p.lon]);
+    if(!f.contains(pt)) map.panBy(pt.subtract(f.getCenter()));
+  }
+
+  /* --- panel --- */
+  function el(sel){ return panel ? panel.querySelector(sel) : null; }
+  function head(inner){
+    return '<div class="hs-hd"><div>' + inner + '</div><button type="button" class="hs-x" data-hs="close" aria-label="Sulge" title="Sulge">&#10005;</button></div>';
+  }
+  function setBody(html, wait){
+    var s = el('.hs-sc');
+    s.classList.toggle('wait', !!wait);
+    if(!wait || !s.innerHTML) s.innerHTML = html;
+  }
+  function paintMonths(){
+    panel.querySelectorAll('[data-m]').forEach(function(b){ b.setAttribute('aria-pressed', months.indexOf(Number(b.getAttribute('data-m'))) >= 0 ? 'true' : 'false'); });
+    el('[data-hs="now"]').setAttribute('aria-pressed', same(months, nowMonths()) ? 'true' : 'false');
+    el('[data-hs="year"]').setAttribute('aria-pressed', months.length === 12 ? 'true' : 'false');
+  }
+  function listShell(){
+    el('.hs-body').innerHTML = head('<h3>Linnukohad</h3><p class="hs-sub">Elurikkuse vaatlused, viimased 3 aastat</p>')
+      + '<div class="hs-mo" role="group" aria-label="Kuud">' + LET.map(function(l, i){ return '<button type="button" data-m="' + (i + 1) + '" aria-label="' + NOM[i] + '" title="' + NOM[i] + '">' + l + '</button>'; }).join('') + '</div>'
+      + '<div class="hs-pr"><button type="button" data-hs="now">Praegu</button><button type="button" data-hs="year">Terve aasta</button></div>'
+      + '<div class="hs-sc" aria-live="polite"></div>';
+    paintMonths();
+  }
+  function paintList(){
+    var rows = data.places.filter(function(p){ return p.rank != null; });
+    if(!rows.length){ setBody('<div class="hs-msg">Nendel kuudel on vaatlusi liiga v&auml;he. Vali rohkem kuid.</div>'); return; }
+    var part = more ? rows : rows.slice(0, 30);
+    setBody('<div class="hs-sec">Liigirikkamad kohad<small>Mitu liiki v&otilde;id n&auml;ha ' + num(data.n) + ' k&auml;iguga</small></div><div class="hs-ls">'
+      + part.map(function(p){
+        var lv = level(p.score);
+        return '<button type="button" class="hs-r" data-gi="' + num(p.gi) + '" data-gj="' + num(p.gj) + '"><span class="hs-n" style="background:' + COL[lv] + ';color:' + INK[lv] + '">' + num(p.score) + '</span>'
+          + '<span class="hs-nm">' + esc(p.name) + '<span class="hs-mt">' + (p.county ? esc(p.county) + ' &middot; ' : '') + num(p.visits) + ' k&auml;iku</span></span>' + CHEV + '</button>';
+      }).join('') + '</div>'
+      + (part.length < rows.length ? '<button type="button" class="hs-more" data-hs="more">N&auml;ita k&otilde;iki (' + rows.length + ')</button>' : ''));
+  }
+  function load(first){
+    var key = months.join(',');
+    setBody('<div class="hs-msg">Laadin&hellip;</div>', !!data);
+    ask({ type: 'HOTSPOTS_REQUEST', months: months.slice() }, 'l:' + key, function(d, err){
+      if(!isOn || months.join(',') !== key) return;
+      data = d && Array.isArray(d.places) ? d : null;
+      if(data) setCuts();
+      if(first) frame();
+      draw();
+      if(place) return; // a place is open; the list is painted on the way back
+      if(data) paintList(); else setBody(errHtml(err));
+      el('.hs-sc').scrollTop = 0;
+    });
+  }
+  function setMonths(ms){
+    if(!ms.length || same(ms, months)) return;
+    months = ms;
+    more = false;
+    paintMonths();
+    clearTimeout(timer);
+    timer = setTimeout(function(){ load(false); }, 250);
+  }
+  function avatar(name){
+    try{ return String(getDisplayAvatar(name) || '').replace(/['"\\()\s]/g, function(c){ return encodeURIComponent(c); }); }catch(e){ return ''; }
+  }
+  function spCode(name){
+    var c = (typeof SPECIES_EBIRD_CODES !== 'undefined' && SPECIES_EBIRD_CODES[name]) || '';
+    return /^[a-z0-9]{3,12}$/.test(c) ? c : '';
+  }
+  function placeHtml(d){
+    var bm = Array.isArray(d.by_month) ? d.by_month : [], sp = Array.isArray(d.top_species) ? d.top_species : [];
+    var mx = Math.max.apply(null, bm.map(function(x){ return num(x.score); }).concat([1]));
+    var h = mq.matches ? 62 : 92;
+    return '<div class="hs-sec">Millal minna?<small>Mitu liiki v&otilde;id n&auml;ha 10 k&auml;iguga</small></div><div class="hs-bars">'
+      + bm.map(function(x, i){
+        var none = x.score == null;
+        return '<div' + (months.indexOf(num(x.month)) >= 0 ? ' class="on"' : '') + ' title="' + NOM[i] + ': ' + (none ? 'liiga v&auml;he k&auml;ike' : num(x.score) + ' liiki') + '">' + (none ? '&ndash;' : num(x.score))
+          + '<i style="height:' + Math.round(num(x.score) / mx * h) + 'px"></i>' + LET[i] + '</div>';
+      }).join('') + '</div>'
+      + '<div class="hs-sec">K&otilde;ige sagedamini n&auml;htud<small>' + monthText() + '</small></div><div class="hs-ls">'
+      + sp.map(function(s){
+        var t = spCode(s.name) ? 'button' : 'div';
+        return '<' + t + (t === 'button' ? ' type="button" data-sp="' + esc(s.name) + '"' : '') + ' class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(s.name)) + '"><span class="hs-nm">' + esc(s.name) + '</span>'
+          + '<span class="hs-mt">' + num(s.visits) + ' k&auml;igul ' + num(d.visits_in_months) + '-st</span></' + t + '>';
+      }).join('') + '</div><div class="hs-ft">Kaitsealuseid liike siin ei n&auml;idata.</div>';
+  }
+  function openPlace(p){
+    var sc = el('.hs-sc');
+    if(!place && sc) listTop = sc.scrollTop;
+    place = p;
+    draw();
+    show(p);
+    el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(p.name) + '</h3><p class="hs-sub">' + esc(p.county || '') + '</p>')
+      + '<div class="hs-sc" aria-live="polite"><div class="hs-msg">Laadin&hellip;</div></div>';
+    var key = 'p:' + p.gi + ',' + p.gj + ':' + months.join(',');
+    ask({ type: 'HOTSPOT_REQUEST', gi: p.gi, gj: p.gj, months: months.slice() }, key, function(d, err){
+      if(!isOn || place !== p) return;
+      if(!d){ setBody(errHtml(err)); return; }
+      el('.hs-sub').innerHTML = (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' k&auml;iku, ' + num(d.observers) + ' vaatlejat';
+      setBody(placeHtml(d));
+    });
+  }
+  function back(){
+    place = null;
+    listShell();
+    draw();
+    if(data) paintList(); else load(false);
+    el('.hs-sc').scrollTop = listTop;
+  }
+  function onPanel(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if(!b) return;
+    var a = b.getAttribute('data-hs'), m = Number(b.getAttribute('data-m')), sp = b.getAttribute('data-sp');
+    if(a === 'close') close();
+    else if(a === 'back') back();
+    else if(a === 'now') setMonths(nowMonths());
+    else if(a === 'year') setMonths(allMonths());
+    else if(a === 'more'){ more = true; paintList(); }
+    else if(a === 'retry'){ if(place) openPlace(place); else load(false); }
+    else if(m){
+      if(months.length === 12) setMonths([m]); // from the whole year, a tap picks that month
+      else setMonths(months.indexOf(m) >= 0 ? months.filter(function(x){ return x !== m; }) : months.concat([m]).sort(function(x, y){ return x - y; }));
+    }
+    else if(sp){ if(typeof __bmSpeciesInfoOpen === 'function') __bmSpeciesInfoOpen(b, spCode(sp), sp); }
+    else if(b.hasAttribute('data-gi')){
+      var p = find(Number(b.getAttribute('data-gi')), Number(b.getAttribute('data-gj')));
+      if(p) openPlace(p);
+    }
+  }
+  /* The phone sheet: tap or swipe the handle for full height. */
+  function wireGrab(g){
+    var y0 = null;
+    function set(tall){ panel.classList.toggle('tall', tall); g.setAttribute('aria-label', tall ? 'V\u00e4henda' : 'Suurenda'); }
+    g.addEventListener('pointerdown', function(ev){ y0 = ev.clientY; try{ g.setPointerCapture(ev.pointerId); }catch(e){} });
+    g.addEventListener('pointerup', function(ev){
+      var dy = y0 === null ? 0 : ev.clientY - y0;
+      y0 = null;
+      if(Math.abs(dy) > 24){ g.__swiped = true; set(dy < 0); }
+    });
+    g.addEventListener('click', function(){ if(g.__swiped){ g.__swiped = false; return; } set(!panel.classList.contains('tall')); });
+  }
+  function dock(){ // computer: in the sidebar; phone: a sheet over the map
+    if(!isOn) return;
+    var m = mq.matches, sb = document.getElementById('sidebar');
+    sb.classList.toggle('hs-on', !m);
+    (m ? document.body : sb).appendChild(panel);
+    (m ? panel : document.getElementById('mapWrap')).appendChild(legend);
+  }
+  function open(){
+    if(isOn){ close(); return; }
+    var sb = document.getElementById('sidebar'), scr = sb && sb.querySelector('.panel-content-scroll');
+    if(!sb || !window.map) return;
+    isOn = true;
+    if(scr) scr.__hsTop = scr.scrollTop;
+    try{ map.closePopup(); }catch(e){}
+    if(!map.getPane('bmHsPane')){
+      map.createPane('bmHsPane').style.zIndex = 610;
+      map.createPane('bmHsNum').style.zIndex = 620;
+      map.getPane('bmHsNum').style.pointerEvents = 'none';
+      svg = L.svg({ pane: 'bmHsPane', padding: .4 });
+    }
+    layer = L.layerGroup().addTo(map);
+    panel = document.createElement('section');
+    panel.id = 'hsPanel';
+    panel.className = 'hidden-in-export';
+    panel.setAttribute('aria-label', 'Linnukohad');
+    panel.innerHTML = '<div class="hs-in"><button type="button" class="hs-grab" aria-label="Suurenda"></button><div class="hs-body" style="display:contents"></div></div>';
+    panel.addEventListener('click', onPanel);
+    wireGrab(panel.querySelector('.hs-grab'));
+    legend = document.createElement('div');
+    legend.className = 'hs-leg hidden-in-export';
+    legend.innerHTML = '<span>v&auml;hem liike</span>' + COL.map(function(c, i){ return '<i style="background:' + c + ';width:' + (9 + i * 3) + 'px;height:' + (9 + i * 3) + 'px"></i>'; }).join('') + '<span>rohkem</span>';
+    document.getElementById('mapWrap').classList.add('hs-on');
+    dock();
+    if(mq.matches && window.__sbClose) window.__sbClose();
+    chip(true);
+    map.on('click', onClick);
+    map.on('mousemove', onMove);
+    map.on('zoomend', draw);
+    months = nowMonths();
+    data = null; place = null; more = false; listTop = 0;
+    listShell();
+    load(true);
+  }
+  function close(){
+    if(!isOn) return;
+    isOn = false;
+    clearTimeout(timer);
+    map.off('click', onClick);
+    map.off('mousemove', onMove);
+    map.off('zoomend', draw);
+    map.getContainer().classList.remove('hs-hit');
+    map.removeLayer(layer);
+    legend.remove();
+    panel.remove();
+    layer = panel = legend = tip = null;
+    document.getElementById('mapWrap').classList.remove('hs-on');
+    var sb = document.getElementById('sidebar'), scr = sb.querySelector('.panel-content-scroll');
+    sb.classList.remove('hs-on');
+    if(scr && scr.__hsTop) scr.scrollTop = scr.__hsTop;
+    chip(false);
+  }
+  function chip(on){
+    var b = document.getElementById('hotspotsBtn');
+    if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  }
+  window.__bmHotspotsToggle = open;
+  if(mq.addEventListener) mq.addEventListener('change', dock);
+  /* Any other chip, or a species search, is about bird pins: leave Linnukohad first. */
+  document.addEventListener('click', function(ev){
+    var b = isOn && ev.target && ev.target.closest ? ev.target.closest('#windToggleBar button') : null;
+    if(b && b.id !== 'hotspotsBtn') close();
+  }, true);
+  document.addEventListener('input', function(ev){ if(isOn && ev.target && ev.target.id === 'filterBox') close(); }, true);
+  document.addEventListener('keydown', function(ev){
+    if(ev.key !== 'Escape' || !isOn || document.querySelector('.bm-sim')) return;
+    if(place) back(); else close();
+  });
+})();
+
 function rowHTML(obj) {
   const key = obj.est;
   const p = points[key] || {};
@@ -14798,7 +15211,7 @@ document.addEventListener('DOMContentLoaded', function(){
       var Ctrl = L.Control.extend({
         options: { position: 'topright' },
         onAdd: function(){
-          var div = L.DomUtil.create('div', 'leaflet-bar');
+          var div = L.DomUtil.create('div', 'leaflet-bar bm-pred-pill');
           div.style.border = '0';
           var btn = document.createElement('button');
           btn.type = 'button';
@@ -15095,6 +15508,7 @@ document.addEventListener('DOMContentLoaded', function(){
   <button id="ennustusBtn" class="btn secondary" title="Näita liikide tõenäosust praegusel perioodil" onclick="window.__openEnnustus()">Tõenäosus</button>
 
   <button id="allSpeciesBtn" class="btn secondary" type="button" title="K&otilde;ik liigid pildiruudustikuna" aria-haspopup="dialog" onclick="if(window.__bmAllSpOpen)window.__bmAllSpOpen()">K&otilde;ik liigid</button>
+  <button id="hotspotsBtn" class="btn secondary" type="button" aria-pressed="false" title="Liigirikkad kohad kaardil" onclick="if(window.__bmHotspotsToggle)window.__bmHotspotsToggle()">Linnukohad</button>
   <span id="active7dBadge" class="active7d-badge" title="Mitu erinevat liiki on viimase 7 päeva jooksul aktiivsed">7p liigid: 0</span>
   <span id="hiddenSpeciesBadge" class="active7d-badge" title="Mitu liiki on sidebaris peidetud (klikitud ära, visible=false)">Peidetud: 0</span>
 </div>

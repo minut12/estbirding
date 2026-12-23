@@ -1761,6 +1761,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_hotspot: {
+        Args: { p_gi: number; p_gj: number; p_months?: number[] }
+        Returns: Json
+      }
+      get_hotspots: { Args: { p_months?: number[] }; Returns: Json }
       get_prediction_track_record: {
         Args: { p_species?: string | null; p_min_n?: number }
         Returns: {

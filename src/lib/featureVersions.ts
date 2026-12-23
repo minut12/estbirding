@@ -21,6 +21,7 @@ export type FeatureId =
   | 'oodatavad-randajad'
   | 'ennustus'
   | 'trektellen'
+  | 'linnukohad'
   | 'juhend'
   | 'ulevaade'
   | 'ulevaade-eesti'
@@ -399,6 +400,14 @@ export const FEATURES: readonly Feature[] = [
     name: 'Trektellen',
     changes: [
       { date: '2026-10-02', ref: 'P91', kind: 'major', text: 'Trektelleni 26 Eesti loenduskohta (kiht ainult linkidega)' },
+    ],
+  },
+  {
+    id: 'linnukohad',
+    area: 'kaart',
+    name: 'Linnukohad',
+    changes: [
+      { date: '2026-12-23', ref: 'P212c', kind: 'major', text: 'Liigirikkamad kohad kaardil kuude kaupa; koha juures parim aeg ja sagedasemad liigid' },
     ],
   },
   {

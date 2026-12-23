@@ -32,6 +32,7 @@ import { runBundledSpeciesBackfill } from '@/lib/speciesMetaBackfill';
 import { loadGbifPins, addGbifPin, removeGbifPin, type GbifPin } from '@/lib/gbifPins';
 import { loadPoiPins, upsertPoiPin, upsertManyPoiPins, removePoiPin, type PoiPin } from '@/lib/poiPins';
 import { loadEbirdPins, addEbirdPin, removeEbirdPin, type EbirdPin } from '@/lib/ebirdPins';
+import { answerHotspotRequest, parseHotspotRequest } from '@/lib/hotspots';
 import { log } from '@/lib/eventLog';
 import { toast } from 'sonner';
 import {
@@ -51,7 +52,7 @@ import {
 const SIDEBAR_HALF: Record<string, number> = { 'linnuliigid-ee': 180, rariliin: 180, europe: 210 };
 // P109: feature versions passed to each map iframe as ?fv= (first id = the map itself, shown in the sidebar footer).
 const MAP_FEATURE_IDS: Record<string, readonly FeatureId[]> = {
-  'linnuliigid-ee': ['linnuliigid', 'ebird-ee', 'tuulekaart', 'kevadranne', 'toenaosus', 'toenaosus-ruudud', 'randeajad', 'oodatavad-randajad', 'ennustus', 'trektellen', 'juhend'],
+  'linnuliigid-ee': ['linnuliigid', 'ebird-ee', 'tuulekaart', 'kevadranne', 'toenaosus', 'toenaosus-ruudud', 'randeajad', 'oodatavad-randajad', 'ennustus', 'trektellen', 'linnukohad', 'juhend'],
   europe: ['euroopa', 'juhend'],
   rariliin: ['rariliin', 'ebird-ee', 'juhend'],
 };
@@ -398,6 +399,10 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
       if (ev.origin !== window.location.origin) return;
       if (ev.data?.type === 'AVATARS_REQUEST') {
         sendAvatarsToIframe();
+      }
+      const hotspotRequest = parseHotspotRequest(ev.data);
+      if (hotspotRequest) {
+        void answerHotspotRequest(hotspotRequest).then(sendToIframe);
       }
       if (ev.data?.type === 'SPECIES_META_REQUEST') {
         sendSpeciesMetaToIframe();

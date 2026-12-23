@@ -23,9 +23,19 @@
   <meta name="twitter:description" content="Eesti linnuvaatluse PWA rakendus - kaardid, uudised ja &uuml;ritused">
   <meta property="og:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/af03f16b-5c73-4d9a-8d7f-53bcf8e1792e/id-preview-b924818b--a9c085d4-b509-456d-a66c-e091e360e8a6.lovable.app-1772095538698.png">
   <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/af03f16b-5c73-4d9a-8d7f-53bcf8e1792e/id-preview-b924818b--a9c085d4-b509-456d-a66c-e091e360e8a6.lovable.app-1772095538698.png">
+    <style>
+      #eb-boot{position:fixed;inset:0;background:#f7f7f3;z-index:1}
+      #eb-boot img{position:absolute;left:50%;top:50%;width:min(61vw,252px);height:auto;aspect-ratio:1;
+        transform:translate(-50%,-50%);border-radius:30%;}
+      #eb-boot span{position:absolute;left:0;right:0;top:calc(50% + min(30.5vw,126px) + 20px);text-align:center;
+        font:700 26px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#3d7a45;letter-spacing:.2px}
+      #eb-boot.eb-boot-first span{animation:eb-boot-in .35s ease-out both}
+      @keyframes eb-boot-in{from{opacity:0}to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){#eb-boot.eb-boot-first span{animation:none}}
+    </style>
 </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="eb-boot" class="eb-boot-first"><img src="/icon.png" alt="" width="252" height="252" decoding="async"><span>EstBirds</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

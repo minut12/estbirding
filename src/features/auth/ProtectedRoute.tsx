@@ -11,9 +11,11 @@ export default function ProtectedRoute({ children, permission, requireAdmin }: P
   const { user, loading, hasPermission, isAdmin } = useAuth();
 
   if (loading) {
+    // P213: same start screen as index.html (#eb-boot styles live there), so the name stays until login has loaded
     return (
-      <div className="flex items-center justify-center h-[100dvh] bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div id="eb-boot">
+        <img src="/icon.png" alt="" width={252} height={252} decoding="async" />
+        <span>EstBirds</span>
       </div>
     );
   }

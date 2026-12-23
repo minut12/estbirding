@@ -154,6 +154,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-15', ref: 'P202', kind: 'patch', text: 'Elurikkuse 7 p\u00e4eva vaatluste arv ei ole enam 50 juures piiratud' },
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
       { date: '2026-12-16', ref: 'P204a2', kind: 'minor', text: 'Aasta lind on liikide nimekirjas esimene ja K\u00f5ik liigid vaates kuldne, liigikaardil on EO\u00dc uudised.' },
+      { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
     ],
   },
   {

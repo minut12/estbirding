@@ -14195,6 +14195,7 @@ window.toggleNotification = async function(speciesName) {
   });
   /* P216: the phone's back button (/maps/shared/back-button.js). The windows of this map, the one on top first; then the Linnukohad steps. */
   if(window.EBBack) EBBack.init({
+    map: window.map,
     wins: [ // [is it open, close it]
       [function(){ return !!document.getElementById('bmLightbox'); }, function(){ document.querySelector('#bmLightbox .lb-x').click(); }],
       EBBack.guide,

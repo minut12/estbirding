@@ -13641,6 +13641,7 @@ window.toggleNotification = async function(speciesName) {
   var cache = {}, pending = {}, seq = 0, timer = 0;
   /* P212j: exact spots of the open place. cur = its data, spots = spotData(cur), sel = { i: spot } or { name: species }, view0 = the map before zooming in. */
   var cur = null, spots = null, sel = null, view0 = null, placeTop = 0, placeSize = 1;
+  var last = null, again = null; // P212l: where the user was when it closed; opening within an hour goes back there
   var HAB = { v: ['#2f6fb0', 'Vesi ja rand'], m: ['#2a7d46', 'Mets ja aed'], n: ['#b9801c', 'Niit ja roostik'] };
   var mq = window.matchMedia('(max-width: 900px)');
 
@@ -13880,7 +13881,9 @@ window.toggleNotification = async function(speciesName) {
       draw();
       if(place) return; // a place is open; the list is painted on the way back
       if(data) paintList(); else setBody(errHtml(err));
-      el('.hs-sc').scrollTop = 0;
+      el('.hs-sc').scrollTop = first && again ? again.top : 0;
+      if(first && again && again.place && data) openPlace(find(again.place.gi, again.place.gj) || again.place);
+      else again = null;
     });
   }
   function setMonths(ms){
@@ -14024,6 +14027,10 @@ window.toggleNotification = async function(speciesName) {
       spots = spotData(d);
       paintPlace(0);
       if(spots){ fitSpots(); draw(); }
+      var s = again && again.sel;
+      again = null;
+      if(s && s.name && spotsOf(s.name)) openSpecies(s.name);
+      else if(s && spots && spots.list[s.i]) openSpot(s.i);
     });
   }
   function back(){
@@ -14034,11 +14041,16 @@ window.toggleNotification = async function(speciesName) {
     if(data) paintList(); else load(false);
     el('.hs-sc').scrollTop = listTop;
   }
+  function step(){ // the X and Escape: one step back; only the list of places closes Linnukohad
+    if(sel) toPlace();
+    else if(place) back();
+    else close();
+  }
   function onPanel(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
     if(!b) return;
     var a = b.getAttribute('data-hs'), m = Number(b.getAttribute('data-m')), sp = b.getAttribute('data-sp');
-    if(a === 'close') close();
+    if(a === 'close') step();
     else if(a === 'back') back();
     else if(a === 'place') toPlace();
     else if(b.hasAttribute('data-info')) info(b, b.getAttribute('data-info'));
@@ -14119,8 +14131,9 @@ window.toggleNotification = async function(speciesName) {
     map.on('zoomend', draw);
     map.on('dragstart', lower);
     map.getContainer().addEventListener('touchmove', pinch, { passive: true });
-    months = nowMonths();
-    data = null; place = null; more = false; listTop = 0;
+    again = last && Date.now() - last.at < 3600000 ? last : null;
+    months = again ? again.months : nowMonths();
+    data = null; place = null; more = !!(again && again.more); listTop = 0;
     cur = spots = sel = view0 = null;
     paintLegend();
     listShell();
@@ -14129,6 +14142,7 @@ window.toggleNotification = async function(speciesName) {
   function close(){
     if(!isOn) return;
     isOn = false;
+    last = { at: Date.now(), months: months, more: more, top: place ? listTop : el('.hs-sc').scrollTop, place: place, sel: sel };
     cur = spots = sel = view0 = null;
     clearTimeout(timer);
     map.off('click', onClick);
@@ -14161,7 +14175,7 @@ window.toggleNotification = async function(speciesName) {
   document.addEventListener('input', function(ev){ if(isOn && ev.target && ev.target.id === 'filterBox') close(); }, true);
   document.addEventListener('keydown', function(ev){
     if(ev.key !== 'Escape' || !isOn || document.querySelector('.bm-sim')) return;
-    if(place) back(); else close();
+    step();
   });
 })();
 

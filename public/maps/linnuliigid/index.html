@@ -988,8 +988,9 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 #hsPanel .hs-hd{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 14px 0}
 #hsPanel h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
 #hsPanel .hs-sub{margin:3px 0 0;font-size:12.5px;color:var(--eb-moss-650)}
-#hsPanel .hs-x{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:9px;background:transparent;font-size:18px;color:var(--eb-moss-700)}
-#hsPanel .hs-x:hover{background:var(--eb-moss-75)}
+#hsPanel .hs-x{position:relative;flex:0 0 auto;display:grid;place-items:center;width:36px;height:36px;margin-right:-2px;padding:0;border:0;border-radius:50%;background:var(--eb-moss-75);color:var(--eb-moss-700)}
+#hsPanel .hs-x::after{content:"";position:absolute;inset:-6px}
+#hsPanel .hs-x:hover,#hsPanel .hs-x:active{background:var(--eb-moss-200)}
 #hsPanel .hs-bk{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 0;border:0;background:none;color:var(--eb-green-700);font-size:13.5px;font-weight:600}
 #hsPanel .hs-mo{flex:0 0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:12px 14px 0}
 #hsPanel .hs-mo button{height:32px;padding:0;border:0;border-radius:8px;background:var(--eb-moss-100);color:var(--eb-moss-700);font-size:13px;font-weight:600}
@@ -13839,7 +13840,7 @@ window.toggleNotification = async function(speciesName) {
   /* --- panel --- */
   function el(sel){ return panel ? panel.querySelector(sel) : null; }
   function head(inner){
-    return '<div class="hs-hd"><div>' + inner + '</div><button type="button" class="hs-x" data-hs="close" aria-label="Sulge" title="Sulge">&#10005;</button></div>';
+    return '<div class="hs-hd"><div>' + inner + '</div><button type="button" class="hs-x" data-hs="close" aria-label="Sulge" title="Sulge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
   }
   function setBody(html, wait){
     var s = el('.hs-sc');

@@ -420,6 +420,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P212k', kind: 'patch', text: 'Telefonis on kaart n\u00e4htav: aken l\u00e4heb kaarti liigutades v\u00e4ikeseks' },
       { date: '2026-12-24', ref: 'P212l', kind: 'patch', text: 'Rist viib sammu tagasi ja uuesti avades oled samas kohas' },
       { date: '2026-12-24', ref: 'P216', kind: 'minor', text: 'Telefoni tagasinupp viib sammu tagasi' },
+      { date: '2026-12-24', ref: 'P212m', kind: 'patch', text: 'Risti on lihtsam vajutada' },
     ],
   },
   {

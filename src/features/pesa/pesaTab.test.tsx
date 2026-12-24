@@ -109,7 +109,7 @@ describe('Pesa tab', () => {
     show();
     await openSeaded();
     tab('Kaart');
-    tab('Ülevaade');
+    tab('\u00dclevaade');
     expect(await screen.findByText('ulevaade-leht')).toBeTruthy();
   });
 
@@ -140,7 +140,7 @@ describe('Pesa tab', () => {
     expect(screen.queryByText('kaart-lahti')).toBeNull();
   });
 
-  it('is not pulled to Ülevaade when the address is still /ulevaade', async () => {
+  it('is not pulled to Ulevaade when the address is still /ulevaade', async () => {
     window.history.pushState({ usr: { from: 'kaart' }, key: 'k2', idx: 0 }, '', '/ulevaade');
     show();
     expect(await screen.findByText('ulevaade-leht')).toBeTruthy();

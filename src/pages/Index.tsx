@@ -16,7 +16,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { maps } from '@/features/map/config';
 import { resolveAllowedMapSelection } from '@/features/map/access';
 
-type Tab = 'kaart' | 'ulevaade' | 'uudised' | 'üritused' | 'pesa';
+type Tab = 'kaart' | 'ulevaade' | 'uudised' | '\u00fcritused' | 'pesa';
 
 const NEWS_HASHES = new Set(['#news', '#news-article']);
 

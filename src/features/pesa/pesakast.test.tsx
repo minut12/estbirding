@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, missingRarities, rarestFirst, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
-import { countyList, describe as describeAchievement, levelStatus, missingOf, nextLevelText } from './pesakastTexts';
+import { achievement, countyLevel, missingRarities, nearestCounty, rarestFirst, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, missingOf, monthsText, nextLevelText, yearText } from './pesakastTexts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -37,6 +37,17 @@ const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
   seen: { rahnid: ['V\u00e4\u00e4nkael'] },
   rarities: [{ name: 'Veetallaja', date: '2026-05-23' }],
   counties: [{ period: 0, county: 'Tartu maakond', species: 146 }, { period: 0, county: 'L\u00e4\u00e4ne-Viru maakond', species: 1 }],
+  years: [{
+    year: 2026, months: [15, 7, 36, 31, 46, 5, 0, 0, 0, 0, 24, 7],
+    best: { date: '2026-05-23', species: 12, counties: ['L\u00e4\u00e4ne maakond', 'P\u00e4rnu maakond'], bird: 'Randtiir' },
+    first: { date: '2026-01-01', species: 11, counties: ['Tartu maakond'], bird: null },
+    bird: { name: 'Merikotkas', days: 8 },
+    fresh: ['Urvalind', 'Kodukakk', 'Sinirind', 'Suurr\u00fcdi', 'Randtiir', 'Metskiur', 'Randkiur'].map((name, i) => ({ name, date: `2026-11-2${8 - i}`, rare: name === 'Randkiur' })),
+  }],
+  countyCards: [
+    { period: 0, county: 'Tartu maakond', first: '2020-05-19', days: 108, top: { name: 'Rasvatihane', days: 13 }, only: ['Harakas', '\u00d6\u00f6bik'], onlyHidden: 8, topHidden: true },
+    { period: 0, county: 'L\u00e4\u00e4ne-Viru maakond', first: '2022-09-02', days: 1, top: null, only: [], onlyHidden: 1 },
+  ],
   notes: { bestDay: '2022-04-09', topCounty: 'Tartu maakond', flock: 'Sookurg', favourite: 'Hiireviu' },
   records: 986, updatedAt: '2026-12-24T18:00:00Z', partial: false, claims: [], ...over,
 });
@@ -81,8 +92,25 @@ describe('counting', () => {
     expect(missingRarities(finds, COUNTS.data).map((r) => r.name)).toEqual(['Punakurk-kaur']);
   });
   it('says what the next level needs', () => {
-    expect(nextLevelText(achievement(sample(), 'rahnid'))).toBe('Meistrini on puudu 1 liik');
+    expect(nextLevelText(achievement(sample(), 'rahnid'))).toBe('Merikotkani on puudu 1 liik');
+    expect(nextLevelText(achievement(sample(), 'rahnid'), true)).toBe('Merikotkani j\u00e4i puudu 1 liik');
+    // The claimed level stays when the number falls, so the text is about the level after it.
+    expect(nextLevelText(achievement(sample({ values: [], claims: [claim('liigid', 2)] }), 'liigid'))).toBe('Rongani on puudu 200 liiki');
     expect(nextLevelText({ ...achievement(sample(), 'rahnid'), value: 9 })).toBe('K\u00f5ik tasemed on k\u00e4es');
+  });
+  it('gives each county the bird of its level and finds the one closest to the next', () => {
+    expect([0, 1, 24, 25, 75, 149, 150].map(countyLevel)).toEqual([0, 1, 1, 2, 3, 3, 4]);
+    expect(nearestCounty([{ species: 200 }, { species: 146 }, { species: 24 }, { species: 0 }])).toEqual({ species: 24 });
+    expect(nearestCounty([{ species: 150 }, { species: 0 }])).toBeUndefined();
+    expect(discoveredText([])).toBe('Oled k\u00f5ik maakonnad avastanud.');
+    expect(discoveredText(['Raplamaa', 'Valgamaa', 'V\u00f5rumaa'])).toBe('Sinu esimest lindu ootavad veel Raplamaa, Valgamaa ja V\u00f5rumaa.');
+  });
+  it('tells the story of a year', () => {
+    const values = [{ id: 'aastaliigid', period: 2026, value: 119 }, { id: 'aastaliigid', period: 2025, value: 112 }, { id: 'aastapaevad', period: 2026, value: 44 }];
+    expect(yearText(sample({ values }), 2026)).toBe('44 vaatlusp\u00e4eva, 7 liiki rohkem kui 2025. aastal');
+    expect(yearText(sample({ values, partial: true }), 2026)).toBe('44 vaatlusp\u00e4eva');
+    expect(monthsText(sample().years[0].months)).toBe('Liike kuude kaupa. Parim kuu oli mai.');
+    expect(dayWhere(sample().years[0].best!)).toBe('23.05.2026, L\u00e4\u00e4nemaa ja P\u00e4rnumaa');
   });
   it('writes the notes in Estonian', () => {
     const d = sample();
@@ -113,6 +141,7 @@ const COUNTS = {
 };
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const back = () => act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 30)); });
+const counties = () => screen.getAllByRole('button', { name: /maa\s*\d+/ }).map((b) => b.textContent);
 const openPage = async () => { fireEvent.click(await button(/^Pesakast/)); await screen.findByRole('heading', { name: 'Pesakast', level: 1 }); };
 let server: PesakastData;
 let user = 0;
@@ -143,7 +172,7 @@ describe('Pesakast page', () => {
     fireEvent.click(await button(/: Eesti liigid$/));
     fireEvent.click(await button(/^V\u00f5ta vastu$/));
     expect(await screen.findByRole('heading', { name: 'Koorus!' }, { timeout: 2000 })).toBeTruthy();
-    expect(screen.getByText('Kuld, 213 liiki')).toBeTruthy();
+    expect(screen.getByText('Ronk, 213 liiki')).toBeTruthy();
     expect(h.rpc).toHaveBeenCalledWith('claim_pesakast', { p_id: 'liigid', p_period: 0, p_level: 3 });
     fireEvent.click(await button(/^J\u00e4rgmine muna$/));
     expect(await screen.findByRole('heading', { name: 'Muna on valmis!' })).toBeTruthy();
@@ -274,7 +303,7 @@ describe('Pesakast page', () => {
     fireEvent.click(await button(/: Eesti liigid$/));
     fireEvent.click(await button(/^V\u00f5ta vastu$/));
     server = { ...server, values: [{ id: 'liigid', period: 0, value: 213 }] };
-    await screen.findByText('H\u00f5be, 120 liiki', {}, { timeout: 2000 });
+    await screen.findByText('Paskn\u00e4\u00e4r, 120 liiki', {}, { timeout: 2000 });
     fireEvent.click(await button(/^J\u00e4rgmine muna$/));
     expect(await screen.findByRole('heading', { name: 'Muna on valmis!' })).toBeTruthy();
   });
@@ -308,10 +337,11 @@ describe('Pesakast page', () => {
     render(<Page />);
     fireEvent.click(await button(/^Minu liigid maakonniti\s*213 liiki, 2 maakonda/));
     expect(await screen.findByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();
-    expect(screen.getAllByRole('listitem')[0].textContent).toBe('Tartumaa146');
+    expect(counties()[0]).toBe('Tartumaa146Rasvatihane, 13 p\u00e4eval10 liiki ainult siitMerikotkani on puudu 4 liiki');
+    expect(counties()).toHaveLength(2);
     fireEvent.click(await button('2026'));
     fireEvent.click(await button('Eelmine aasta'));
-    expect(screen.getAllByRole('listitem')[0].textContent).toBe('P\u00e4rnumaa9');
+    expect(counties()).toEqual(['P\u00e4rnumaa9Paskn\u00e4\u00e4rini j\u00e4i puudu 16 liiki']);
     await back();
     expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
     await openPage();
@@ -401,6 +431,73 @@ describe('Pesakast page', () => {
     fireEvent.click(await button('Haruldused'));
     expect(await screen.findByText(/Vaatlejate arvu ei saanud laadida/, {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText('Veetallaja')).toBeTruthy();
+  });
+
+  it('opens one county, and the phone Back closes only that', async () => {
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    fireEvent.click(await button(/^Tartumaa/));
+    const sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
+    expect(readPesaView()).toBe('maakonnad/leht');
+    expect(sheet.textContent).toContain('Ronk, 146 liiki');
+    expect(sheet.textContent).toContain('19.05.2020');
+    expect(sheet.textContent).toContain('Ainult siit 10');
+    expect(sheet.textContent).toContain('Kaitsealused linnud on siit v\u00e4lja j\u00e4etud.');
+    expect(sheet.textContent).toContain('Lisaks 8 kaitsealust liiki, mida me siin ei nimeta.');
+    await back();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();
+  });
+
+  it('a reload with an open county shows the map', async () => {
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    fireEvent.click(await button(/^Tartumaa/));
+    await screen.findByRole('dialog');
+    cleanup();
+    render(<Page />);
+    await waitFor(() => expect(readPesaView()).toBe('maakonnad'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([['partial', { partial: true }], ['not_found', { state: 'not_found' }]] as const)('shows the bird year, and nothing as the first or only one when the history is not whole (%s)', async (label, over) => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    expect(screen.getByText('12 liiki \u00fche p\u00e4evaga')).toBeTruthy();
+    expect(screen.getByText('N\u00e4htud 8 p\u00e4eval')).toBeTruthy();
+    expect(screen.queryByText('Randkiur')).toBeNull();
+    fireEvent.click(await button('N\u00e4ita k\u00f5iki 7'));
+    expect(screen.getByText('Randkiur')).toBeTruthy();
+    cleanup();
+    window.history.pushState(null, '', '/');
+    h.auth = { ...h.auth, user: { id: `user${user}-${label}` } };
+    server = sample(over);
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    expect(screen.getByText('12 liiki \u00fche p\u00e4evaga')).toBeTruthy();
+    expect(screen.queryByText(/Esimest korda elus/)).toBeNull();
+    expect(screen.queryByText('Aasta algus')).toBeNull();
+    await back();
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    expect(counties()[0]).not.toContain('ainult siit');
+    fireEvent.click(await button(/^Tartumaa/));
+    const sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
+    expect(sheet.textContent).toContain('Vaatlusp\u00e4evi108');
+    expect(sheet.textContent).not.toMatch(/Esimest korda siin|Ainult siit/);
+  });
+
+  it('works with a server that does not send the new numbers yet', async () => {
+    server = { ...sample(), years: undefined, countyCards: undefined } as unknown as PesakastData;
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    expect(screen.getByText('Aasta saavutused')).toBeTruthy();
+    fireEvent.click(await button('Karj\u00e4\u00e4r'));
+    fireEvent.click(await button('Minu liigid maakonniti'));
+    fireEvent.click(await button(/^Tartumaa\s*146/));
+    expect((await screen.findByRole('dialog')).textContent).toContain('Ronk, 146 liiki');
   });
 
   it('shows another year and the rarities', async () => {

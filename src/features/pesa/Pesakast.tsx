@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 import {
-  achievement, CAREER_IDS, firstYear, GROUP_IDS, isReading, totals, waitingEggs, YEAR_IDS,
+  achievement, CAREER_IDS, firstYear, GROUP_IDS, totals, waitingEggs,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
-import { eggLabel, eggsText, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
-import { Bar, eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
+import { eggLabel, eggsText, LEVEL_NAMES, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
+import { Bar, eggSprite, LevelBird, Picture, ringColor } from './PesakastArt';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
 import { Rarities, useRarityCounts } from './Rarities';
+import { YearView } from './YearView';
 import type { PesakastView } from './pesaNav';
 import type { PesakastStore } from './usePesakast';
 
@@ -72,21 +73,20 @@ function Tile({ a, onOpen }: { a: Achievement; onOpen: (next: Opened) => void })
   const target = a.levels.find((need) => need > a.value) ?? a.levels[a.levels.length - 1];
   return (
     <button type="button" onClick={() => onOpen({ kind: a.waiting ? 'egg' : 'info', item: a })} className="pk-wood pk-tile">
-      <span className="pk-hole pk-ring" style={{ '--ring': ringColor(a.shown) } as CSSProperties}>
+      <span className="pk-hole pk-ring relative" style={{ '--ring': ringColor(a.shown) } as CSSProperties}>
         <Picture name={a.waiting ? eggSprite(a.earned) : a.id} className={a.waiting ? 'pk-wob' : a.shown ? undefined : 'pk-unseen'} />
+        {a.shown > 0 && <LevelBird level={a.shown} size={24} className="absolute -bottom-3 -right-3" />}
       </span>
       <span className="pk-tile-name">{tileName(a.id)}</span>
       {a.waiting && <span className="sr-only">{T.eggWaiting}</span>}
       <span className="mt-[3px] text-[14px] tabular-nums text-[#ffe0a0]">{a.value}/{target}</span>
-      <span className="mt-[7px] flex gap-1" aria-hidden="true">
-        {a.levels.map((need, i) => <span key={need} className="h-2 w-3" style={{ background: i < a.shown ? LEVEL_COLORS[i] : '#2a190d' }} />)}
-      </span>
+      <span className="mt-1 min-h-[18px] text-[12px] font-bold" style={{ color: ringColor(a.shown) }}>{a.shown > 0 && LEVEL_NAMES[a.shown - 1]}</span>
     </button>
   );
 }
 
-function Group({ data, title, ids, year, onOpen }: { data: PesakastData; title: string; ids: readonly AchievementId[]; year: number; onOpen: (next: Opened) => void }) {
-  const items = ids.map((id) => achievement(data, id, data.defs.find((d) => d.id === id)?.yearly ? year : 0));
+function Group({ data, title, ids, onOpen }: { data: PesakastData; title: string; ids: readonly AchievementId[]; onOpen: (next: Opened) => void }) {
+  const items = ids.map((id) => achievement(data, id));
   const got = items.reduce((n, a) => n + a.shown, 0);
   const all = items.reduce((n, a) => n + a.levels.length, 0);
   return (
@@ -209,8 +209,8 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
 
             {tab === 'career' && (
               <>
-                <Group data={data} title={T.collecting} ids={CAREER_IDS} year={year} onOpen={open} />
-                <Group data={data} title={T.groups} ids={GROUP_IDS} year={year} onOpen={open} />
+                <Group data={data} title={T.collecting} ids={CAREER_IDS} onOpen={open} />
+                <Group data={data} title={T.groups} ids={GROUP_IDS} onOpen={open} />
                 <button ref={countiesButton} type="button" onClick={onOpenCounties} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
                   <Picture name="maakonnas" size={44} /><span className="flex-1">{T.counties}</span><ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -223,7 +223,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
                   <span aria-live="polite" className="min-w-24 text-center text-[26px] font-bold tabular-nums leading-none text-[#ffd34d]">{year}</span>
                   <button type="button" aria-label={T.nextYear} disabled={year >= data.year} onClick={() => setPickedYear(year + 1)} className="pk-dark grid h-[46px] w-[46px] place-items-center"><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
                 </div>
-                <Group data={data} title={T.yearly} ids={YEAR_IDS} year={year} onOpen={open} />
+                <YearView data={data} year={year} onOpen={(a) => open({ kind: a.waiting ? 'egg' : 'info', item: a })} />
               </>
             )}
             {tab === 'rarities' && (

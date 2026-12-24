@@ -1,9 +1,10 @@
 // src/features/pesa/pesakastTexts.ts
 // P218d: every Estonian text of Pesakast. Letters are \u escapes (added lines in src stay ASCII).
 import { COUNTY_MAP } from './countyMap';
-import { isReading, type Achievement, type AchievementId, type PesakastData, type Rarity } from './pesakastData';
+import { COUNTY_LEVELS, isReading, isWhole, type Achievement, type AchievementId, type PesakastData, type Rarity, type YearDay } from './pesakastData';
 
-export const LEVEL_NAMES = ['Pronks', 'H\u00f5be', 'Kuld', 'Meister'] as const;
+export const LEVEL_NAMES = ['P\u00f6ialpoiss', 'Paskn\u00e4\u00e4r', 'Ronk', 'Merikotkas'] as const;
+export const LEVEL_FACTS = ['Eesti v\u00e4ikseim lind', 'Metsa valvur', 'Eesti suurim v\u00e4rvuline', 'Eesti suurim r\u00f6\u00f6vlind'] as const;
 
 export const T = {
   title: 'Pesakast',
@@ -88,6 +89,25 @@ export const T = {
   goBack: 'Tagasi',
   mapSource: 'Kaardi piirid:',
   hubPlain: 'Sinu saavutused.',
+  birdYear: 'Sinu linnuaasta',
+  noYear: 'Sel aastal sul vaatlusi ei ole.',
+  bestDay: 'Parim p\u00e4ev',
+  yearBird: 'Aasta lind',
+  yearStart: 'Aasta algus',
+  firstEver: 'Esimest korda elus',
+  firstEverText: 'Liigid, mida sa polnud enne seda aastat kunagi n\u00e4inud.',
+  showLess: 'N\u00e4ita v\u00e4hem',
+  discovered: 'Avastatud maakonnad',
+  nearest: 'K\u00f5ige l\u00e4hemal',
+  countyLevels: 'Maakonna tasemed',
+  yourCounties: 'Sinu maakonnad',
+  undiscovered: 'Avastamata',
+  undiscoveredText: 'Esimene lind toob siia p\u00f6ialpoisi.',
+  firstHere: 'Esimest korda siin',
+  topHere: 'K\u00f5ige sagedasem lind',
+  topHidden: 'Kaitsealused linnud on siit v\u00e4lja j\u00e4etud.',
+  onlyHere: 'Ainult siit',
+  onlyHereText: 'Neid liike pole sa mujal Eestis n\u00e4inud.',
 } as const;
 
 const SPECIES: Unit = ['liik', 'liiki'];
@@ -203,11 +223,52 @@ export function countiesText(d: PesakastData): string {
   return `${amount(species, 'liigid')}, ${amount(counties, 'ringreis')}`;
 }
 
-const UP_TO = ['Pronksini', 'H\u00f5bedani', 'Kullani', 'Meistrini'];
-/** "Meistrini on puudu 12 liiki" */
-export function nextLevelText(a: Achievement): string {
-  const i = a.levels.findIndex((need) => need > a.value);
-  return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : `${UP_TO[i]} on puudu ${amount(a.levels[i] - a.value, a.id)}`;
+const UP_TO = ['P\u00f6ialpoisini', 'Paskn\u00e4\u00e4rini', 'Rongani', 'Merikotkani'];
+const leftText = (level: number, left: string, over: boolean) => `${UP_TO[level]} ${over ? 'j\u00e4i' : 'on'} puudu ${left}`;
+/** "Merikotkani on puudu 12 liiki"; over = the year has ended. A claimed level stays, so the next one comes after it. */
+export function nextLevelText(a: Achievement, over = false): string {
+  const i = a.levels.findIndex((need, n) => need > a.value && n >= a.shown);
+  return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : leftText(i, amount(a.levels[i] - a.value, a.id), over);
+}
+export function nextCountyText(species: number, over = false): string {
+  const i = COUNTY_LEVELS.findIndex((need) => need > species);
+  return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : leftText(i, speciesText(COUNTY_LEVELS[i] - species), over);
+}
+export const speciesText = (n: number) => amount(n, 'liigid');
+export const onDaysText = (n: number) => `${n} p\u00e4eval`;
+export const seenOnDaysText = (n: number) => `N\u00e4htud ${onDaysText(n)}`;
+export const bestDayText = (n: number) => `${speciesText(n)} \u00fche p\u00e4evaga`;
+export const yearStartText = (n: number) => `${speciesText(n)} esimesel vaatlusp\u00e4eval`;
+export const showAllText = (n: number) => `N\u00e4ita k\u00f5iki ${n}`;
+export const onlyHereCount = (n: number) => `${speciesText(n)} ainult siit`;
+export const onlyHereYearText = (year: number) => `Neid liike ei n\u00e4inud sa ${year}. aastal mujal Eestis.`;
+export const hiddenText = (n: number) => `Lisaks ${n} ${n === 1 ? 'kaitsealune liik' : 'kaitsealust liiki'}, mida me siin ei nimeta.`;
+
+const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ja ${names[names.length - 1]}`);
+/** "23.05.2026, L\u00e4\u00e4nemaa ja P\u00e4rnumaa" */
+export const dayWhere = (day: YearDay) => [dateText(day.date), listed(day.counties.map(countyName))].filter(Boolean).join(', ');
+
+const MONTHS = ['jaanuar', 'veebruar', 'm\u00e4rts', 'aprill', 'mai', 'juuni', 'juuli', 'august', 'september', 'oktoober', 'november', 'detsember'];
+export const MONTH_LETTERS = MONTHS.map((m) => m[0].toUpperCase());
+export const monthsText = (months: readonly number[]) =>
+  `Liike kuude kaupa. Parim kuu oli ${MONTHS[months.indexOf(Math.max(...months))]}.`;
+export const monthsLabel = (months: readonly number[]) => months.map((n, i) => `${MONTHS[i]} ${n}`).join(', ');
+
+/** "44 vaatlusp\u00e4eva, 7 liiki rohkem kui 2025. aastal" */
+export function yearText(d: PesakastData, year: number): string {
+  const of = (id: string, period: number) => d.values.find((v) => v.id === id && v.period === period)?.value ?? 0;
+  const days = of('aastapaevad', year);
+  const text = `${days} ${days === 1 ? 'vaatlusp\u00e4ev' : 'vaatlusp\u00e4eva'}`;
+  const before = of('aastaliigid', year - 1);
+  const more = of('aastaliigid', year) - before;
+  return before > 0 && more > 0 && isWhole(d) ? `${text}, ${speciesText(more)} rohkem kui ${year - 1}. aastal` : text;
+}
+
+export function discoveredText(left: readonly string[]): string {
+  if (left.length === 0) return 'Oled k\u00f5ik maakonnad avastanud.';
+  if (left.length === 1) return `${left[0]} ootab veel sinu esimest lindu.`;
+  if (left.length <= 4) return `Sinu esimest lindu ootavad veel ${listed(left)}.`;
+  return `Avastada on veel ${amount(left.length, 'ringreis')}.`;
 }
 export const observersText = (n: number) => `${n} ${n === 1 ? 'vaatleja' : 'vaatlejat'}`;
 export const timesText = (n: number) => amount(n, 'lemmik');

@@ -1,22 +1,23 @@
 // src/features/pesa/Rarities.tsx
 // P218f: the Haruldused view of Pesakast: the user's rarest find, a picture of every find and what is still missing.
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
-import { Bird, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { largePhoto } from '@/features/finds/findsApi';
 import { useAvatars, useSpeciesPhotos } from '@/features/finds/useBirdPictures';
-import { cn } from '@/lib/utils';
 import {
   achievement, fetchRarityCounts, isRarest, isReading, missingRarities, rarestFirst,
   type Achievement, type PesakastData, type Rarity, type RarityCount,
 } from './pesakastData';
-import { countyName, dateText, nextLevelText, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
-import { eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
+import { countyName, dateText, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
+import { cn } from '@/lib/utils';
+import { AchievementRow } from './AchievementRow';
+import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
 
 /** Frame colours by the number of people who have recorded the species in Estonia. */
 const FRAMES = [[100, LEVEL_COLORS[3], T.under100], [200, LEVEL_COLORS[2], T.under200], [300, LEVEL_COLORS[1], T.under300], [Infinity, LEVEL_COLORS[0], T.from300]] as const;
-const frameColor = (observers: number | undefined) => (observers === undefined ? '#7b6148' : FRAMES.find(([limit]) => observers < limit)?.[1]);
+const frameColor = (observers: number | undefined) => (observers === undefined ? '#7b6148' : FRAMES.find(([limit]) => observers < limit)?.[1] ?? LEVEL_COLORS[0]);
 
 export function useRarityCounts(userId: string) {
   return useQuery({ queryKey: ['pesakast-rarity-counts', userId], queryFn: fetchRarityCounts, staleTime: 60 * 60_000, retry: 1 });
@@ -24,16 +25,6 @@ export function useRarityCounts(userId: string) {
 export type RarityCounts = ReturnType<typeof useRarityCounts>;
 
 const countOf = (counts: readonly RarityCount[] | undefined, name: string) => counts?.find((c) => c.name === name)?.observers;
-
-function BirdPhoto({ src, observers, onError }: { src: string | undefined; observers?: number; onError?: () => void }) {
-  return (
-    <span className="pk-photo" style={{ '--frame': frameColor(observers) } as CSSProperties}>
-      {src
-        ? <img src={src} alt="" onError={onError} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-        : <Bird className="h-10 w-10 text-[#7b6148]" aria-hidden="true" />}
-    </span>
-  );
-}
 
 /** The big credited photo, or the app's own small picture when there is none or it does not load. */
 function useBigPhoto(name: string | undefined) {
@@ -48,7 +39,7 @@ function Rarest({ find, observers, onOpen }: { find: Rarity; observers: number; 
   const { src, credit, onError } = useBigPhoto(find.name);
   return (
     <button type="button" onClick={onOpen} className="pk-wood pk-rarest">
-      <BirdPhoto src={src} observers={observers} onError={onError} />
+      <BirdPhoto src={src} frame={frameColor(observers)} onError={onError} />
       <span className="block min-w-0">
         <span className="pk-font block text-[22px] leading-tight min-[901px]:text-[26px]" style={{ color: frameColor(observers) }}>{T.rarest}</span>
         <span className="mt-2 block text-[24px] font-bold leading-tight min-[901px]:text-[30px]">{find.name}</span>
@@ -56,22 +47,6 @@ function Rarest({ find, observers, onOpen }: { find: Rarity; observers: number; 
         {!!find.times && <span className="mt-2 block text-[16px] font-bold">{seenTimesText(find.times)}</span>}
         <span className="mt-1.5 block text-[14px] text-[#f0d8ac]">{T.firstSeen}: {whenWhere(find)}</span>
         {credit && <span className="mt-1.5 block text-[12px] text-[#f0d8ac]">{T.photo} {credit}</span>}
-      </span>
-    </button>
-  );
-}
-
-function Progress({ a, title, onOpen }: { a: Achievement; title: string; onOpen: (a: Achievement) => void }) {
-  const target = a.levels.find((need) => need > a.value) ?? a.levels[a.levels.length - 1] ?? 1;
-  return (
-    <button type="button" onClick={() => onOpen(a)} className="pk-wood pk-hero flex w-full items-center gap-3.5 px-3.5 py-3">
-      <Picture name={a.waiting ? eggSprite(a.earned) : a.id} size={52} className={a.waiting ? 'pk-wob' : a.shown ? undefined : 'pk-unseen'} />
-      <span className="min-w-0 flex-1 text-left">
-        <span className="flex justify-between gap-2.5 text-[15px] font-bold"><span>{title}</span><span className="tabular-nums text-[#ffe0a0]">{a.value}/{target}</span></span>
-        <span className="mt-1.5 block h-3.5 rounded-[3px] bg-[#1c110a] p-[3px]" aria-hidden="true">
-          <span className="block h-full" style={{ width: `${Math.min(100, (a.value / target) * 100)}%`, background: ringColor(Math.max(a.shown, a.earned)) }} />
-        </span>
-        <span className="mt-1.5 block text-[14px] text-[#f0d8ac]">{a.waiting ? T.eggWaiting : nextLevelText(a)}</span>
       </span>
     </button>
   );
@@ -100,8 +75,8 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
       <div className={cn('mt-4 grid gap-2.5 min-[901px]:gap-3', rarestObservers !== undefined && 'min-[901px]:grid-cols-[minmax(0,1fr)_380px]')}>
         {rarest && rarestObservers !== undefined && <Rarest find={rarest} observers={rarestObservers} onOpen={() => onOpenRarity(rarest.name)} />}
         <div className="grid gap-2.5 min-[901px]:gap-3">
-          <Progress a={achievement(data, 'haruldused')} title={T.foundRarities} onOpen={onOpenAchievement} />
-          <Progress a={achievement(data, 'harulaastas', data.year)} title={`${T.rarities} ${data.year}`} onOpen={onOpenAchievement} />
+          <AchievementRow a={achievement(data, 'haruldused')} title={T.foundRarities} onOpen={onOpenAchievement} />
+          <AchievementRow a={achievement(data, 'harulaastas', data.year)} title={`${T.rarities} ${data.year}`} onOpen={onOpenAchievement} />
         </div>
       </div>
 
@@ -135,7 +110,7 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
             const observers = countOf(known, r.name);
             return (
               <button key={r.name} type="button" onClick={() => onOpenRarity(r.name)} className="pk-wood pk-card">
-                <BirdPhoto src={avatars[r.name]} observers={observers} />
+                <BirdPhoto src={avatars[r.name]} frame={frameColor(observers)} />
                 <span className="mt-[18px] text-[15px] font-bold leading-tight">{r.name}</span>
                 {!!r.times && <span className="mt-1 text-[14px] text-[#ffe0a0]">{seenTimesText(r.times)}</span>}
                 <span className="text-[13px] leading-normal text-[#f0d8ac]">{dateText(r.date)}</span>
@@ -152,7 +127,7 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
           <ul className="pk-photos">
             {missing.map((r) => (
               <li key={r.name} className="pk-wood pk-card pk-card-missing">
-                <BirdPhoto src={avatars[r.name]} />
+                <BirdPhoto src={avatars[r.name]} frame="#3d2514" />
                 <span className="mt-[18px] text-[15px] font-bold leading-tight">{r.name}</span>
               </li>
             ))}
@@ -177,7 +152,7 @@ export function RaritySheet({ data, counts, name }: { data: PesakastData; counts
   return (
     <>
       <div className="relative p-2">
-        <BirdPhoto src={src} observers={observers} onError={onError} />
+        <BirdPhoto src={src} frame={frameColor(observers)} onError={onError} />
         <Dialog.Close aria-label={T.close} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-[#3d2514]">
           <X className="h-5 w-5" aria-hidden="true" />
         </Dialog.Close>

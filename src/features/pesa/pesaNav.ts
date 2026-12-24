@@ -1,14 +1,14 @@
 // src/features/pesa/pesaNav.ts
 // P218c: the steps inside the Pesa tab (hub -> Seaded -> one settings page, hub -> Pesakast -> an open egg or info
-// sheet, and Minu liigid maakonniti from the hub or from Pesakast), one browser history entry per step, so the phone's back button goes one step back. The step lives in history.state.estbirding, next to Uudised's.
+// sheet, and Minu liigid maakonniti with one open county from the hub or from Pesakast), one browser history entry per step, so the phone's back button goes one step back. The step lives in history.state.estbirding, next to Uudised's.
 export type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions';
 type SettingsView = 'seaded' | `seaded/${Exclude<SettingsPage, 'home'>}`;
 export type PesakastView = 'pesakast' | 'pesakast/leht';
-export type CountiesView = 'maakonnad' | 'pesakast/maakonnad';
+export type CountiesView = 'maakonnad' | 'maakonnad/leht' | 'pesakast/maakonnad' | 'pesakast/maakonnad/leht';
 export type PesaView = 'hub' | SettingsView | PesakastView | CountiesView;
 
 const VIEWS: readonly PesaView[] = ['seaded', 'seaded/news', 'seaded/species', 'seaded/event_log', 'seaded/versions', 'pesakast', 'pesakast/leht',
-  'maakonnad', 'pesakast/maakonnad'];
+  'maakonnad', 'maakonnad/leht', 'pesakast/maakonnad', 'pesakast/maakonnad/leht'];
 
 type HistoryState = { usr?: unknown; estbirding?: { activeTab?: string; pesa?: string } } | null;
 

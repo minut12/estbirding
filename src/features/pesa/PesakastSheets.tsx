@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { achievement, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount } from './pesakastData';
-import { amount, describe, fullName, LEVEL_NAMES, levelStatus, levelsText, missingOf, nameList, T } from './pesakastTexts';
+import { amount, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, missingOf, nameList, T } from './pesakastTexts';
 import { RaritySheet } from './Rarities';
-import { eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
+import { eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
 export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
@@ -39,12 +39,18 @@ function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
       <ul className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
         {a.levels.map((need, i) => {
           const status = levelStatus(a, i + 1, data.year);
+          const open = a.earned > i || a.shown > i;
           return (
-            <li key={need} className="grid min-h-[46px] grid-cols-[22px_74px_minmax(0,1fr)_auto] items-center gap-2 border-t border-[#5b3a21] text-[15px] first:border-t-0">
-              <span className="h-4 w-4 rounded-full border-2 border-[#0f0905]" style={{ background: a.earned > i || a.shown > i ? LEVEL_COLORS[i] : '#2a190d' }} aria-hidden="true" />
-              <span className="font-bold">{LEVEL_NAMES[i]}</span>
-              <span className="text-[#f0d8ac]">{amount(need, a.id)}</span>
-              <span className={`font-semibold ${TONES[status.tone]}`}>{status.text}</span>
+            <li key={need} className="grid min-h-[72px] grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[#5b3a21] text-[15px] first:border-t-0">
+              <LevelBird level={i + 1} size={36} locked={!open} className="m-[5px]" />
+              <span className="min-w-0">
+                <b className="block text-[17px] leading-tight" style={{ color: open ? LEVEL_COLORS[i] : '#f0d8ac' }}>{LEVEL_NAMES[i]}</b>
+                <span className="block text-[13px] leading-snug text-[#f0d8ac]">{LEVEL_FACTS[i]}</span>
+              </span>
+              <span className="text-right">
+                <b className="block tabular-nums">{amount(need, a.id)}</b>
+                <span className={`text-[14px] font-semibold ${TONES[status.tone]}`}>{status.text}</span>
+              </span>
             </li>
           );
         })}
@@ -112,7 +118,7 @@ function EggSheet({ data, opened, claim, onOpen, onClose, onOpenMap }: EggProps)
         </>
       ) : (
         <>
-          <span className="pk-hole pk-ring-big pk-pop relative mb-[34px] mt-10 h-[188px] w-[188px]" style={ring(level)}><Picture name={item?.id ?? 'nest'} size={160} /></span>
+          <span className="pk-hole pk-ring-big pk-pop relative mb-[34px] mt-10 h-[188px] w-[188px]" style={ring(level)}><Picture name={item?.id ?? 'nest'} size={160} />{item && <LevelBird level={level} size={56} className="absolute -bottom-5 -right-5" />}</span>
           <div id="pk-hatched" className="pk-wood relative w-full max-w-[420px] px-4 py-[18px]">
             <h2 className="text-[22px] font-bold leading-tight">{item ? fullName(item) : T.allHatched}</h2>
             <p className="mt-1 text-[17px] font-bold" style={{ color: ringColor(level) }}>{item ? `${LEVEL_NAMES[level - 1]}, ${amount(item.value, item.id)}` : levelsText(sum.got, sum.all)}</p>

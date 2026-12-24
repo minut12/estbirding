@@ -51,9 +51,16 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
       />
     );
   }
-  if (allowed && view === 'maakonnad') return <Counties store={store} onBack={() => onNavigate('hub')} onOpenName={() => onNavigate('pesakast')} />;
+  if (allowed && (view === 'maakonnad' || view === 'maakonnad/leht')) {
+    return (
+      <Counties
+        store={store} sheetStep={view === 'maakonnad/leht'} onSheet={(open) => onNavigate(open ? 'maakonnad/leht' : 'maakonnad')}
+        onBack={() => onNavigate('hub')} onOpenName={() => onNavigate('pesakast')}
+      />
+    );
+  }
   if (allowed && view !== 'hub') {
-    const counties = view === 'pesakast/maakonnad';
+    const counties = view === 'pesakast/maakonnad' || view === 'pesakast/maakonnad/leht';
     return (
       <>
         {/* Stays mounted under the county page, so Back finds the same place. */}
@@ -63,7 +70,12 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
             onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} onOpenCounties={() => onNavigate('pesakast/maakonnad')}
           />
         </div>
-        {counties && <Counties store={store} onBack={() => onNavigate('pesakast')} onOpenName={() => onNavigate('pesakast')} />}
+        {counties && (
+          <Counties
+            store={store} sheetStep={view === 'pesakast/maakonnad/leht'} onSheet={(open) => onNavigate(open ? 'pesakast/maakonnad/leht' : 'pesakast/maakonnad')}
+            onBack={() => onNavigate('pesakast')} onOpenName={() => onNavigate('pesakast')}
+          />
+        )}
       </>
     );
   }

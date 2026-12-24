@@ -29,7 +29,7 @@
 .pk-tile { display: flex; flex-direction: column; align-items: center; padding: 13px 4px 10px; border-radius: 8px; box-shadow: inset 2px 2px 0 #8a5f38, inset -2px -2px 0 #3d2514; }
 .pk-tile .pk-hole { width: 72px; height: 72px; }
 .pk-tile .pk-ic { width: 58px; height: 58px; }
-.pk-tile-name { margin-top: 15px; min-height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: center; }
+.pk-tile-name { margin-top: 18px; min-height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: center; }
 @media (min-width: 720px) {
   .pk-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .pk-tile { padding: 18px 8px 14px; }
@@ -71,4 +71,21 @@
 }
 @media (hover: hover) {
   button.pk-card:hover, .pk-rarest:hover { background: #684427; }
+}
+
+/* P218h: level birds (pesakast-levels.png: 4 pictures of 32 px, small to big), the year page and the county map. */
+.pk-level { display: grid; place-items: center; flex: none; border-radius: 50%; background: #7d9f86; box-shadow: 0 0 0 2px #0f0905, 0 0 0 5px var(--ring), 0 0 0 7px #0f0905; }
+.pk-level > span { display: block; background-image: url('./pesakast-levels.png'); background-size: 400% 100%; image-rendering: pixelated; }
+.pk-level-locked { background: #2a190d; }
+.pk-level-locked > span { filter: brightness(0) opacity(.55); }
+.pk-month { width: 100%; max-width: 34px; box-shadow: 0 0 0 2px #0f0905, inset 2px 2px 0 rgba(255, 255, 255, .25); }
+.pk-moment { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; padding: 15px; }
+.pk-sea { padding: 8px; border: 3px solid #0f0905; border-radius: 10px; background: #12303a; box-shadow: inset 3px 3px 0 #0b222a, inset -3px -3px 0 #1c4450; }
+.pk-county { display: flex; align-items: center; gap: 26px; width: 100%; height: 100%; min-height: 126px; padding: 16px 14px 16px 20px; text-align: left; }
+.pk-county-dark { background: #2b2018; box-shadow: none; }
+.pk-county span { text-wrap: balance; }
+.pk-county-dark .pk-photo { --frame: #3d2514; flex: none; }
+.pk-county-photo, .pk-county-dark .pk-photo { width: 112px; }
+@media (max-width: 359px) {
+  .pk-county-photo, .pk-county-dark .pk-photo { width: 84px; }
 }

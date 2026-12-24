@@ -21,6 +21,29 @@ export type Claim = { id: string; period: number; level: number };
 export type Rarity = { name: string; date: string; county?: string | null; times?: number; days?: number };
 /** How many people have recorded a rarity in Estonia. */
 export type RarityCount = { name: string; observers: number; protected: boolean };
+/** One day of a year. bird = the picture: never a protected species, because the counties stand next to it. */
+export type YearDay = { date: string; species: number; counties: string[]; bird: string | null };
+/** One year of sightings: species per month (12 numbers) and the species seen for the first time ever, newest first. */
+export type YearStory = {
+  year: number;
+  months: number[];
+  best: YearDay | null;
+  first: YearDay | null;
+  bird: { name: string; days: number } | null;
+  fresh: { name: string; date: string; rare: boolean }[];
+};
+/** One visited county. only = species seen in no other county; the protected ones are only counted (onlyHidden). */
+export type CountyCard = {
+  period: number;
+  county: string;
+  first: string;
+  days: number;
+  top: { name: string; days: number } | null;
+  /** A protected species was seen on more days than top. */
+  topHidden?: boolean;
+  only: string[];
+  onlyHidden: number;
+};
 type Def = { id: string; yearly: boolean; levels: number[] };
 
 export type PesakastData = {
@@ -33,6 +56,8 @@ export type PesakastData = {
   /** Newest first. */
   rarities: Rarity[];
   counties: { period: number; county: string; species: number }[];
+  years: YearStory[];
+  countyCards: CountyCard[];
   notes: { bestDay: string | null; topCounty: string | null; flock: string | null; favourite: string | null };
   records: number;
   updatedAt: string | null;
@@ -77,6 +102,8 @@ export async function fetchPesakast(): Promise<PesakastData> {
     seen: d.seen ?? {},
     rarities: d.rarities ?? [],
     counties: d.counties ?? [],
+    years: d.years ?? [],
+    countyCards: d.countyCards ?? [],
     notes: d.notes ?? { bestDay: null, topCounty: null, flock: null, favourite: null },
     records: d.records ?? 0,
     updatedAt: d.updatedAt ?? null,
@@ -123,6 +150,18 @@ export const withClaims = (d: PesakastData, claims: Claim[]): PesakastData => ({
 });
 
 export const isReading = (d: PesakastData) => d.state === 'loading' || d.state === 'busy';
+/** Without the whole history nothing can be called the first, or seen in one county only. */
+export const isWhole = (d: PesakastData) => d.state === 'ok' && !d.partial;
+
+/** Species needed in one county for the four level birds. */
+export const COUNTY_LEVELS = [1, 25, 75, 150] as const;
+/** 0 = not discovered yet. */
+export const countyLevel = (species: number) => COUNTY_LEVELS.filter((need) => need <= species).length;
+/** The visited county that needs the fewest species for its next level. */
+export function nearestCounty<R extends { species: number }>(rows: readonly R[]): R | undefined {
+  const left = (r: R) => (COUNTY_LEVELS.find((need) => need > r.species) ?? Infinity) - r.species;
+  return rows.filter((r) => r.species > 0 && left(r) < Infinity).sort((a, b) => left(a) - left(b) || b.species - a.species)[0];
+}
 
 /** Nothing to show until the user gives or corrects the observer name. */
 export const nameMissing = (d: PesakastData) =>

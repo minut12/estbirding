@@ -1023,6 +1023,9 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 #hsPanel .hs-pro .hs-av{width:26px;height:26px}
 #hsPanel .hs-pb{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--eb-moss-200);background:var(--eb-white);font-size:13px;font-weight:600}
 #hsPanel .hs-cap{padding:12px 14px 6px;font-size:12.5px;color:var(--eb-moss-650)}
+#hsPanel .hs-key{display:none;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:7px 14px 0;font-size:12.5px;color:var(--eb-moss-700)}
+#hsPanel .hs-key i{width:11px;height:11px;border-radius:50%}
+#hsPanel .hs-key span{margin-right:7px}
 #hsPanel .hs-nb{padding:6px 14px 0;font-size:12px;color:var(--eb-moss-650)}
 #hsPanel .hs-r.sp{grid-template-columns:36px minmax(0,1fr) auto}
 #hsPanel .hs-rb{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--eb-black);color:var(--eb-white);font-size:10.5px;font-weight:700;vertical-align:1px}
@@ -1040,11 +1043,16 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 .leaflet-tooltip.hs-tip::before{display:none}
 #map.hs-hit{cursor:pointer}
 @media (max-width:900px){
-#hsPanel{position:fixed;left:8px;right:8px;bottom:max(8px,var(--appBottomNav,0px));height:min(404px,54vh);z-index:calc(var(--eb-z-sheet) + 5);border-radius:18px;box-shadow:0 10px 34px rgba(20,30,25,.28)}
+#hsPanel{position:fixed;left:8px;right:8px;bottom:max(8px,var(--appBottomNav,0px));height:min(350px,42vh);z-index:calc(var(--eb-z-sheet) + 5);border-radius:18px;box-shadow:0 10px 34px rgba(20,30,25,.28)}
 #hsPanel.tall{height:calc(100% - max(8px,var(--appBottomNav,0px)) - 60px)}
-#hsPanel.tall>.hs-leg{display:none}
+#hsPanel.low{height:auto}
+#hsPanel.low .hs-body>:not(.hs-hd){display:none}
+#hsPanel.low .hs-hd{padding-bottom:12px}
+#hsPanel.fit:not(.low):not(.tall){height:auto;max-height:min(350px,42vh)}
+#hsPanel:not(.low)>.hs-leg{display:none}
 #hsPanel .hs-grab{display:block}
-#hsPanel .hs-hd{padding-top:0}
+#hsPanel .hs-hd{padding-top:0;touch-action:none}
+#hsPanel .hs-key{display:flex}
 }
 @media print{#hsPanel,.hs-leg{display:none}}
 </style>
@@ -13632,7 +13640,7 @@ window.toggleNotification = async function(speciesName) {
   var months = [], data = null, place = null, more = false, listTop = 0, cuts = [0, 0, 0];
   var cache = {}, pending = {}, seq = 0, timer = 0;
   /* P212j: exact spots of the open place. cur = its data, spots = spotData(cur), sel = { i: spot } or { name: species }, view0 = the map before zooming in. */
-  var cur = null, spots = null, sel = null, view0 = null, placeTop = 0;
+  var cur = null, spots = null, sel = null, view0 = null, placeTop = 0, placeSize = 1;
   var HAB = { v: ['#2f6fb0', 'Vesi ja rand'], m: ['#2a7d46', 'Mets ja aed'], n: ['#b9801c', 'Niit ja roostik'] };
   var mq = window.matchMedia('(max-width: 900px)');
 
@@ -13754,7 +13762,7 @@ window.toggleNotification = async function(speciesName) {
   }
   function fitTo(pts){
     var f = free(), s = map.getSize();
-    map.fitBounds(pts.map(function(p){ return [p.lat, p.lon]; }), { animate: false, maxZoom: 15, paddingTopLeft: [24, 28], paddingBottomRight: [24, s.y - f.max.y] });
+    map.fitBounds(pts.map(function(p){ return [p.lat, p.lon]; }), { animate: false, maxZoom: 15, paddingTopLeft: [24, mq.matches ? 62 : 28], paddingBottomRight: [24, s.y - f.max.y] });
   }
   function fitSpots(){ // the spots with 95% of the visits, so that one far-off spot does not zoom the map out
     var pts = Object.keys(spots.prot).reduce(function(a, k){ return a.concat(spots.prot[k]); }, []), sum = 0;
@@ -13768,6 +13776,7 @@ window.toggleNotification = async function(speciesName) {
   function leaveSpots(){
     if(view0) map.setView(view0.c, view0.z, { animate: false });
     cur = spots = sel = view0 = null;
+    panel.classList.remove('fit');
   }
   function paintLegend(){
     if(!legend) return;
@@ -13776,8 +13785,9 @@ window.toggleNotification = async function(speciesName) {
     legend.__m = m;
     legend.style.display = m === 'none' ? 'none' : '';
     if(m === 'places') legend.innerHTML = '<span>v&auml;hem liike</span>' + COL.map(function(c, i){ return '<i style="background:' + c + ';width:' + (9 + i * 3) + 'px;height:' + (9 + i * 3) + 'px"></i>'; }).join('') + '<span>rohkem</span>';
-    if(m === 'spots') legend.innerHTML = ['v', 'm', 'n'].map(function(k){ return '<i style="background:' + HAB[k][0] + ';width:12px;height:12px"></i><span>' + HAB[k][1] + '</span>'; }).join('');
+    if(m === 'spots') legend.innerHTML = key();
   }
+  function key(){ return ['v', 'm', 'n'].map(function(k){ return '<i style="background:' + HAB[k][0] + ';width:12px;height:12px"></i><span>' + HAB[k][1] + '</span>'; }).join(''); }
   function label(p){
     if(tip){ layer.removeLayer(tip); tip = null; }
     if(!p) return;
@@ -13963,16 +13973,17 @@ window.toggleNotification = async function(speciesName) {
   function paintPlace(top){
     var d = cur, adm = spots ? Object.keys(spots.prot) : [];
     el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(place.name) + '</h3><p class="hs-sub">' + (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat</p>')
-      + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div>' : '') + placeHtml(d)
+      + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div><div class="hs-key">' + key() + '</div>' : '') + placeHtml(d)
       + (adm.length ? '<div class="hs-sec">Kaitsealuste liikide t&auml;psed kohad<small>N&auml;evad ainult administraatorid. ' + monthText() + '.</small></div><div class="hs-pro">' + adm.map(function(n){ return '<button type="button" class="hs-pb" data-sp="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
       + '</div>';
     el('.hs-sc').scrollTop = top || 0;
   }
-  function toPlace(){ sel = null; draw(); paintPlace(placeTop); }
-  function into(s){ // from the place view to a spot or a species; the phone sheet goes to half height so the map shows
-    if(!sel) placeTop = el('.hs-sc').scrollTop;
+  function toPlace(){ sel = null; draw(); panel.classList.remove('fit'); setSize(placeSize); paintPlace(placeTop); }
+  function into(s){ // from the place view to a spot or a species; the phone sheet is then only as high as its text
+    if(!sel){ placeTop = el('.hs-sc').scrollTop; placeSize = size(); }
     sel = s;
-    if(panel.classList.contains('tall')) panel.querySelector('.hs-grab').click();
+    panel.classList.add('fit');
+    setSize(1);
     draw();
   }
   function openSpot(i){
@@ -14008,7 +14019,7 @@ window.toggleNotification = async function(speciesName) {
     var key = 'p:' + p.gi + ',' + p.gj + ':' + months.join(',');
     ask({ type: 'HOTSPOT_REQUEST', gi: p.gi, gj: p.gj, months: months.slice() }, key, function(d, err){
       if(!isOn || place !== p) return;
-      if(!d){ setBody(errHtml(err)); return; }
+      if(!d){ setSize(1); setBody(errHtml(err)); return; }
       cur = d;
       spots = spotData(d);
       paintPlace(0);
@@ -14046,17 +14057,28 @@ window.toggleNotification = async function(speciesName) {
       if(p) openPlace(p);
     }
   }
-  /* The phone sheet: tap or swipe the handle for full height. */
-  function wireGrab(g){
-    var y0 = null;
-    function set(tall){ panel.classList.toggle('tall', tall); g.setAttribute('aria-label', tall ? 'V\u00e4henda' : 'Suurenda'); }
-    g.addEventListener('pointerdown', function(ev){ y0 = ev.clientY; try{ g.setPointerCapture(ev.pointerId); }catch(e){} });
-    g.addEventListener('pointerup', function(ev){
+  /* The phone sheet: low (title only, the map is free), half, tall. Swipe the handle or the title; moving the map makes it low. */
+  function size(){ return panel.classList.contains('low') ? 0 : panel.classList.contains('tall') ? 2 : 1; }
+  function setSize(n){
+    panel.classList.toggle('low', n === 0);
+    panel.classList.toggle('tall', n === 2);
+    var g = el('.hs-grab');
+    g.setAttribute('aria-label', n === 0 ? 'Suurenda' : 'V\u00e4henda');
+    g.setAttribute('aria-expanded', n === 0 ? 'false' : 'true');
+  }
+  function lower(){ if(isOn && mq.matches && size() > 0) setSize(0); }
+  function pinch(ev){ if(ev.touches && ev.touches.length > 1) lower(); }
+  function wireSheet(){
+    var y0 = null, swiped = false;
+    function on(ev){ return mq.matches && ev.target.closest('.hs-grab,.hs-hd') && !ev.target.closest('button:not(.hs-grab)'); }
+    panel.addEventListener('pointerdown', function(ev){ swiped = false; y0 = on(ev) ? ev.clientY : null; if(y0 !== null) try{ ev.target.setPointerCapture(ev.pointerId); }catch(e){} });
+    panel.addEventListener('pointercancel', function(){ y0 = null; });
+    panel.addEventListener('pointerup', function(ev){
       var dy = y0 === null ? 0 : ev.clientY - y0;
       y0 = null;
-      if(Math.abs(dy) > 24){ g.__swiped = true; set(dy < 0); }
+      if(Math.abs(dy) > 20){ swiped = true; setSize(Math.max(0, Math.min(2, size() + (dy < 0 ? 1 : -1)))); }
     });
-    g.addEventListener('click', function(){ if(g.__swiped){ g.__swiped = false; return; } set(!panel.classList.contains('tall')); });
+    panel.addEventListener('click', function(ev){ if(!swiped && on(ev)) setSize(size() === 1 ? 0 : 1); swiped = false; });
   }
   function dock(){ // computer: in the sidebar; phone: a sheet over the map
     if(!isOn) return;
@@ -14083,9 +14105,9 @@ window.toggleNotification = async function(speciesName) {
     panel.id = 'hsPanel';
     panel.className = 'hidden-in-export';
     panel.setAttribute('aria-label', 'Linnukohad');
-    panel.innerHTML = '<div class="hs-in"><button type="button" class="hs-grab" aria-label="Suurenda"></button><div class="hs-body" style="display:contents"></div></div>';
+    panel.innerHTML = '<div class="hs-in"><button type="button" class="hs-grab" aria-label="V\u00e4henda" aria-expanded="true"></button><div class="hs-body" style="display:contents"></div></div>';
     panel.addEventListener('click', onPanel);
-    wireGrab(panel.querySelector('.hs-grab'));
+    wireSheet();
     legend = document.createElement('div');
     legend.className = 'hs-leg hidden-in-export';
     document.getElementById('mapWrap').classList.add('hs-on');
@@ -14095,6 +14117,8 @@ window.toggleNotification = async function(speciesName) {
     map.on('click', onClick);
     map.on('mousemove', onMove);
     map.on('zoomend', draw);
+    map.on('dragstart', lower);
+    map.getContainer().addEventListener('touchmove', pinch, { passive: true });
     months = nowMonths();
     data = null; place = null; more = false; listTop = 0;
     cur = spots = sel = view0 = null;
@@ -14110,6 +14134,8 @@ window.toggleNotification = async function(speciesName) {
     map.off('click', onClick);
     map.off('mousemove', onMove);
     map.off('zoomend', draw);
+    map.off('dragstart', lower);
+    map.getContainer().removeEventListener('touchmove', pinch);
     map.getContainer().classList.remove('hs-hit');
     map.removeLayer(layer);
     legend.remove();

@@ -417,6 +417,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P212h', kind: 'minor', text: 'Kohal on harulduste aeg: millised haruldused on siin valitud kuudel mitmel aastal n\u00e4htud' },
       { date: '2026-12-23', ref: 'P212i', kind: 'minor', text: 'Haruldusel on n\u00e4ha, millal teda siin viimati n\u00e4hti' },
       { date: '2026-12-23', ref: 'P212j', kind: 'minor', text: 'Ava koht ja vajuta linnule: kaart n\u00e4itab ringidega, kus teda seal t\u00e4pselt n\u00e4hakse' },
+      { date: '2026-12-24', ref: 'P212k', kind: 'patch', text: 'Telefonis on kaart n\u00e4htav: aken l\u00e4heb kaarti liigutades v\u00e4ikeseks' },
     ],
   },
   {

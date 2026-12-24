@@ -157,6 +157,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
       { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
+      { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liigiinfo, k\u00f5igi liikide akna ja suure foto' },
     ],
   },
   {
@@ -396,6 +397,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-20', ref: 'P184h6', kind: 'patch', text: 'L\u00e4henemas ilma joonteta; t\u00f5en\u00e4osus kuup\u00e4evavahemikuga' },
       { date: '2026-11-20', ref: 'P184h9', kind: 'patch', text: 'L\u00e4henemas sildil liigi nimi' },
       { date: '2026-11-20', ref: 'P184h10', kind: 'patch', text: 'L\u00e4henemas iga vaatlus linnu pildiga' },
+      { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Telefoni tagasinupp sulgeb t\u00f5en\u00e4osuse akna' },
     ],
   },
   {
@@ -441,6 +443,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-21', ref: 'P207f', kind: 'patch', text: 'Juhendi nupp linnuikooniga; uudiste arhiiv juhendis' },
       { date: '2026-12-21', ref: 'P207g', kind: 'patch', text: 'Juhendi pildid paremini raamitud, kontaktis arendaja nimeta' },
       { date: '2026-12-21', ref: 'P207h', kind: 'patch', text: 'Telefonis on juhendi nupud alati n\u00e4htaval ja pildid ei ole enam poolikud' },
+      { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Linnuliikide kaardil sulgeb telefoni tagasinupp juhendi' },
     ],
   },
   {

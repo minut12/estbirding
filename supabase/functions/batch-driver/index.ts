@@ -1,3 +1,4 @@
+// redeploy-marker: P210a 2026-12-24 (bell alerts for species outside the fixed lists)
 // redeploy-marker: P204d 2026-12-16
 // P3b 2026-09-05: 429 retry (Retry-After) + MIN_CALL_INTERVAL_MS (ennustus P3b)
 // P3 2026-09-05: per-country gbif_* jobs, JobState mode/year_from passthrough (ennustus P3)
@@ -24,7 +25,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type JobState, normalizeState } from "./state.ts";
 import EBIRD_CODE_ET from "../_shared/ebird-code-et.json" with { type: "json" };
+import EOU_NAMES from "../_shared/eoy-bird-names.json" with { type: "json" };
 import { firstOfYearMessage, pickFirstOfYear } from "../_shared/birdOfYear.ts";
+import { type BirdNameEntry, type EbirdUnmapped, ebirdNameCandidates, unlistedCandidates } from "../_shared/unlistedAlerts.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
@@ -486,7 +489,7 @@ async function fullSweepRunning(sb: Admin): Promise<boolean> {
 // ---------------------------------------------------------------------------
 // P196b: species push alerts, server-side after each elurikkus_recent tick.
 // Candidates come from elurikkus_cache (Estonian names) and ebird_cache (eBird
-// codes mapped via _shared/ebird-code-et.json; unmapped codes are skipped).
+// codes mapped via _shared/ebird-code-et.json; unmapped codes go to unlistedAlertsSafe).
 // species_alert_commit returns the species that are new since the last check.
 // ---------------------------------------------------------------------------
 
@@ -496,7 +499,7 @@ const ALERT_PUSH_CAP = 100;
 const ALERT_READ_LIMIT = 1000;
 
 type AlertCandidate = { species_name: string; t: string; src: "elurikkus" | "ebird" };
-type AlertCandidates = { candidates: AlertCandidate[]; unmapped: string[] };
+type AlertCandidates = { candidates: AlertCandidate[]; unmapped: EbirdUnmapped[] };
 
 function warnIfCapped(rows: unknown[], table: string): void {
   if (rows.length === ALERT_READ_LIMIT) {
@@ -512,16 +515,16 @@ async function buildAlertCandidates(sb: Admin): Promise<AlertCandidates> {
   warnIfCapped(eluRows, "elurikkus_cache");
   const candidates: AlertCandidate[] = eluRows.map((r) => ({ species_name: r.species_name, t: r.t, src: "elurikkus" }));
 
-  const eb = await sb.from("ebird_cache").select("species_code, t")
+  const eb = await sb.from("ebird_cache").select("species_code, species_name, t")
     .not("t", "is", null).order("species_name");
   if (eb.error) throw new Error(`ebird_cache: ${eb.error.message}`);
-  const ebRows = (eb.data ?? []) as { species_code: string | null; t: string }[];
+  const ebRows = (eb.data ?? []) as EbirdUnmapped[];
   warnIfCapped(ebRows, "ebird_cache");
-  const unmapped: string[] = [];
+  const unmapped: EbirdUnmapped[] = [];
   for (const r of ebRows) {
     const code = r.species_code;
     if (code === null || !Object.hasOwn(codeEt, code)) {
-      unmapped.push(code ?? "(null)");
+      unmapped.push(r);
       continue;
     }
     candidates.push({ species_name: codeEt[code], t: r.t, src: "ebird" });
@@ -549,7 +552,7 @@ async function postSpeciesPush(names: string[]): Promise<string> {
   return JSON.stringify({ status: res.status, body });
 }
 
-async function runSpeciesAlerts(sb: Admin): Promise<void> {
+async function runSpeciesAlerts(sb: Admin, unlisted: unknown): Promise<void> {
   const { count, error } = await sb.from("species_alert_state")
     .select("species_key", { count: "exact", head: true });
   if (error) throw new Error(`species_alert_state: ${error.message}`);
@@ -572,13 +575,41 @@ async function runSpeciesAlerts(sb: Admin): Promise<void> {
     push = '"skipped"';
   } else push = await postSpeciesPush(names);
 
-  if (unmapped.length > 0) {
-    console.log("[species-alert] unmapped ebird codes (first 10): " + unmapped.slice(0, 10).join(", "));
-  }
   console.log(
     `[species-alert] candidates=${candidates.length} unmapped=${unmapped.length} new=${names.length} names=${names.join(", ")} push=${push}`,
   );
-  if (!seed) await birdOfYearFirstSafe(sb, candidates);   // P204d
+  if (!seed) {
+    await birdOfYearFirstSafe(sb, candidates);   // P204d
+    await unlistedAlertsSafe(sb, unlisted, unmapped);   // P210a
+  }
+}
+
+// ---------------------------------------------------------------------------
+// P210a: the same bell alert for species outside the fixed lists (added by hand
+// in the app, or new to Estonia). Own commit and own cap, after the normal run,
+// so nothing here can cost a normal bell its push. Never a broadcast: only
+// devices with that exact name on get it.
+// ---------------------------------------------------------------------------
+
+async function unlistedAlertsSafe(sb: Admin, unlisted: unknown, ebUnmapped: EbirdUnmapped[]): Promise<void> {
+  try {
+    const names = EOU_NAMES as BirdNameEntry[];
+    const eb = ebirdNameCandidates(ebUnmapped, names);
+    const candidates = [...unlistedCandidates(unlisted, names), ...eb.candidates];
+    if (eb.unmapped.length > 0) {
+      console.log("[species-alert] unmapped ebird codes (first 10): " + eb.unmapped.slice(0, 10).join(", "));
+    }
+    if (candidates.length === 0) return;
+    const rpc = await sb.rpc("species_alert_commit", { p_candidates: candidates, p_max_age_days: ALERT_MAX_AGE_DAYS });
+    if (rpc.error) throw new Error(`species_alert_commit: ${rpc.error.message}`);
+    const fresh = ((rpc.data ?? []) as { species_name: string }[]).map((r) => r.species_name);
+    let push = '"none"';
+    if (fresh.length > ALERT_PUSH_CAP) push = '"skipped"';
+    else if (fresh.length > 0) push = await postSpeciesPush(fresh);
+    console.log(`[species-alert] unlisted candidates=${candidates.length} new=${fresh.length} names=${fresh.join(", ")} push=${push}`);
+  } catch (e) {
+    console.warn("[species-alert] unlisted failed:", e instanceof Error ? e.message : String(e));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -621,9 +652,10 @@ async function birdOfYearFirstSafe(sb: Admin, candidates: AlertCandidate[]): Pro
   }
 }
 
-async function speciesAlertsSafe(sb: Admin): Promise<void> {
+async function speciesAlertsSafe(sb: Admin, last?: JobState["last"]): Promise<void> {
   try {
-    await runSpeciesAlerts(sb);
+    const recent = last?.recent as { unlisted?: unknown } | null | undefined;
+    await runSpeciesAlerts(sb, recent?.unlisted);
   } catch (e) {
     console.warn("[species-alert] failed:", e instanceof Error ? e.message : String(e));
   }
@@ -794,7 +826,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (job === "elurikkus_recent" && !chained) await speciesAlertsSafe(sb);
+  if (job === "elurikkus_recent" && !chained) await speciesAlertsSafe(sb, state.last);
   return json(ok ? 200 : 500, {
     ok,
     job,

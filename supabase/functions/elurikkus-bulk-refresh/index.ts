@@ -1,9 +1,12 @@
+// redeploy-marker: P210a 2026-12-24 (recent mode also returns real species outside DEFAULT_SPECIES: name and date only, no place)
 // redeploy-marker: P202 2026-12-15 (occ7 = max(page-0 count, elurikkus_observations count in the same 7-day window); fixes the 50 cap)
 // redeploy-marker: P164 2026-10-26 (observed_dt = observer-recorded time, written with every elurikkus_observations row)
 // redeploy-marker: P143 2026-10-15 (same-Latin alias rows count for the card, e.g. Mongoolia k\u00f5nnu\u00f5gija for K\u00f5nnu\u00f5gija)
 // redeploy-marker: P141 2026-10-15 (Latin-name fallback search when the Estonian name finds no dated record)
 // redeploy-marker: P129 2026-10-12 (re-label rows whose Elurikkus name is another species)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { tallinnYmd } from "../_shared/birdOfYear.ts";
+import { type FeedRecord, type UnlistedSighting, collectUnlisted } from "../_shared/unlistedAlerts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -552,7 +555,7 @@ Deno.serve(async (req) => {
 
   let species: string[];
   let bodyOffset = 0;
-  let recentInfo: { feed_species: number; changed_total: number; unmatched: string[] } | null = null;
+  let recentInfo: { feed_species: number; changed_total: number; unmatched: string[]; unlisted: UnlistedSighting[] } | null = null;
   const body = await req.json().catch(() => ({}));
 
 
@@ -1075,7 +1078,9 @@ Deno.serve(async (req) => {
     const changed = feedNames
       .filter((n) => { const c = cacheMs.get(n); return c === undefined || (newestBy.get(n) ?? 0) > c; })
       .sort((a, b) => (newestBy.get(b) ?? 0) - (newestBy.get(a) ?? 0));
-    recentInfo = { feed_species: feedNames.length, changed_total: changed.length, unmatched: [...unmatched].slice(0, 20) };
+    // P210a: batch-driver turns these into bell alerts; they are never written to elurikkus_cache.
+    const unlisted = collectUnlisted((feedJson.results ?? []) as FeedRecord[], new Set(canon.keys()), tallinnYmd(new Date()));
+    recentInfo = { feed_species: feedNames.length, changed_total: changed.length, unmatched: [...unmatched].slice(0, 20), unlisted };
     species = changed.slice(0, limit);
     bodyOffset = 0;
   } else if (body && body.stalest === true) {

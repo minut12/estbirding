@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datesText, errorText, factsText, levelLabel, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
+import { datesText, errorText, factsText, firstName, levelLabel, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
 import { findsRoute } from './findsRoute';
 import { FindError, type Find } from './findsApi';
 
@@ -55,6 +55,12 @@ describe('find texts', () => {
   it('explains known errors and falls back to the connection', () => {
     expect(errorText(new FindError('chat_closed'))).toBe('Vestlus on suletud.');
     expect(errorText(new Error('x'))).toContain('Proovi uuesti');
+  });
+  it('takes the first name from the Elurikkus observer name', () => {
+    expect(firstName('  Mari Maasikas ')).toBe('Mari');
+    expect(firstName('Mari-Liis Tamm')).toBe('Mari-Liis');
+    expect(firstName('')).toBe('');
+    expect(firstName('M. Tamm')).toBe('M.');
   });
   it('knows its own addresses', () => {
     expect(findsRoute('/leiud')).toEqual({ view: 'list' });

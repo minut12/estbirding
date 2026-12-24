@@ -16,6 +16,7 @@ import {
   blockAuthor, deleteMessage, getMessages, photoLinks, reportMessage, sendMessage, uploadPhoto, type FindDetail, type FindMessage,
 } from './findsApi';
 import { preparePhoto } from './photo';
+import { useVisibleArea } from './useVisibleArea';
 
 type AskKind = 'delete' | 'block';
 type Ask = { readonly kind: AskKind; readonly message: FindMessage };
@@ -141,8 +142,17 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
     firstLoad.current = false;
   }, [lastId]);
   useEffect(() => {
-    if (find.nickname && focusInput.current) { focusInput.current = false; input.current?.focus(); }
-  }, [find.nickname]);
+    if (!find.nickname || naming || !focusInput.current) return;
+    focusInput.current = false;
+    input.current?.focus();
+  }, [find.nickname, naming]);
+  // The keyboard has come up for a message: show the end of the chat, not the bird.
+  const covered = useRef(0);
+  useVisibleArea((area) => {
+    const opened = area.covered > covered.current + 100;
+    covered.current = area.covered;
+    if (opened && document.activeElement === input.current) requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'end' }));
+  });
 
   const reload = () => Promise.all([
     client.invalidateQueries({ queryKey: ['find-messages', find.id] }),
@@ -205,7 +215,7 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
             <h2 id="find-chat" className="text-lg font-extrabold">Vestlus <span className="text-[13px] font-medium text-muted-foreground">{openUntil(find)}</span></h2>
             {find.nickname && !find.blocked && (
               <p className="text-[13px] text-muted-foreground">
-                Sinu h&uuml;&uuml;dnimi on {find.nickname}.{' '}
+                Sinu nimi vestluses on {find.nickname}.{' '}
                 <button type="button" className={cn('min-h-8 font-semibold text-primary underline underline-offset-2', FOCUS)} onClick={() => setNaming(true)}>Muuda</button>
               </p>
             )}

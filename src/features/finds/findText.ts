@@ -86,9 +86,15 @@ export const messageTime = (iso: string, now: Date = new Date()): string => {
   return day === isoDay(now) ? clock(iso) : `${dayMonth(day)} kell ${clock(iso)}`;
 };
 
+/** The first name of an Elurikkus observer name, when it can be a chat name. */
+export const firstName = (observer: string): string => {
+  const first = observer.trim().normalize('NFC').split(/\s+/)[0] ?? '';
+  return first.length >= 2 && first.length <= 20 ? first : '';
+};
+
 const ERRORS: Readonly<Record<string, string>> = {
-  nickname_invalid: 'H\u00fc\u00fcdnimi v\u00f5ib olla 2\u201320 m\u00e4rki pikk ja sisaldada t\u00e4hti, numbreid, t\u00fchikuid, punkte ja sidekriipse.',
-  nickname_taken: 'See h\u00fc\u00fcdnimi on juba kasutusel. Vali m\u00f5ni teine.',
+  nickname_invalid: 'Nimi v\u00f5ib olla 2\u201320 m\u00e4rki pikk ja sisaldada t\u00e4hti, numbreid, t\u00fchikuid, punkte ja sidekriipse.',
+  nickname_taken: 'See nimi on juba kasutusel. Vali m\u00f5ni teine.',
   blocked: 'Sinu kirjutamis\u00f5igus on peatatud.',
   chat_closed: 'Vestlus on suletud.',
   too_fast: 'Saadad s\u00f5numeid liiga tihti. Oota veidi ja proovi uuesti.',

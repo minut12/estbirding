@@ -9,6 +9,7 @@ import { PERMISSIONS } from '@/features/auth/permissions';
 import { FindList } from './FindList';
 import { FindPage } from './FindPage';
 import type { FindsRoute } from './findsRoute';
+import { useVisibleArea } from './useVisibleArea';
 
 export function FindsScreen({ route }: { route: FindsRoute }) {
   const { role, isAdmin, hasPermission, refreshRole } = useAuth();
@@ -16,20 +17,12 @@ export function FindsScreen({ route }: { route: FindsRoute }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, [route.view]);
 
-  // The phone keyboard covers the page instead of making it shorter: keep the message box above it.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const fit = () => {
-      if (!box.current || vv.scale > 1.01) return;
-      box.current.style.top = `${vv.offsetTop}px`;
-      box.current.style.height = `${vv.height}px`;
-    };
-    fit();
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
-  }, []);
+  // Keeps the message box above the phone keyboard.
+  useVisibleArea(({ top, height }) => {
+    if (!box.current) return;
+    box.current.style.top = `${top}px`;
+    box.current.style.height = `${height}px`;
+  });
 
   // Opened from a push there is nothing to go back to: a find leads to the list, the list to the map.
   const back = () => {
@@ -38,7 +31,7 @@ export function FindsScreen({ route }: { route: FindsRoute }) {
   };
 
   return (
-    <div ref={box} tabIndex={-1} className="finds-look fixed inset-x-0 top-0 z-50 h-[100dvh] bg-background outline-none">
+    <div ref={box} tabIndex={-1} className="finds-look fixed inset-x-0 top-0 z-50 h-[100dvh] bg-background shadow-[0_30dvh_hsl(var(--background)),0_60dvh_hsl(var(--background))] outline-none">
       {role === null ? (
         <div className="flex h-full flex-col items-center justify-center gap-3">
           <p role="status">Laadin&hellip;</p>

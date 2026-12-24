@@ -1,10 +1,12 @@
 // src/features/finds/NicknameSheet.tsx
-// P219: the name others see in the chat, asked before the first message.
-import { useState, type FormEvent } from 'react';
+// P219: the name others see in the chat, asked before the first message. P219c: offers the first name from Elurikkus.
+import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { errorText } from './findText';
+import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
+import { errorText, firstName } from './findText';
 import { setNickname } from './findsApi';
+import { useVisibleArea } from './useVisibleArea';
 
 type NicknameSheetProps = {
   current: string | null;
@@ -13,9 +15,21 @@ type NicknameSheetProps = {
 };
 
 export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps) {
-  const [name, setName] = useState(current ?? '');
+  const [suggested] = useState(() => (current ? '' : firstName(loadElurikkusObserver())));
+  const [name, setName] = useState(current ?? suggested);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
+
+  const sheet = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // The sheet stands on the keyboard, and the field stays in view when the rest has to scroll.
+  useVisibleArea(({ height, covered }) => {
+    if (!sheet.current) return;
+    sheet.current.style.bottom = `${covered}px`;
+    sheet.current.style.maxHeight = `${height}px`;
+    if (covered > 0 && document.activeElement === input.current) input.current?.scrollIntoView({ block: 'center' });
+  });
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,23 +39,27 @@ export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps)
     try {
       onSaved(await setNickname(name));
     } catch (err) {
-      setProblem(errorText(err));
+      const taken = (err as { code?: string }).code === 'nickname_taken';
+      setProblem(errorText(err) + (taken ? ` N\u00e4iteks ${name.trim().slice(0, 18)}2.` : ''));
       setSaving(false);
     }
   };
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent side="bottom" className="finds-look mx-auto max-w-2xl rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+      <SheetContent ref={sheet} side="bottom" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} className="finds-look mx-auto max-w-2xl overflow-y-auto overscroll-contain rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
         <form onSubmit={(e) => { void save(e); }} className="flex flex-col gap-3.5">
           <div>
-            <SheetTitle className="text-left text-[21px] font-bold">Vali h&uuml;&uuml;dnimi</SheetTitle>
+            <SheetTitle className="text-left text-[21px] font-bold">Sinu nimi vestluses</SheetTitle>
             <SheetDescription className="mt-1.5 text-left text-[15px] leading-normal text-foreground/80">
-              Seda n&auml;evad teised sinu s&otilde;numite juures. Sinu e&#8209;posti ja Elurikkuse nime ei n&auml;e keegi.
+              {suggested
+                ? <>V&otilde;tsime su eesnime Elurikkusest. Soovi korral muuda seda. Sinu e&#8209;posti ja perekonnanime ei n&auml;e keegi.</>
+                : <>Seda n&auml;evad teised sinu s&otilde;numite juures. Sinu e&#8209;posti ei n&auml;e keegi.</>}
             </SheetDescription>
           </div>
           <input
-            aria-label={'H\u00fc\u00fcdnimi'}
+            ref={input}
+            aria-label="Nimi vestluses"
             aria-invalid={!!problem}
             aria-describedby="nickname-problem"
             value={name}

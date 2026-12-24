@@ -21,6 +21,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}  # without it the 'latest' lookup hits a shared rate limit (run failed twice, 2026-12-24)
 
       - name: Deploy functions
         env:

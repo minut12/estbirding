@@ -7,7 +7,7 @@ import {
   achievement, CAREER_IDS, firstYear, GROUP_IDS, isReading, totals, waitingEggs, YEAR_IDS,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
-import { dateText, eggLabel, eggsText, levelsText, T, tileName, updatedText } from './pesakastTexts';
+import { dateText, eggLabel, eggsText, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
 import { Bar, eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
 import type { PesakastView } from './pesaNav';
@@ -17,9 +17,12 @@ type PesakastProps = {
   store: PesakastStore;
   userId: string;
   view: PesakastView;
+  /** The county page is on top. */
+  covered: boolean;
   onNavigate: (view: PesakastView) => void;
   onBack: () => void;
   onOpenMap: () => void;
+  onOpenCounties: () => void;
 };
 type TabId = 'career' | 'year' | 'rarities';
 
@@ -129,15 +132,7 @@ function EggBox({ eggs, onOpen, onClaimAll }: { eggs: Achievement[]; onOpen: (ne
   );
 }
 
-function statusNote(data: PesakastData, problem: PesakastStore['problem']): { text: string; retry: boolean } | null {
-  if (problem === 'failed') return { text: data.records ? T.refreshFailed : T.failed, retry: true };
-  if (problem === 'slow') return { text: T.slow, retry: true };
-  if (isReading(data)) return { text: data.records ? T.reading : T.readingFirst, retry: false };
-  if (data.state === 'failed') return { text: data.records ? T.elurikkusFailed : T.noAnswer, retry: true };
-  return data.partial ? { text: T.partial, retry: false } : null;
-}
-
-export function Pesakast({ store, userId, view, onNavigate, onBack, onOpenMap }: PesakastProps) {
+export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onOpenMap, onOpenCounties }: PesakastProps) {
   const { data, problem, reload, claim } = store;
   const [tab, setTab] = useState<TabId>('career');
   const [pickedYear, setPickedYear] = useState<number | null>(null);
@@ -164,7 +159,13 @@ export function Pesakast({ store, userId, view, onNavigate, onBack, onOpenMap }:
     onNavigate('pesakast/leht');
   };
   const free = useRef(false); // still on this page with nothing open
-  useEffect(() => { free.current = opened === null; return () => { free.current = false; }; }, [opened]);
+  useEffect(() => { free.current = opened === null && !covered; return () => { free.current = false; }; }, [opened, covered]);
+  const countiesButton = useRef<HTMLButtonElement>(null);
+  const wasCovered = useRef(covered);
+  useEffect(() => {
+    if (wasCovered.current && !covered) countiesButton.current?.focus({ preventScroll: true });
+    wasCovered.current = covered;
+  }, [covered]);
   const claimAll = async () => {
     await claim();
     if (free.current) open({ kind: 'all' }); // the user may have left or opened an egg while it was being saved
@@ -208,6 +209,9 @@ export function Pesakast({ store, userId, view, onNavigate, onBack, onOpenMap }:
               <>
                 <Group data={data} title={T.collecting} ids={CAREER_IDS} year={year} onOpen={open} />
                 <Group data={data} title={T.groups} ids={GROUP_IDS} year={year} onOpen={open} />
+                <button ref={countiesButton} type="button" onClick={onOpenCounties} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
+                  <Picture name="maakonnas" size={44} /><span className="flex-1">{T.counties}</span><ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
               </>
             )}
             {tab === 'year' && (

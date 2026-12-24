@@ -1,6 +1,7 @@
 // src/features/pesa/pesakastTexts.ts
 // P218d: every Estonian text of Pesakast. Letters are \u escapes (added lines in src stay ASCII).
-import type { Achievement, AchievementId, PesakastData } from './pesakastData';
+import { COUNTY_MAP } from './countyMap';
+import { isReading, type Achievement, type AchievementId, type PesakastData } from './pesakastData';
 
 export const LEVEL_NAMES = ['Pronks', 'H\u00f5be', 'Kuld', 'Meister'] as const;
 
@@ -55,11 +56,20 @@ export const T = {
   saving: 'Salvestan \u2026',
   saveFailed: 'Nime ei saanud salvestada. Kontrolli \u00fchendust ja proovi uuesti.',
   lockTitle: 'Pesakast on Premiumi osa',
-  lockBody: 'Pesakast kogub sinu Elurikkuse vaatlustest saavutusi. Iga uus tase ootab sind munana.',
+  lockBody: 'Pesakast kogub sinu Elurikkuse vaatlustest saavutusi ja n\u00e4itab sinu liike maakonniti.',
   hubLocked: 'Sinu saavutused. Avaneb Premiumiga.',
   hubNoName: 'Lisa oma vaatleja nimi ja hakka saavutusi koguma.',
   hubCheckName: 'Kontrolli oma vaatleja nime.',
   hubReading: 'Loeme sinu vaatlusi \u2026',
+  counties: 'Minu liigid maakonniti',
+  countiesMap: 'Eesti maakonnad, iga\u00fchel sinu liikide arv',
+  countiesLocked: 'Avaneb Premiumiga',
+  countiesNoName: 'Vajab vaatleja nime',
+  countiesNameFirst: 'Lisa oma vaatleja nimi, siis n\u00e4ed siin oma liike.',
+  nameOpen: 'Vaatleja nimi',
+  countiesPlain: 'Kaart ja nimekiri',
+  goBack: 'Tagasi',
+  mapSource: 'Kaardi piirid:',
   hubPlain: 'Sinu saavutused.',
 } as const;
 
@@ -97,7 +107,6 @@ const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = 
 };
 
 const DAY_OF = ['jaanuarist', 'veebruarist', 'm\u00e4rtsist', 'aprillist', 'maist', 'juunist', 'juulist', 'augustist', 'septembrist', 'oktoobrist', 'novembrist', 'detsembrist'];
-const COUNTIES = ['Harju', 'Hiiu', 'Ida-Viru', 'J\u00f5geva', 'J\u00e4rva', 'L\u00e4\u00e4ne', 'L\u00e4\u00e4ne-Viru', 'P\u00f5lva', 'P\u00e4rnu', 'Rapla', 'Saare', 'Tartu', 'Valga', 'Viljandi', 'V\u00f5ru'];
 // The groups with a short full list; the other groups only show what was seen.
 const FULL_GROUPS: Partial<Record<AchievementId, string[]>> = {
   rahnid: ['Suur-kirjur\u00e4hn', 'Tamme-kirjur\u00e4hn', 'V\u00e4ike-kirjur\u00e4hn', 'Valgeselg-kirjur\u00e4hn', 'Mustr\u00e4hn', 'Hallpea-r\u00e4hn', 'Roher\u00e4hn', 'Laaner\u00e4hn', 'V\u00e4\u00e4nkael'],
@@ -147,10 +156,32 @@ export function describe(d: PesakastData, a: Achievement): string {
   if (a.id === 'lemmik' && favourite) return `${text} Sinul on see ${inSentence(favourite)}.`;
   if (a.id === 'ringreis') {
     const been = new Set(d.counties.filter((c) => c.period === 0).map((c) => countyName(c.county)));
-    const left = COUNTIES.map((c) => `${c}maa`).filter((c) => !been.has(c));
+    const left = COUNTY_MAP.map((c) => c.name).filter((c) => !been.has(c));
     if (left.length === 0) return `${text} Oled k\u00e4inud k\u00f5igis maakondades.`;
     if (left.length === 1) return `${text} Puudu on ainult ${left[0]}.`;
     if (left.length <= 4) return `${text} Puudu on veel ${left.join(', ')}.`;
   }
   return text;
+}
+
+/** What to tell above the results; retry = with a button to try again. */
+export function statusNote(d: PesakastData, problem: 'failed' | 'slow' | null): { text: string; retry: boolean } | null {
+  if (problem === 'failed') return { text: d.records ? T.refreshFailed : T.failed, retry: true };
+  if (problem === 'slow') return { text: T.slow, retry: true };
+  if (isReading(d)) return { text: d.records ? T.reading : T.readingFirst, retry: false };
+  if (d.state === 'failed') return { text: d.records ? T.elurikkusFailed : T.noAnswer, retry: true };
+  return d.partial ? { text: T.partial, retry: false } : null;
+}
+
+/** Species per county, all 15 counties, most first. */
+export function countyList(d: PesakastData, period: number): { name: string; species: number }[] {
+  const species = new Map(d.counties.filter((c) => c.period === period).map((c) => [countyName(c.county), c.species]));
+  return COUNTY_MAP.map((c) => ({ name: c.name, species: species.get(c.name) ?? 0 }))
+    .sort((a, b) => b.species - a.species || a.name.localeCompare(b.name, 'et'));
+}
+
+export function countiesText(d: PesakastData): string {
+  const species = d.values.find((v) => v.id === 'liigid')?.value ?? 0;
+  const counties = d.counties.filter((c) => c.period === 0).length;
+  return `${amount(species, 'liigid')}, ${amount(counties, 'ringreis')}`;
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
 import { achievement, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
-import { describe as describeAchievement, levelStatus, missingOf } from './pesakastTexts';
+import { countyList, describe as describeAchievement, levelStatus, missingOf } from './pesakastTexts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -66,6 +66,12 @@ describe('counting', () => {
     expect([a.value, a.shown, a.waiting]).toEqual([90, 3, false]);
     expect(levelStatus(a, 3, 2026).tone).toBe('got');
     expect(levelStatus(a, 4, 2026).text).toBe('Puudu 210');
+  });
+  it('lists all 15 counties, most species first', () => {
+    const rows = countyList(sample(), 0);
+    expect(rows).toHaveLength(15);
+    expect(rows.slice(0, 2)).toEqual([{ name: 'Tartumaa', species: 146 }, { name: 'L\u00e4\u00e4ne-Virumaa', species: 1 }]);
+    expect(countyList(sample(), 2026).every((r) => r.species === 0)).toBe(true);
   });
   it('writes the notes in Estonian', () => {
     const d = sample();
@@ -275,6 +281,60 @@ describe('Pesakast page', () => {
     await screen.findByRole('dialog');
     fireEvent.click(await button('Sulge'));
     await waitFor(() => expect(document.activeElement).toBe(tile));
+  });
+
+  it('opens the counties from Pesa and from Pesakast, and Back returns to the same place', async () => {
+    server = sample({ counties: [...sample().counties, { period: 2025, county: 'P\u00e4rnu maakond', species: 9 }] });
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti\s*213 liiki, 2 maakonda/));
+    expect(await screen.findByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();
+    expect(screen.getAllByRole('listitem')[0].textContent).toBe('Tartumaa146');
+    fireEvent.click(await button('2026'));
+    fireEvent.click(await button('Eelmine aasta'));
+    expect(screen.getAllByRole('listitem')[0].textContent).toBe('P\u00e4rnumaa9');
+    await back();
+    expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
+    await openPage();
+    fireEvent.click(await button('Minu liigid maakonniti'));
+    expect(readPesaView()).toBe('pesakast/maakonnad');
+    fireEvent.click(await button('Tagasi'));
+    await waitFor(() => expect(readPesaView()).toBe('pesakast'));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Minu liigid maakonniti' })).toBeNull());
+  });
+
+  it('claiming everything does not pull the user off the county page', async () => {
+    let answer: (v: unknown) => void = () => {};
+    render(<Page />);
+    await openPage();
+    h.rpc.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    fireEvent.click(await button(/^V\u00f5ta k\u00f5ik vastu$/));
+    fireEvent.click(await button('Minu liigid maakonniti'));
+    await act(async () => { answer({ data: waitingEggs(server).map((a) => claim(a.id, a.earned, a.period)), error: null }); });
+    expect(readPesaView()).toBe('pesakast/maakonnad');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(await button('Tagasi'));
+    await waitFor(() => expect(readPesaView()).toBe('pesakast'));
+    expect(screen.queryByText(/valmis kooruma/)).toBeNull();
+  });
+
+  it('leads to the name form when the county page opened before the answer', async () => {
+    let answer: (v: unknown) => void = () => {};
+    h.rpc.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    server = sample({ state: 'no_name', values: [], counties: [], records: 0 });
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    await act(async () => { answer({ data: server, error: null }); });
+    fireEvent.click(await button('Vaatleja nimi'));
+    expect(await screen.findByLabelText('Vaatleja nimi')).toBeTruthy();
+    await back();
+    expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
+  });
+
+  it('asks for the name instead of showing empty counties', async () => {
+    server = sample({ state: 'no_name', values: [], counties: [], records: 0 });
+    render(<Page />);
+    fireEvent.click(await button(/Vajab vaatleja nime/));
+    expect(await screen.findByLabelText('Vaatleja nimi')).toBeTruthy();
   });
 
   it('shows another year and the rarities', async () => {

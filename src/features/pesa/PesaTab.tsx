@@ -1,16 +1,19 @@
 // src/features/pesa/PesaTab.tsx
-// P218c/P218d: Pesa, the user's own corner: Pesakast (Premium) and Seaded.
+// P218c/P218d: Pesa, the user's own corner: Pesakast (Premium), Minu liigid maakonniti (Premium) and Seaded.
 import { useState } from 'react';
 import { ChevronRight, Settings } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import SettingsTab from '@/features/settings/SettingsTab';
 import { Bar, eggSprite, Picture, type Sprite } from './PesakastArt';
+import { Counties } from './Counties';
 import { Pesakast } from './Pesakast';
-import { isReading, totals, waitingEggs } from './pesakastData';
-import { eggsText, levelsText, T } from './pesakastTexts';
+import { isReading, nameMissing, totals, waitingEggs, type PesakastData } from './pesakastData';
+import { countiesText, eggsText, levelsText, T } from './pesakastTexts';
 import { settingsPageOf, type PesaView } from './pesaNav';
 import { usePesakast, type PesakastStore } from './usePesakast';
+
+const ROW = 'flex min-h-[72px] items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 type PesaTabProps = { view: PesaView; onNavigate: (view: PesaView) => void; onOpenMap: () => void };
 
@@ -23,6 +26,13 @@ function heroOf({ data, problem }: PesakastStore, allowed: boolean, authLoading:
   if (!data.records) return { picture: 'nest', text: T.hubPlain };
   const eggs = waitingEggs(data);
   return { picture: eggs.length ? eggSprite(eggs[0].earned) : 'nest', text: eggsText(eggs.length), bar: totals(data) };
+}
+
+function countiesLineOf(d: PesakastData | null): string {
+  if (!d) return T.countiesPlain;
+  if (nameMissing(d)) return T.countiesNoName;
+  if (d.records) return countiesText(d);
+  return isReading(d) ? T.hubReading : T.countiesPlain;
 }
 
 export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
@@ -41,20 +51,35 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
       />
     );
   }
-  if (allowed && (view === 'pesakast' || view === 'pesakast/leht')) {
-    return <Pesakast store={store} userId={user.id} view={view} onNavigate={onNavigate} onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} />;
+  if (allowed && view === 'maakonnad') return <Counties store={store} onBack={() => onNavigate('hub')} onOpenName={() => onNavigate('pesakast')} />;
+  if (allowed && view !== 'hub') {
+    const counties = view === 'pesakast/maakonnad';
+    return (
+      <>
+        {/* Stays mounted under the county page, so Back finds the same place. */}
+        <div className={counties ? 'invisible' : undefined}>
+          <Pesakast
+            store={store} userId={user.id} covered={counties} view={view === 'pesakast/leht' ? view : 'pesakast'} onNavigate={onNavigate}
+            onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} onOpenCounties={() => onNavigate('pesakast/maakonnad')}
+          />
+        </div>
+        {counties && <Counties store={store} onBack={() => onNavigate('pesakast')} onOpenName={() => onNavigate('pesakast')} />}
+      </>
+    );
   }
 
   const hero = heroOf(store, allowed, loading);
-  const openPesakast = () => {
-    if (allowed) onNavigate('pesakast');
+  const openPremium = (page: 'pesakast' | 'maakonnad') => {
+    if (allowed) onNavigate(page);
     else if (!loading) setLockOpen(true);
   };
+  const { data } = store;
+  const countiesLine = allowed ? countiesLineOf(data) : loading ? T.countiesPlain : T.countiesLocked;
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 pb-8 pt-6">
         <h1 className="mb-1 text-[26px] font-bold leading-tight">Pesa</h1>
-        <button type="button" onClick={openPesakast} className="pk-wood pk-hero flex flex-col gap-3.5 p-4 text-left">
+        <button type="button" onClick={() => openPremium('pesakast')} className="pk-wood pk-hero flex flex-col gap-3.5 p-4 text-left">
           <span className="flex items-center gap-3.5">
             <span className="pk-hole m-[9px] h-[104px] w-[104px] shadow-[0_0_0_5px_#20140b,0_0_0_9px_#c79a5f]">
               <Picture name={hero.picture} size={80} className={hero.picture.startsWith('e') ? 'pk-wob' : undefined} />
@@ -72,8 +97,20 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
         </button>
         <button
           type="button"
+          onClick={() => openPremium(data && nameMissing(data) ? 'pesakast' : 'maakonnad')}
+          className={ROW}
+        >
+          <Picture name="maakonnas" size={48} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-semibold">{T.counties}</span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">{countiesLine}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={() => onNavigate('seaded')}
-          className="flex min-h-[72px] items-center gap-3.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className={ROW}
         >
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-accent text-primary">
             <Settings className="h-6 w-6" aria-hidden="true" />

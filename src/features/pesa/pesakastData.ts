@@ -98,6 +98,10 @@ export const withClaims = (d: PesakastData, claims: Claim[]): PesakastData => ({
 
 export const isReading = (d: PesakastData) => d.state === 'loading' || d.state === 'busy';
 
+/** Nothing to show until the user gives or corrects the observer name. */
+export const nameMissing = (d: PesakastData) =>
+  d.state === 'no_name' || d.state === 'invalid_name' || (d.state === 'not_found' && !d.records);
+
 export function achievement(d: PesakastData, id: AchievementId, period = 0): Achievement {
   const levels = d.defs.find((x) => x.id === id)?.levels ?? [];
   const value = d.values.find((v) => v.id === id && v.period === period)?.value ?? 0;

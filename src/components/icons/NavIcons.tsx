@@ -74,16 +74,12 @@ export function UritusedIcon({ active, className }: NavIconProps) {
   );
 }
 
-// Seaded: sliders with a bird perched on the top wire
-export function SeadedIcon({ active, className }: NavIconProps) {
+// Pesa: nest with two eggs
+export function PesaIcon({ active, className }: NavIconProps) {
   return (
     <Svg className={className}>
-      <path d="M3 10h18M4 17h2.5M11.5 17H20" />
-      <circle {...duo(active)} cx="9" cy="17" r="2.5" />
-      <g transform="translate(9.5 0.6) scale(0.42)">
-        <path {...duo(active)} vectorEffect="non-scaling-stroke" d="M2.5 19.5 7 15.8c-.8-4.2 2-8.4 6.4-9.2 2.4-.4 4.2.5 5 2.2l2.9.9-2.7 1.5c0 5-3.5 8.3-8.4 8.3z" />
-        <path vectorEffect="non-scaling-stroke" d="M10.5 19.5 10 22M14 19.2l.6 2.8" />
-      </g>
+      <path {...duo(active)} d="M2.5 13.5h19c-.6 4.6-4.3 7.5-9.5 7.5s-8.9-2.9-9.5-7.5z" />
+      <path d="M5 17l6-3.5M9.5 20.5l8-6.5M7 13.5c0-4.5 1.7-8.5 4-8.5s4 4 4 8.5M14.6 9.3c.6-.8 1.3-1.3 2-1.3 1.7 0 2.9 2.6 2.9 5.5" />
     </Svg>
   );
 }

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { KaartIcon, UlevaadeIcon, UudisedIcon, UritusedIcon, SeadedIcon, type NavIcon } from '@/components/icons/NavIcons';
+import { KaartIcon, UlevaadeIcon, UudisedIcon, UritusedIcon, PesaIcon, type NavIcon } from '@/components/icons/NavIcons';
 import MapTab from '@/features/map/MapTab';
 import NewsTab from '@/features/news/NewsTab';
 import EventsTab from '@/features/events/EventsTab';
 import OverviewTab from '@/features/overview/OverviewTab';
 
-import SettingsTab from '@/features/settings/SettingsTab';
+import { PesaTab } from '@/features/pesa/PesaTab';
+import { goToPesaView, readPesaView, type PesaView } from '@/features/pesa/pesaNav';
 import VersionBanner from '@/components/VersionBanner';
 import { cn } from '@/lib/utils';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
@@ -15,14 +16,15 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { maps } from '@/features/map/config';
 import { resolveAllowedMapSelection } from '@/features/map/access';
 
-type Tab = 'kaart' | 'ulevaade' | 'uudised' | 'üritused' | 'seaded';
+type Tab = 'kaart' | 'ulevaade' | 'uudised' | 'üritused' | 'pesa';
 
 const NEWS_HASHES = new Set(['#news', '#news-article']);
 
 function resolveInitialTab(): Tab {
+  if (readPesaView() !== 'hub') return 'pesa';
   if (typeof window !== 'undefined' && window.location.pathname === '/ulevaade') return 'ulevaade';
   const routerTab = window.history.state?.usr?.estbirding?.activeTab;
-  if (routerTab === 'seaded') return 'seaded';
+  if (routerTab === 'seaded') return 'pesa';
   const stateTab = window.history.state?.estbirding?.activeTab;
   if (stateTab === 'uudised') return 'uudised';
   if (NEWS_HASHES.has(window.location.hash)) return 'uudised';
@@ -34,7 +36,7 @@ const tabs: { id: Tab; label: string; icon: NavIcon }[] = [
   { id: 'ulevaade', label: 'Ülevaade', icon: UlevaadeIcon },
   { id: 'uudised', label: 'Uudised', icon: UudisedIcon },
   { id: 'üritused', label: 'Üritused', icon: UritusedIcon },
-  { id: 'seaded', label: 'Seaded', icon: SeadedIcon },
+  { id: 'pesa', label: 'Pesa', icon: PesaIcon },
 ];
 
 export default function Index() {
@@ -42,6 +44,32 @@ export default function Index() {
   const location = useLocation();
   const [active, setActive] = useState<Tab>(() => resolveInitialTab());
   const [selectedMapId, setSelectedMapId] = useState<string>('');
+  const [pesaView, setPesaView] = useState<PesaView>(readPesaView);
+  const leavingPesaFor = useRef<Tab | null>(null);
+  const backTimer = useRef(0); // set while the browser is going back inside Pesa
+
+  // P218c: leaving Pesa from inside Seaded first takes its history steps along, so Back never hits a dead one.
+  const finishLeavingPesa = () => {
+    const next = leavingPesaFor.current;
+    if (!next) return false;
+    leavingPesaFor.current = null;
+    setPesaView('hub');
+    setActive(next);
+    return true;
+  };
+  const openPesaView = (view: PesaView) => {
+    if (backTimer.current) return; // a double tap must not go back twice
+    if (goToPesaView(view)) { setPesaView(view); return; }
+    backTimer.current = window.setTimeout(() => { backTimer.current = 0; finishLeavingPesa(); }, 1500); // in case the browser never answers
+  };
+  const selectTab = (id: Tab) => {
+    if (backTimer.current || (active === 'pesa' && readPesaView() !== 'hub')) {
+      leavingPesaFor.current = id;
+      openPesaView('hub');
+      return;
+    }
+    setActive(id);
+  };
 
   // P93b/P93f: classic sidebar + Tolge page removed; migrate/clear leftovers.
   useEffect(() => {
@@ -54,12 +82,18 @@ export default function Index() {
   // location.key is in the deps because the tab bar is pure state (setActive) and never navigates:
   // after Ülevaade -> Kaart the pathname is still /ulevaade while active is 'kaart', so the iframe's
   // OPEN_ULEVAADE push to the same path would not re-run this effect and the tab would never switch.
+  // location.state is left out (P218c): Pesa clears it in its entries, and Back must not re-run an old jump.
   useEffect(() => {
-    if (location.pathname === '/ulevaade') { setActive('ulevaade'); return; }
+    if (location.pathname === '/ulevaade') { if (readPesaView() === 'hub') setActive('ulevaade'); return; }
     const nav = (location.state as { estbirding?: { activeTab?: string } } | null)?.estbirding;
     if (location.pathname === '/' && nav?.activeTab === 'kaart') setActive('kaart');
-    if (location.pathname === '/' && nav?.activeTab === 'seaded') setActive('seaded');
-  }, [location.pathname, location.key, location.state]);
+    // From /admin/users: straight to Seaded, once (goToPesaView clears the router state).
+    if (location.pathname === '/' && nav?.activeTab === 'seaded' && window.history.state?.usr) {
+      setActive('pesa');
+      openPesaView('seaded');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.key]);
 
   useEffect(() => {
     const resolved = resolveAllowedMapSelection({ role, permissions, maps, requestedId: selectedMapId });
@@ -79,6 +113,13 @@ export default function Index() {
 
   useEffect(() => {
     const onPopState = () => {
+      window.clearTimeout(backTimer.current);
+      backTimer.current = 0;
+      const view = readPesaView();
+      if (leavingPesaFor.current && view !== 'hub') { openPesaView('hub'); return; } // a step was still left
+      if (finishLeavingPesa()) return;
+      setPesaView(view);
+      if (view !== 'hub') { setActive('pesa'); return; }
       const stateTab = window.history.state?.estbirding?.activeTab;
       if (stateTab === 'uudised' || NEWS_HASHES.has(window.location.hash)) {
         setActive('uudised');
@@ -89,6 +130,7 @@ export default function Index() {
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only refs, setters and window.history are used
   }, []);
 
   useEffect(() => {
@@ -127,7 +169,7 @@ export default function Index() {
         {active === 'ulevaade' && <OverviewTab />}
         {active === 'uudised' && <NewsTab />}
         {active === 'üritused' && <EventsTab />}
-        {active === 'seaded' && <SettingsTab />}
+        {active === 'pesa' && <PesaTab view={pesaView} onNavigate={openPesaView} />}
       </div>
 
       <nav data-app-nav="bar" className="flex justify-center border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(10px+env(safe-area-inset-bottom))] max-[900px]:hidden">
@@ -138,7 +180,7 @@ export default function Index() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setActive(id)}
+                onClick={() => selectTab(id)}
                 aria-current={on ? 'page' : undefined}
                 className={cn(
                   'flex-1 min-w-0 flex flex-col items-center gap-1 pt-1.5 pb-0.5 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
@@ -173,7 +215,7 @@ export default function Index() {
             <button
               key={id}
               type="button"
-              onClick={() => setActive(id)}
+              onClick={() => selectTab(id)}
               aria-current={on ? 'page' : undefined}
               aria-label={label}
               className={cn(

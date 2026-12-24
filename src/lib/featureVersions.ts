@@ -39,6 +39,7 @@ export type FeatureId =
   | 'seaded-uudiste-allikad'
   | 'seaded-diagnostika'
   | 'navigeerimine'
+  | 'pesa'
   | 'teavitused'
   | 'offline';
 export type ChangeKind = 'major' | 'minor' | 'patch';
@@ -641,6 +642,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P211b', kind: 'minor', text: 'Elurikkuse vaatleja nimi salvestub kontole ja on olemas k\u00f5igis sinu seadmetes' },
       { date: '2026-12-23', ref: 'P211c', kind: 'patch', text: 'Vaatleja nimel salvestamise nupp ja kinnitus' },
       { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Uus jaotis Harulduste teated' },
+      { date: '2026-12-24', ref: 'P218c', kind: 'minor', text: 'Seaded avanevad n\u00fc\u00fcd Pesast ja telefoni tagasinupp liigub samm-sammult tagasi.' },
     ],
   },
   {
@@ -709,6 +711,14 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-23', ref: 'P72', kind: 'patch', text: 'Rakenduse nimi EstBirds' },
       { date: '2026-12-15', ref: 'P203', kind: 'minor', text: 'Rakenduse ikoon vahetub 1. jaanuaril: 2027. aasta lind on peoleo.' },
       { date: '2026-12-15', ref: 'P203b', kind: 'patch', text: 'Brauseri vahekaardi ikoon on \u00fcmmargune.' },
+    ],
+  },
+  {
+    id: 'pesa',
+    area: 'rakendus',
+    name: 'Pesa',
+    changes: [
+      { date: '2026-12-24', ref: 'P218c', kind: 'major', text: 'Uus vaheleht Pesa: siit avanevad Seaded ja peagi ka Pesakast.' },
     ],
   },
   {

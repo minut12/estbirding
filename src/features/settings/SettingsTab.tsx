@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { clearAppCaches, fullReset, doSoftReload, doHardReload, type ResetReport } from '@/lib/cache-reset';
 import { APP_VERSION } from '@/lib/version';
 import {
-  Trash2, RotateCcw, LogOut, Users, MapPin, Bird, Rss, Activity, LifeBuoy, ChevronRight, Wrench,
+  Trash2, RotateCcw, LogOut, Users, MapPin, Bird, Rss, Activity, LifeBuoy, ChevronLeft, ChevronRight, Wrench,
   Settings, History, User,
   type LucideIcon,
 } from 'lucide-react';
@@ -32,11 +32,11 @@ import { LINNULIIGID_SCOPE, RARILIIN_SCOPE } from '@/lib/mapScope';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
 import { getSupabaseConfigSource, isDeveloperModeEnabled, setDeveloperModeEnabled } from '@/config/supabaseConfig';
 import { broadcastGpsConfigToMapIframes } from '@/config/gpsConfig';
+import type { SettingsPage } from '@/features/pesa/pesaNav';
 import { ELURIKKUS_OBSERVER_EVENT, loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 
 type ResetMode = 'soft' | 'hard' | null;
 type ObserverNote = 'saving' | 'account' | 'cleared' | 'device' | null;
-type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions';
 
 const SETTINGS_GROUP_CLASS = 'rounded-[14px] border border-border bg-card overflow-hidden divide-y divide-border';
 const SETTINGS_ROW_CLASS = 'min-h-[58px] px-3.5 py-2.5 flex items-center gap-3 w-full text-left disabled:opacity-50';
@@ -151,11 +151,17 @@ function DesktopNavItem({ icon: Icon, label, isActive, onClick }: DesktopNavItem
 
 const DESKTOP_NAV_GROUP_LABEL_CLASS = 'text-[12.5px] font-semibold text-muted-foreground ml-2.5 mb-1.5';
 
-export default function SettingsTab() {
+type SettingsTabProps = {
+  page: SettingsPage;
+  onPageChange: (page: SettingsPage) => void;
+  onBack: () => void;
+};
+
+// P218c: Seaded lives inside Pesa, which keeps the open page in the browser history.
+export default function SettingsTab({ page, onPageChange: setSettingsPage, onBack }: SettingsTabProps) {
   const { user, role, isAdmin: isAdminUser, hasPermission, signOut } = useAuth();
   const navigate = useNavigate();
   const newsSourcesSectionRef = useRef<HTMLDivElement | null>(null);
-  const [settingsPage, setSettingsPage] = useState<SettingsPage>('home');
   const [devMode, setDevMode] = useState<boolean>(() => isDeveloperModeEnabled());
   const [devTapCount, setDevTapCount] = useState(0);
   const [speciesScope, setSpeciesScope] = useState<'ee' | 'rariliin'>('ee');
@@ -168,6 +174,8 @@ export default function SettingsTab() {
   const canManageSettings = isAdminUser || hasPermission(PERMISSIONS.settingsManage);
   const canSeeAdminLinks = isAdminUser || hasPermission(PERMISSIONS.settingsLinksAdmin);
   const isFree = role === 'user_level_1';
+  // The page comes from the browser history, so a page this role may not open shows as the start page.
+  const settingsPage: SettingsPage = (page === 'versions' ? !isFree : canManageSettings) ? page : 'home';
   const isDesktop = useIsDesktopSettings();
   const [pushStatus, setPushStatus] = useState<SubscriptionState['status']>('unknown'); // P210b
 
@@ -259,6 +267,17 @@ export default function SettingsTab() {
       setResetting(false);
     }
   };
+
+  const backButton = (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label="Tagasi Pessa"
+      className="-ml-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+    </button>
+  );
 
   const renderSettingsHeader = (title: string) => (
     <div className="mb-3 mt-1 flex items-center justify-between gap-3">
@@ -626,7 +645,10 @@ export default function SettingsTab() {
       <div className="flex h-full min-h-0 flex-col overflow-hidden">
         <header className="border-b border-border bg-card">
           <div className="mx-auto max-w-[1080px] px-6 min-h-[60px] flex items-center justify-between gap-4 flex-wrap">
-            <h2 className="text-xl font-semibold">Seaded</h2>
+            <div className="flex items-center gap-1">
+              {backButton}
+              <h2 className="text-xl font-semibold">Seaded</h2>
+            </div>
             <div className="flex items-center gap-3 min-w-0">
               <span className="inline-flex rounded-full bg-accent text-primary text-xs font-medium px-2 py-0.5">
                 {roleLabel}
@@ -673,7 +695,8 @@ export default function SettingsTab() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="px-4 py-3 border-b border-border bg-card">
+      <div className="flex min-h-[52px] items-center gap-1 px-4 border-b border-border bg-card">
+        {settingsPage === 'home' && backButton}
         <h2 className="font-semibold text-foreground">Seaded</h2>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-muted/40 p-4 space-y-6 max-h-[calc(100dvh-124px)] md:max-h-none pb-[calc(env(safe-area-inset-bottom)+1rem)]">

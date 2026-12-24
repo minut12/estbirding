@@ -156,6 +156,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-16', ref: 'P204a2', kind: 'minor', text: 'Aasta lind on liikide nimekirjas esimene ja K\u00f5ik liigid vaates kuldne, liigikaardil on EO\u00dc uudised.' },
       { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
       { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
+      { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
     ],
   },
   {
@@ -238,6 +239,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-08', ref: 'P195', kind: 'minor', text: 'Talverarid: talvised teated 1. detsembrist veebruari l\u00f5puni oma jaotises' },
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
       { date: '2026-12-16', ref: 'P206', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
+      { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
     ],
   },
   {
@@ -455,6 +457,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-30', ref: 'P85h', kind: 'patch', text: 'V\u00e4rskenda-nupud eemaldatud' },
       { date: '2026-12-16', ref: 'P204c', kind: 'minor', text: '\u00dclevaate alguses on aasta linnu vaatlused aastate kaupa ja EO\u00dc uudised.' },
       { date: '2026-12-20', ref: 'P208b', kind: 'minor', text: 'Premiumi vahekaardid lukus Tase 1 kasutajatele' },
+      { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
     ],
   },
   {

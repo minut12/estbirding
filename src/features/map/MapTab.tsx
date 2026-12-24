@@ -33,6 +33,7 @@ import { loadGbifPins, addGbifPin, removeGbifPin, type GbifPin } from '@/lib/gbi
 import { loadPoiPins, upsertPoiPin, upsertManyPoiPins, removePoiPin, type PoiPin } from '@/lib/poiPins';
 import { loadEbirdPins, addEbirdPin, removeEbirdPin, type EbirdPin } from '@/lib/ebirdPins';
 import { answerHotspotRequest, parseHotspotRequest } from '@/lib/hotspots';
+import { answerProtectedExact, parseProtectedExactRequest } from '@/lib/protectedExact';
 import { log } from '@/lib/eventLog';
 import { toast } from 'sonner';
 import {
@@ -734,6 +735,25 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
   }, [current.id, sendAvatarsToIframe, sendAppInsets, sendSpeciesMetaToIframe, sendSupabaseConfigToIframe, sendToIframe, user, mapScope, sendPredictionContextToIframe, sendActivePredictionSpeciesToIframe]);
+
+  // P209c: admins get the exact places of protected species; the maps ask, because the iframe has no session.
+  useEffect(() => {
+    const handler = (ev: MessageEvent) => {
+      const frame = iframeRef.current?.contentWindow;
+      if (!frame || ev.source !== frame || ev.origin !== window.location.origin) return;
+      const req = parseProtectedExactRequest(ev.data);
+      if (!req) return;
+      const post = (type: string, data?: unknown) => frame.postMessage({ type, reqId: req.reqId, data }, window.location.origin);
+      if (!isAdmin) {
+        post('PROTECTED_EXACT_RESULT', null);
+        return;
+      }
+      post('PROTECTED_EXACT_ACK');
+      void answerProtectedExact(req).then((data) => post('PROTECTED_EXACT_RESULT', data));
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [isAdmin]);
 
   // === Species discovery (USA maps only): ingest species the iframe found on eBird ===
   // Writes ONLY to the scope-keyed discoveredSpecies store + scoped speciesMeta.

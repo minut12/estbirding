@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { beginObserverSync, forgetElurikkusObserver } from '@/lib/elurikkusObserver';
+import { forgetProtectedExact } from '@/lib/protectedExact';
 
 export type AppRole = 'admin' | 'user_level_1' | 'user_level_2';
 
@@ -192,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     writeRoleCache(null);
+    forgetProtectedExact();
     forgetElurikkusObserver();
     try { await caches.delete('estbirding-data-v1'); } catch { /* cache API missing */ }
     await supabase.auth.signOut();

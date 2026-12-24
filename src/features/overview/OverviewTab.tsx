@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CountryFlag, hasCountryFlag } from '@/components/icons/CountryFlag';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthContext';
+import { withExactReport } from '@/lib/protectedExact';
 import { PERMISSIONS } from '@/features/auth/permissions';
 import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import {
@@ -681,7 +682,7 @@ function sortEntries(entries: VaatlusEntry[]): VaatlusEntry[] {
   });
 }
 
-async function fetchLatestVaatluste(): Promise<VaatlusteRaport | null> {
+async function fetchLatestVaatluste(isAdmin: boolean): Promise<VaatlusteRaport | null> {
   const { data, error } = await (supabase as any)
     .from('vaatluste_raport')
     .select('*')
@@ -689,7 +690,7 @@ async function fetchLatestVaatluste(): Promise<VaatlusteRaport | null> {
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  const row = (data || null) as VaatlusteRaport | null;
+  const row = await withExactReport('vaatluste_raport', (data || null) as VaatlusteRaport | null, isAdmin);
   if (row) {
     row.estonia_entries = Array.isArray(row.estonia_entries) ? row.estonia_entries : [];
     row.europe_entries = Array.isArray(row.europe_entries) ? row.europe_entries : [];
@@ -776,7 +777,7 @@ function PredictionRateChips({ ebirdCode, current, note, pending, message, isAno
   );
 }
 
-async function fetchLatestToenaosus(): Promise<ToenaosusRaport | null> {
+async function fetchLatestToenaosus(isAdmin: boolean): Promise<ToenaosusRaport | null> {
   const { data, error } = await supabase
     .from('toenaosus_raport')
     .select('*')
@@ -784,7 +785,7 @@ async function fetchLatestToenaosus(): Promise<ToenaosusRaport | null> {
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  const row = ((data || null) as unknown) as ToenaosusRaport | null;
+  const row = await withExactReport('toenaosus_raport', ((data || null) as unknown) as ToenaosusRaport | null, isAdmin);
   if (row) {
     row.entries = Array.isArray(row.entries) ? row.entries : [];
     row.regions = Array.isArray(row.regions) ? row.regions : [];
@@ -792,7 +793,7 @@ async function fetchLatestToenaosus(): Promise<ToenaosusRaport | null> {
   return row;
 }
 
-async function fetchLatestElurikkus(): Promise<ElurikkusRaport | null> {
+async function fetchLatestElurikkus(isAdmin: boolean): Promise<ElurikkusRaport | null> {
   const { data, error } = await (supabase as any)
     .from('elurikkus_raport')
     .select('*')
@@ -800,7 +801,7 @@ async function fetchLatestElurikkus(): Promise<ElurikkusRaport | null> {
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  const row = (data || null) as ElurikkusRaport | null;
+  const row = await withExactReport('elurikkus_raport', (data || null) as ElurikkusRaport | null, isAdmin);
   if (row) {
     const raw = Array.isArray(row.estonia_entries) ? row.estonia_entries : [];
     // elurikkus.ee rows store a single `observer` (string); the UI expects `observers` (string[]).
@@ -1177,9 +1178,9 @@ export default function OverviewTab() {
       // Fetch all three reports in parallel. eBird is required; elurikkus and
       // toenaosus are best-effort (the user can still see the eBird tabs).
       const [vaatlusteResult, elurikkusResult, toenaosusResult] = await Promise.allSettled([
-        fetchLatestVaatluste(),
-        fetchLatestElurikkus(),
-        fetchLatestToenaosus(),
+        fetchLatestVaatluste(isAdmin),
+        fetchLatestElurikkus(isAdmin),
+        fetchLatestToenaosus(isAdmin),
       ]);
 
       if (vaatlusteResult.status === 'rejected') {
@@ -1207,7 +1208,7 @@ export default function OverviewTab() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchLatest();

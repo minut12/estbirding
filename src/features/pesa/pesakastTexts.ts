@@ -1,0 +1,156 @@
+// src/features/pesa/pesakastTexts.ts
+// P218d: every Estonian text of Pesakast. Letters are \u escapes (added lines in src stay ASCII).
+import type { Achievement, AchievementId, PesakastData } from './pesakastData';
+
+export const LEVEL_NAMES = ['Pronks', 'H\u00f5be', 'Kuld', 'Meister'] as const;
+
+export const T = {
+  title: 'Pesakast',
+  back: 'Tagasi Pessa',
+  toMap: 'Kaardile',
+  close: 'Sulge',
+  retry: 'Proovi uuesti',
+  career: 'Karj\u00e4\u00e4r',
+  rarities: 'Haruldused',
+  collecting: 'Kogumine',
+  groups: 'Linnur\u00fchmad',
+  yearly: 'Aasta saavutused',
+  yourRarities: 'Sinu haruldased linnud',
+  noRarities: 'Haruldasi linde sinu vaatlustes veel ei ole.',
+  prevYear: 'Eelmine aasta',
+  nextYear: 'J\u00e4rgmine aasta',
+  seen: 'N\u00e4htud',
+  missing: 'Veel leidmata',
+  claim: 'V\u00f5ta vastu',
+  claimAll: 'V\u00f5ta k\u00f5ik vastu',
+  eggReady: 'Muna on valmis!',
+  eggTap: 'Koputa munale, et see kooruks.',
+  eggSoon: 'Kohe koorub \u2026',
+  hatched: 'Koorus!',
+  nextEgg: 'J\u00e4rgmine muna',
+  toNestbox: 'Pesakasti',
+  allHatched: 'K\u00f5ik munad on koorunud',
+  allHatchedText: 'Uued saavutused on sinu pesakastis.',
+  claimFailed: 'Salvestamine ei \u00f5nnestunud. Kontrolli \u00fchendust ja proovi uuesti.',
+  claimLoading: 'Vaatlusi alles loetakse. Proovi m\u00f5ne hetke p\u00e4rast uuesti.',
+  claimChanged: 'Vaatlused on vahepeal muutunud. Loeme need uuesti.',
+  eggWaiting: 'Muna ootab',
+  hubFailed: 'Andmeid ei saanud laadida.',
+  reading: 'Loeme sinu vaatlusi Elurikkusest. Munad ilmuvad, kui k\u00f5ik on loetud.',
+  readingFirst: 'Loeme sinu vaatlusi Elurikkusest. Esimesel korral v\u00f5ib see v\u00f5tta m\u00f5ne minuti.',
+  slow: 'Elurikkus vastab praegu aeglaselt.',
+  failed: 'Pesakasti ei saanud avada. Kontrolli \u00fchendust ja proovi uuesti.',
+  refreshFailed: 'Uuendamine ei \u00f5nnestunud. N\u00e4ed viimati loetud andmeid.',
+  noAnswer: 'Elurikkus ei vastanud. Proovi hiljem uuesti.',
+  elurikkusFailed: 'Elurikkus ei vastanud. N\u00e4ed viimati loetud vaatlusi.',
+  partial: 'Osa vaatlusi j\u00e4i Elurikkusest lugemata, seega v\u00f5ivad arvud olla v\u00e4iksemad.',
+  nameTitle: 'Lisa oma Elurikkuse vaatleja nimi',
+  nameText: 'Pesakast loeb sinu vaatlused Elurikkusest ja teeb neist saavutused. Kirjuta nimi t\u00e4pselt nii, nagu see on Elurikkuses. Tulemusi n\u00e4ed ainult sina.',
+  nameCheckTitle: 'Kontrolli vaatleja nime',
+  nameNotFound: 'Elurikkusest ei leitud selle nimega \u00fchtegi vaatlust. Kirjuta nimi t\u00e4pselt nii, nagu see on Elurikkuses, ka suured ja v\u00e4ikesed t\u00e4hed.',
+  nameInvalid: 'See nimi ei sobi. Kirjuta oma ees- ja perekonnanimi nii, nagu need on Elurikkuses.',
+  nameLabel: 'Vaatleja nimi',
+  namePlaceholder: 'Eesnimi Perekonnanimi',
+  save: 'Salvesta',
+  saving: 'Salvestan \u2026',
+  saveFailed: 'Nime ei saanud salvestada. Kontrolli \u00fchendust ja proovi uuesti.',
+  lockTitle: 'Pesakast on Premiumi osa',
+  lockBody: 'Pesakast kogub sinu Elurikkuse vaatlustest saavutusi. Iga uus tase ootab sind munana.',
+  hubLocked: 'Sinu saavutused. Avaneb Premiumiga.',
+  hubNoName: 'Lisa oma vaatleja nimi ja hakka saavutusi koguma.',
+  hubCheckName: 'Kontrolli oma vaatleja nime.',
+  hubReading: 'Loeme sinu vaatlusi \u2026',
+  hubPlain: 'Sinu saavutused.',
+} as const;
+
+const SPECIES: Unit = ['liik', 'liiki'];
+const DAYS: Unit = ['p\u00e4ev', 'p\u00e4eva'];
+type Unit = readonly [one: string, many: string];
+
+// \u00ad = a place where a long name may break on a phone.
+const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = {
+  liigid: { name: 'Eesti liigid', unit: SPECIES, text: 'Mitu linnuliiki oled Eestis n\u00e4inud.' },
+  vaatlused: { name: 'Vaatlused kokku', unit: ['vaatlus', 'vaatlust'], text: 'K\u00f5ik sinu linnuvaatlused Elurikkuses.' },
+  paevad: { name: 'Vaatlus\u00adp\u00e4evad', unit: DAYS, text: 'Mitmel p\u00e4eval oled vaatlusi kirja pannud.' },
+  yhelpaeval: { name: 'Liigid \u00fchel p\u00e4eval', unit: SPECIES, text: 'K\u00f5ige rohkem liike \u00fche p\u00e4evaga.' },
+  maakonnas: { name: 'Liigid \u00fches maakonnas', unit: SPECIES, text: 'K\u00f5ige rohkem liike \u00fches maakonnas.' },
+  ringreis: { name: 'Ringreis Eestis', unit: ['maakond', 'maakonda'], text: 'Mitmes maakonnas oled linde vaadelnud.' },
+  aastad: { name: 'Aastaid j\u00e4rjest', unit: ['aasta', 'aastat'], text: 'Mitu aastat j\u00e4rjest oled vaatlusi teinud.' },
+  talv: { name: 'Talvised liigid', unit: SPECIES, text: 'Detsembris, jaanuaris ja veebruaris n\u00e4htud liigid.' },
+  saared: { name: 'Saarte liigid', unit: SPECIES, text: 'Saaremaal ja Hiiumaal n\u00e4htud liigid.' },
+  parv: { name: 'Suurim parv', unit: ['isend', 'isendit'], text: 'K\u00f5ige rohkem isendeid \u00fches vaatluses.' },
+  lemmik: { name: 'Lemmiklind', unit: ['kord', 'korda'], text: 'K\u00f5ige sagedamini kirja pandud lind.' },
+  rahnid: { name: 'R\u00e4hnid', unit: SPECIES, text: 'Eestis pesitseb \u00fcheksa r\u00e4hniliiki.' },
+  kakud: { name: 'Kakud', unit: SPECIES, text: 'Mitu kakuliiki oled n\u00e4inud v\u00f5i kuulnud.' },
+  roov: { name: 'R\u00f6\u00f6vlinnud', unit: SPECIES, text: 'Kotkad, kullid, viud, loorkullid ja pistrikud.' },
+  hanelised: { name: 'Hanelised', unit: SPECIES, text: 'Haned, lagled, luiged, pardid ja kosklad.' },
+  kahlajad: { name: 'Kahlajad', unit: SPECIES, text: 'Tildrid, r\u00fcdid, t\u00fcllid, koovitajad ja teised.' },
+  rastad: { name: 'R\u00e4stad', unit: SPECIES, text: 'Eestis pesitseb kuus r\u00e4staliiki.' },
+  kaitse: { name: 'Kaitsealused liigid', unit: SPECIES, text: 'Vaatluskohti me siin ei n\u00e4ita.' },
+  aastaliigid: { name: 'Aasta liigid', unit: SPECIES, text: 'Sel aastal n\u00e4htud liigid.' },
+  aastapaevad: { name: 'P\u00e4evad aastas', unit: DAYS, text: 'Mitmel p\u00e4eval sel aastal vaatlusi tegid.' },
+  uued: { name: 'Uued liigid', unit: SPECIES, text: 'Liigid, mida n\u00e4gid sel aastal elus esimest korda.' },
+  mai: { name: 'Mai liigid', unit: SPECIES, text: 'Maikuus n\u00e4htud liigid.' },
+  kuud: { name: 'Vaatluskuud', unit: ['kuu', 'kuud'], text: 'Mitmes kuus sel aastal linde vaatlesid.' },
+  haruldused: { name: 'Leitud haruldused', unit: SPECIES, text: 'Haruldased liigid, mida oled n\u00e4inud.' },
+  harulaastas: { name: 'Haruldused aastas', unit: SPECIES, text: 'Sel aastal n\u00e4htud haruldased liigid.' },
+};
+
+const DAY_OF = ['jaanuarist', 'veebruarist', 'm\u00e4rtsist', 'aprillist', 'maist', 'juunist', 'juulist', 'augustist', 'septembrist', 'oktoobrist', 'novembrist', 'detsembrist'];
+const COUNTIES = ['Harju', 'Hiiu', 'Ida-Viru', 'J\u00f5geva', 'J\u00e4rva', 'L\u00e4\u00e4ne', 'L\u00e4\u00e4ne-Viru', 'P\u00f5lva', 'P\u00e4rnu', 'Rapla', 'Saare', 'Tartu', 'Valga', 'Viljandi', 'V\u00f5ru'];
+// The groups with a short full list; the other groups only show what was seen.
+const FULL_GROUPS: Partial<Record<AchievementId, string[]>> = {
+  rahnid: ['Suur-kirjur\u00e4hn', 'Tamme-kirjur\u00e4hn', 'V\u00e4ike-kirjur\u00e4hn', 'Valgeselg-kirjur\u00e4hn', 'Mustr\u00e4hn', 'Hallpea-r\u00e4hn', 'Roher\u00e4hn', 'Laaner\u00e4hn', 'V\u00e4\u00e4nkael'],
+  kakud: ['Kodukakk', 'H\u00e4ndkakk', 'K\u00f5rvukr\u00e4ts', 'V\u00e4rbkakk', 'Karvasjalg-kakk', 'Soor\u00e4ts', 'Kassikakk', 'Habekakk', 'V\u00f6\u00f6tkakk'],
+  rastad: ['Hallr\u00e4stas', 'Mustr\u00e4stas', 'Hobur\u00e4stas', 'Laulur\u00e4stas', 'Vainur\u00e4stas', 'Kaelusr\u00e4stas'],
+};
+
+const countyName = (county: string) => county.replace(/ maakond$/, 'maa');
+/** Inside a sentence. Two-word names start with a place name ("Kanada lagle") and keep the capital. */
+const inSentence = (name: string) => (name.includes(' ') ? name : name.charAt(0).toLowerCase() + name.slice(1));
+/** "K\u00f5rvukr\u00e4ts, v\u00e4rbkakk, h\u00e4ndkakk" */
+export const nameList = (names: string[]) => names.map((n, i) => (i ? inSentence(n) : n)).join(', ');
+
+export const tileName = (id: AchievementId) => INFO[id].name;
+export const fullName = (a: Achievement) => INFO[a.id].name.replace('\u00ad', '') + (a.period ? ` ${a.period}` : '');
+export const amount = (n: number, id: AchievementId) => `${n} ${INFO[id].unit[n === 1 ? 0 : 1]}`;
+export const levelsText = (got: number, all: number) => `${got}/${all} taset`;
+export const eggsText = (n: number) =>
+  n === 0 ? T.allHatched : n === 1 ? '\u00dcks muna on valmis kooruma' : `${n} muna on valmis kooruma`;
+export const eggLabel = (a: Achievement) => `${T.claim}: ${fullName(a)}`;
+export const dateText = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
+export const updatedText = (iso: string) =>
+  `Vaatlused on loetud Elurikkusest ${new Date(iso).toLocaleString('et-EE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. Tulemusi n\u00e4ed ainult sina.`;
+
+export function levelStatus(a: Achievement, level: number, year: number): { text: string; tone: 'got' | 'egg' | 'left' } {
+  if (level <= a.shown) return { text: 'K\u00e4es', tone: 'got' };
+  if (level <= a.earned) return a.waiting ? { text: T.eggWaiting, tone: 'egg' } : { text: 'T\u00e4is', tone: 'got' };
+  if (a.period && a.period < year) return { text: 'J\u00e4i saamata', tone: 'left' };
+  return { text: `Puudu ${a.levels[level - 1] - a.value}`, tone: 'left' };
+}
+
+export function missingOf(d: PesakastData, id: AchievementId): string[] {
+  const seen = new Set((d.seen[id] ?? []).map((n) => n.toLowerCase()));
+  return (FULL_GROUPS[id] ?? []).filter((n) => !seen.has(n.toLowerCase()));
+}
+
+export function describe(d: PesakastData, a: Achievement): string {
+  const { text } = INFO[a.id];
+  const { bestDay, topCounty, flock, favourite } = d.notes;
+  if (a.value === 0) return text;
+  if (a.id === 'yhelpaeval' && bestDay) {
+    const [y, m, day] = bestDay.split('-').map(Number);
+    return `${text} Sinu rekord on ${day}. ${DAY_OF[m - 1]} ${y}.`;
+  }
+  if (a.id === 'maakonnas' && topCounty) return `${text} Sinu liigirikkaim maakond on ${countyName(topCounty)}.`;
+  if (a.id === 'parv' && flock) return `${text} Sinu rekord: ${inSentence(flock)}, ${amount(a.value, 'parv')}.`;
+  if (a.id === 'lemmik' && favourite) return `${text} Sinul on see ${inSentence(favourite)}.`;
+  if (a.id === 'ringreis') {
+    const been = new Set(d.counties.filter((c) => c.period === 0).map((c) => countyName(c.county)));
+    const left = COUNTIES.map((c) => `${c}maa`).filter((c) => !been.has(c));
+    if (left.length === 0) return `${text} Oled k\u00e4inud k\u00f5igis maakondades.`;
+    if (left.length === 1) return `${text} Puudu on ainult ${left[0]}.`;
+    if (left.length <= 4) return `${text} Puudu on veel ${left.join(', ')}.`;
+  }
+  return text;
+}

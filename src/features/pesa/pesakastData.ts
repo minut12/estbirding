@@ -1,0 +1,140 @@
+// src/features/pesa/pesakastData.ts
+// P218d: Pesakast (achievements) as the server counts it. The app only shows it and asks to claim; it never sends
+// the observer name, and the server saves only levels it counts itself.
+import { supabase } from '@/integrations/supabase/client';
+
+export const GROUP_IDS = ['rahnid', 'kakud', 'roov', 'hanelised', 'kahlajad', 'rastad', 'kaitse'] as const;
+export const CAREER_IDS = [
+  'liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv', 'lemmik',
+] as const;
+export const YEAR_IDS = ['aastaliigid', 'aastapaevad', 'uued', 'mai', 'kuud', 'harulaastas'] as const;
+export type AchievementId =
+  | (typeof CAREER_IDS)[number]
+  | (typeof GROUP_IDS)[number]
+  | (typeof YEAR_IDS)[number]
+  | 'haruldused';
+
+export type PesakastState = 'no_name' | 'invalid_name' | 'loading' | 'busy' | 'failed' | 'not_found' | 'ok';
+/** period 0 = career, otherwise the year. */
+export type Claim = { id: string; period: number; level: number };
+type Def = { id: string; yearly: boolean; levels: number[] };
+
+export type PesakastData = {
+  state: PesakastState;
+  year: number;
+  claimFrom: number;
+  defs: Def[];
+  values: { id: string; period: number; value: number }[];
+  seen: Record<string, string[]>;
+  rarities: { name: string; date: string }[];
+  counties: { period: number; county: string; species: number }[];
+  notes: { bestDay: string | null; topCounty: string | null; flock: string | null; favourite: string | null };
+  records: number;
+  updatedAt: string | null;
+  partial: boolean;
+  claims: Claim[];
+};
+
+/** One achievement in one period. earned = levels the sightings give, claimed = levels already taken. */
+export type Achievement = {
+  id: AchievementId;
+  period: number;
+  value: number;
+  levels: number[];
+  earned: number;
+  claimed: number;
+  waiting: boolean;
+  /** Levels to show: claimed ones, or earned ones for years before claiming began. */
+  shown: number;
+};
+
+export class PesakastError extends Error {
+  /** loading = the server is reading the history; changed = it counts fewer levels than the app showed. */
+  constructor(readonly kind: 'loading' | 'changed' | 'other', message: string) {
+    super(message);
+  }
+}
+
+type Rpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc).call(supabase, fn, args);
+
+export async function fetchPesakast(): Promise<PesakastData> {
+  const { data, error } = await rpc('get_my_pesakast');
+  if (error) throw new PesakastError('other', error.message);
+  const d = data as Partial<PesakastData> | null;
+  if (!d || !d.state || !d.year || !d.defs) throw new PesakastError('other', 'empty answer');
+  return {
+    state: d.state,
+    year: d.year,
+    claimFrom: d.claimFrom ?? 2026,
+    defs: d.defs,
+    values: d.values ?? [],
+    seen: d.seen ?? {},
+    rarities: d.rarities ?? [],
+    counties: d.counties ?? [],
+    notes: d.notes ?? { bestDay: null, topCounty: null, flock: null, favourite: null },
+    records: d.records ?? 0,
+    updatedAt: d.updatedAt ?? null,
+    partial: d.partial ?? false,
+    claims: d.claims ?? [],
+  };
+}
+
+/** Without an achievement: everything that waits. Returns all claimed levels. */
+export async function claimPesakast(a?: Pick<Achievement, 'id' | 'period' | 'earned'>): Promise<Claim[]> {
+  const { data, error } = await rpc('claim_pesakast', a ? { p_id: a.id, p_period: a.period, p_level: a.earned } : {});
+  if (error) throw new PesakastError(error.code === 'PT409' ? 'loading' : 'other', error.message);
+  return Array.isArray(data) ? (data as Claim[]) : [];
+}
+
+export const hasClaim = (claims: Claim[], a: Pick<Achievement, 'id' | 'period' | 'earned'>) =>
+  claims.some((c) => c.id === a.id && c.period === a.period && c.level >= a.earned);
+
+/** Claims are never taken back, so an older answer only adds. */
+export const withClaims = (d: PesakastData, claims: Claim[]): PesakastData => ({
+  ...d,
+  claims: [...d.claims, ...claims.filter((c) => !d.claims.some((x) => x.id === c.id && x.period === c.period && x.level === c.level))],
+});
+
+export const isReading = (d: PesakastData) => d.state === 'loading' || d.state === 'busy';
+
+export function achievement(d: PesakastData, id: AchievementId, period = 0): Achievement {
+  const levels = d.defs.find((x) => x.id === id)?.levels ?? [];
+  const value = d.values.find((v) => v.id === id && v.period === period)?.value ?? 0;
+  const earned = levels.filter((need) => need <= value).length;
+  const claimed = d.claims.reduce((max, c) => (c.id === id && c.period === period ? Math.max(max, c.level) : max), 0);
+  const canClaim =
+    !isReading(d) && (period === 0 || (period >= d.claimFrom && period <= d.year)) && !(id === 'uued' && d.partial);
+  return {
+    id, period, value, levels, earned, claimed,
+    waiting: canClaim && earned > claimed,
+    shown: period !== 0 && period < d.claimFrom ? earned : claimed,
+  };
+}
+
+function periodsOf(d: PesakastData, yearly: boolean): number[] {
+  if (!yearly) return [0];
+  return Array.from({ length: Math.max(0, d.year - d.claimFrom + 1) }, (_, i) => d.claimFrom + i);
+}
+
+/** Every achievement with an egg, one egg each, also from an earlier year that was left unclaimed. */
+export function waitingEggs(d: PesakastData): Achievement[] {
+  return d.defs
+    .flatMap((def) => periodsOf(d, def.yearly).map((p) => achievement(d, def.id as AchievementId, p)))
+    .filter((a) => a.waiting);
+}
+
+/** Claimed levels out of all levels: career ones and this year's. */
+export function totals(d: PesakastData): { got: number; all: number } {
+  return d.defs.reduce(
+    (sum, def) => ({
+      got: sum.got + achievement(d, def.id as AchievementId, def.yearly ? d.year : 0).claimed,
+      all: sum.all + def.levels.length,
+    }),
+    { got: 0, all: 0 },
+  );
+}
+
+export function firstYear(d: PesakastData): number {
+  return d.values.reduce((min, v) => (v.period > 0 && v.period < min ? v.period : min), d.year);
+}

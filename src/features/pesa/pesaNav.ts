@@ -1,10 +1,12 @@
 // src/features/pesa/pesaNav.ts
-// P218c: the steps inside the Pesa tab (hub -> Seaded -> one settings page), one browser history entry per step,
-// so the phone's back button goes one step back. The step lives in history.state.estbirding, next to Uudised's.
+// P218c: the steps inside the Pesa tab (hub -> Seaded -> one settings page, hub -> Pesakast -> an open egg or info
+// sheet), one browser history entry per step, so the phone's back button goes one step back. The step lives in history.state.estbirding, next to Uudised's.
 export type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions';
-export type PesaView = 'hub' | 'seaded' | `seaded/${Exclude<SettingsPage, 'home'>}`;
+type SettingsView = 'seaded' | `seaded/${Exclude<SettingsPage, 'home'>}`;
+export type PesakastView = 'pesakast' | 'pesakast/leht';
+export type PesaView = 'hub' | SettingsView | PesakastView;
 
-const VIEWS: readonly PesaView[] = ['seaded', 'seaded/news', 'seaded/species', 'seaded/event_log', 'seaded/versions'];
+const VIEWS: readonly PesaView[] = ['seaded', 'seaded/news', 'seaded/species', 'seaded/event_log', 'seaded/versions', 'pesakast', 'pesakast/leht'];
 
 type HistoryState = { usr?: unknown; estbirding?: { activeTab?: string; pesa?: string } } | null;
 
@@ -12,8 +14,10 @@ function pesaDepth(view: PesaView): number {
   return view === 'hub' ? 0 : view.split('/').length;
 }
 
-export function settingsPageOf(view: PesaView): SettingsPage {
-  return view === 'hub' || view === 'seaded' ? 'home' : (view.slice('seaded/'.length) as SettingsPage);
+/** null = the step is not in Seaded. */
+export function settingsPageOf(view: PesaView): SettingsPage | null {
+  if (view === 'seaded') return 'home';
+  return view.startsWith('seaded/') ? (view.slice('seaded/'.length) as SettingsPage) : null;
 }
 
 /** The step the current history entry stands for. */

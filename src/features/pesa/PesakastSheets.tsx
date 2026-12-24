@@ -1,0 +1,154 @@
+// src/features/pesa/PesakastSheets.tsx
+// P218d: what opens on top of Pesakast: the info sheet of one achievement and the hatching egg.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
+import { achievement, PesakastError, totals, waitingEggs, type Achievement, type PesakastData } from './pesakastData';
+import { amount, describe, fullName, LEVEL_NAMES, levelStatus, levelsText, missingOf, nameList, T } from './pesakastTexts';
+import { eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
+
+/** What is open. 'all' = every egg was claimed at once. */
+export type Opened = { kind: 'info'; item: Achievement } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
+
+const HATCH_MS = 700;
+const ring = (level: number) => ({ '--ring': ringColor(level) }) as CSSProperties;
+const TONES = { got: 'text-[#a8e6bd]', egg: 'text-[#ffd34d]', left: 'text-[#f0d8ac]' } as const;
+
+const kindOf = (e: unknown) => (e instanceof PesakastError ? e.kind : 'other');
+export const claimErrorText = (e: unknown) => ({ loading: T.claimLoading, changed: T.claimChanged, other: T.claimFailed })[kindOf(e)];
+
+type SheetProps = { data: PesakastData; onOpen: (next: Opened) => void; onClose: () => void };
+
+function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
+  const a = achievement(data, item.id, item.period);
+  const seen = data.seen[a.id] ?? [];
+  const missing = missingOf(data, a.id);
+  return (
+    <>
+      <div className="flex items-center gap-[18px]">
+        <span className="pk-hole pk-ring m-[9px] h-[72px] w-[72px]" style={ring(a.shown)}><Picture name={a.id} size={58} /></span>
+        <div className="min-w-0 flex-1">
+          <Dialog.Title className="text-[21px] font-bold leading-tight text-[#ffd34d]">{fullName(a)}</Dialog.Title>
+          <Dialog.Description className="mt-1 text-[15px] leading-snug">{describe(data, a)}</Dialog.Description>
+        </div>
+        <Dialog.Close aria-label={T.close} className="-mr-1.5 -mt-2 grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-[#3d2514]">
+          <X className="h-5 w-5" aria-hidden="true" />
+        </Dialog.Close>
+      </div>
+      <ul className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
+        {a.levels.map((need, i) => {
+          const status = levelStatus(a, i + 1, data.year);
+          return (
+            <li key={need} className="grid min-h-[46px] grid-cols-[22px_74px_minmax(0,1fr)_auto] items-center gap-2 border-t border-[#5b3a21] text-[15px] first:border-t-0">
+              <span className="h-4 w-4 rounded-full border-2 border-[#0f0905]" style={{ background: a.earned > i || a.shown > i ? LEVEL_COLORS[i] : '#2a190d' }} aria-hidden="true" />
+              <span className="font-bold">{LEVEL_NAMES[i]}</span>
+              <span className="text-[#f0d8ac]">{amount(need, a.id)}</span>
+              <span className={`font-semibold ${TONES[status.tone]}`}>{status.text}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
+      {[[T.seen, seen], [T.missing, missing]].map(([title, names]) => names.length > 0 && (
+        <div key={title as string}>
+          <h3 className="mb-1.5 mt-4 text-[15px] font-bold">{title}</h3>
+          <p className="text-[15px] leading-relaxed text-[#f0d8ac]">{nameList(names as string[])}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+type EggProps = SheetProps & { opened: Exclude<Opened, { kind: 'info' }>; claim: (a?: Achievement) => Promise<void>; onOpenMap: () => void };
+
+function EggSheet({ data, opened, claim, onOpen, onClose, onOpenMap }: EggProps) {
+  const item = opened.kind === 'egg' ? opened.item : null;
+  const [step, setStep] = useState<'closed' | 'cracking' | 'open'>(item ? 'closed' : 'open');
+  const [error, setError] = useState('');
+  const [stale, setStale] = useState(false); // this egg is no longer what the server counts
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const tap = async () => {
+    if (!item || stale || step !== 'closed') return;
+    setStep('cracking');
+    setError('');
+    try {
+      await Promise.all([claim(item), new Promise((r) => window.setTimeout(r, HATCH_MS))]);
+      if (alive.current) setStep('open');
+    } catch (e) {
+      if (!alive.current) return;
+      setError(claimErrorText(e));
+      setStale(kindOf(e) === 'changed');
+      setStep('closed');
+    }
+  };
+
+  const level = item?.earned ?? 3;
+  const next = step === 'open' ? waitingEggs(data)[0] : undefined;
+  const sum = totals(data);
+  return (
+    <div className="relative flex min-h-full flex-col items-center justify-center overflow-hidden px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-16 text-center">
+      <svg viewBox="-500 -500 1000 1000" aria-hidden="true" className="absolute left-1/2 top-[42%] h-[1900px] w-[1900px] max-w-none -translate-x-1/2 -translate-y-1/2">
+        <path d="M0 0L-90 -500L90 -500ZM0 0L260 -500L440 -500ZM0 0L500 -280L500 -100ZM0 0L500 90L500 280ZM0 0L440 500L260 500ZM0 0L90 500L-90 500ZM0 0L-260 500L-440 500ZM0 0L-500 280L-500 90ZM0 0L-500 -100L-500 -280ZM0 0L-440 -500L-260 -500Z" fill="#1f4337" />
+      </svg>
+      <Dialog.Close aria-label={T.close} className="absolute right-3 top-[calc(12px+env(safe-area-inset-top))] z-10 grid h-12 w-12 place-items-center rounded-full bg-[#0f241d]">
+        <X className="h-[22px] w-[22px]" aria-hidden="true" />
+      </Dialog.Close>
+      <Dialog.Title className="pk-font relative text-[34px] leading-[1.1] text-[#ffd34d]">{step === 'open' ? T.hatched : T.eggReady}</Dialog.Title>
+      {step !== 'open' ? (
+        <>
+          <p className="relative mt-2 text-[17px]">{step === 'cracking' ? T.eggSoon : T.eggTap}</p>
+          <span aria-hidden="true" onClick={tap} className="relative mt-6 cursor-pointer">
+            <Picture name={eggSprite(level, step === 'cracking')} size={224} className={step === 'closed' ? 'pk-wob' : undefined} />
+          </span>
+          <svg viewBox="0 0 300 60" width="300" height="60" aria-hidden="true" className="pointer-events-none relative -mt-12">
+            <path d="M6 6C60 26 240 26 294 6C280 50 220 60 150 60C80 60 20 50 6 6Z" fill="#7a5530" />
+            <path d="M12 14C80 42 220 40 288 14M24 30C100 56 200 56 276 28M54 22l60 32M246 22l-66 32M130 28l40 26M6 6l34 26M294 6l-36 26" stroke="#c79a5f" strokeWidth="5" strokeLinecap="square" fill="none" />
+          </svg>
+          <button type="button" autoFocus onClick={stale ? onClose : tap} aria-disabled={step === 'cracking'} className="pk-gold relative mt-8 h-[54px] w-full max-w-[360px] text-[18px]">{stale ? T.toNestbox : T.claim}</button>
+          <p role="alert" className="relative mt-3 max-w-[360px] text-[15px] font-semibold leading-snug empty:hidden">{error}</p>
+        </>
+      ) : (
+        <>
+          <span className="pk-hole pk-ring-big pk-pop relative mb-[34px] mt-10 h-[188px] w-[188px]" style={ring(level)}><Picture name={item?.id ?? 'nest'} size={160} /></span>
+          <div id="pk-hatched" className="pk-wood relative w-full max-w-[420px] px-4 py-[18px]">
+            <h2 className="text-[22px] font-bold leading-tight">{item ? fullName(item) : T.allHatched}</h2>
+            <p className="mt-1 text-[17px] font-bold" style={{ color: ringColor(level) }}>{item ? `${LEVEL_NAMES[level - 1]}, ${amount(item.value, item.id)}` : levelsText(sum.got, sum.all)}</p>
+            <p className="mt-2 text-[16px] leading-normal">{item ? describe(data, item) : T.allHatchedText}</p>
+          </div>
+          <div className="relative mt-3.5 flex w-full max-w-[420px] flex-col gap-2.5">
+            <button type="button" autoFocus aria-describedby="pk-hatched" onClick={() => (next ? onOpen({ kind: 'egg', item: next }) : onClose())} className="pk-gold h-[54px] text-[18px]">{next ? T.nextEgg : T.toNestbox}</button>
+            <button type="button" onClick={onOpenMap} className="pk-dark h-12 text-[16px]">{T.toMap}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+type SheetsProps = SheetProps & { opened: Opened | null; claim: EggProps['claim']; onOpenMap: () => void; onClosed: () => void };
+
+export function PesakastSheets({ opened, onClosed, ...props }: SheetsProps) {
+  const isOpen = useRef(false);
+  isOpen.current = opened !== null;
+  // Also runs when the info sheet turns into an egg; then the focus belongs to the egg.
+  const returnFocus = (e: Event) => { e.preventDefault(); if (!isOpen.current) onClosed(); };
+  return (
+    <Dialog.Root open={opened !== null} onOpenChange={(open) => { if (!open) props.onClose(); }}>
+      <Dialog.Portal>
+        {opened?.kind === 'info' && (
+          <>
+            <Dialog.Overlay className="pk-shade" />
+            <Dialog.Content className="pk-sheet" onCloseAutoFocus={returnFocus}><InfoSheet {...props} item={opened.item} /></Dialog.Content>
+          </>
+        )}
+        {opened && opened.kind !== 'info' && (
+          <Dialog.Content className="pk-claim" onCloseAutoFocus={returnFocus} aria-describedby={undefined}>
+            <EggSheet key={opened.kind === 'egg' ? `${opened.item.id}-${opened.item.period}-${opened.item.earned}` : 'all'} {...props} opened={opened} />
+          </Dialog.Content>
+        )}
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -7,6 +7,8 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const ELURIKKUS_OBSERVER_KEY = 'estbirding.elurikkusObserver.v1';
 export const ELURIKKUS_OBSERVER_EVENT = 'estbirding:elurikkus-observer';
+/** P218d: the account has received the name (the event above only says that the device copy changed). */
+export const ELURIKKUS_OBSERVER_SAVED_EVENT = 'estbirding:elurikkus-observer-saved';
 // Whose name the device copy is, and whether the account still has to receive it.
 const META_KEY = 'estbirding.elurikkusObserverMeta.v1';
 
@@ -55,7 +57,10 @@ async function pushName(userId: string, name: string): Promise<boolean> {
   } catch {
     return false;
   }
-  if (at === rev) writeDevice(name, { userId, pending: false });
+  if (at === rev) {
+    writeDevice(name, { userId, pending: false });
+    window.dispatchEvent(new Event(ELURIKKUS_OBSERVER_SAVED_EVENT));
+  }
   return true;
 }
 

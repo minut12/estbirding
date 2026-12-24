@@ -1,0 +1,291 @@
+// src/features/pesa/pesakast.test.tsx
+// P218d: how Pesakast counts eggs and levels, and the page itself with a stand-in server.
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PesaTab } from './PesaTab';
+import { achievement, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
+import { describe as describeAchievement, levelStatus, missingOf } from './pesakastTexts';
+import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
+
+const h = vi.hoisted(() => ({
+  auth: { role: 'user_level_2', permissions: ['pesakast.view'], user: { id: 'u1' } as { id: string } | null, loading: false },
+  rpc: vi.fn(),
+  save: vi.fn(),
+  name: 'Mari Mets',
+}));
+vi.mock('@/features/auth/AuthContext', () => ({ useAuth: () => h.auth }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
+vi.mock('@/lib/elurikkusObserver', () => ({ ELURIKKUS_OBSERVER_SAVED_EVENT: 'saved', loadElurikkusObserver: () => h.name, saveElurikkusObserver: h.save }));
+vi.mock('@/features/settings/SettingsTab', () => ({ default: () => <p>seaded</p> }));
+
+const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
+  state: 'ok', year: 2026, claimFrom: 2026,
+  defs: [
+    { id: 'liigid', yearly: false, levels: [50, 100, 200, 300] },
+    { id: 'ringreis', yearly: false, levels: [3, 7, 11, 15] },
+    { id: 'rahnid', yearly: false, levels: [3, 5, 7, 9] },
+    { id: 'uued', yearly: true, levels: [1, 5, 15, 25] },
+    { id: 'kuud', yearly: true, levels: [3, 6, 9, 12] },
+  ],
+  values: [
+    { id: 'liigid', period: 0, value: 213 }, { id: 'ringreis', period: 0, value: 2 }, { id: 'rahnid', period: 0, value: 8 },
+    { id: 'uued', period: 2026, value: 22 }, { id: 'kuud', period: 2026, value: 8 }, { id: 'kuud', period: 2025, value: 10 },
+  ],
+  seen: { rahnid: ['V\u00e4\u00e4nkael'] },
+  rarities: [{ name: 'Veetallaja', date: '2026-05-23' }],
+  counties: [{ period: 0, county: 'Tartu maakond', species: 146 }, { period: 0, county: 'L\u00e4\u00e4ne-Viru maakond', species: 1 }],
+  notes: { bestDay: '2022-04-09', topCounty: 'Tartu maakond', flock: 'Sookurg', favourite: 'Hiireviu' },
+  records: 986, updatedAt: '2026-12-24T18:00:00Z', partial: false, claims: [], ...over,
+});
+const claim = (id: string, level: number, period = 0): Claim => ({ id, level, period });
+const eggs = (d: PesakastData) => waitingEggs(d).map((a) => `${a.id}:${a.period}:${a.earned}`);
+
+describe('counting', () => {
+  it('gives one egg per achievement, only when a level is not claimed yet', () => {
+    expect(eggs(sample())).toEqual(['liigid:0:3', 'rahnid:0:3', 'uued:2026:3', 'kuud:2026:2']);
+    expect(eggs(sample({ claims: [claim('liigid', 2), claim('rahnid', 3)] }))).toEqual(['liigid:0:3', 'uued:2026:3', 'kuud:2026:2']);
+  });
+  it('has no eggs while the history is being read, and no new-species egg when records are missing', () => {
+    expect(eggs(sample({ state: 'loading' }))).toEqual([]);
+    expect(eggs(sample({ partial: true }))).not.toContain('uued:2026:3');
+  });
+  it('shows years before claiming began as earned, without eggs', () => {
+    const a = achievement(sample(), 'kuud', 2025);
+    expect([a.shown, a.waiting]).toEqual([3, false]);
+  });
+  it('keeps an unclaimed egg of last year in the next year', () => {
+    const d = sample({ year: 2027 });
+    expect(eggs(d)).toContain('kuud:2026:2');
+    expect(levelStatus(achievement(d, 'kuud', 2026), 3, 2027).tone).toBe('left');
+    expect(totals(d)).toEqual({ got: 0, all: 20 });
+  });
+  it('keeps a claimed level when the number falls', () => {
+    const d = sample({ values: [{ id: 'liigid', period: 0, value: 90 }], claims: [claim('liigid', 3)] });
+    const a = achievement(d, 'liigid');
+    expect([a.value, a.shown, a.waiting]).toEqual([90, 3, false]);
+    expect(levelStatus(a, 3, 2026).tone).toBe('got');
+    expect(levelStatus(a, 4, 2026).text).toBe('Puudu 210');
+  });
+  it('writes the notes in Estonian', () => {
+    const d = sample();
+    expect(describeAchievement(d, { ...achievement(d, 'liigid'), id: 'yhelpaeval' })).toContain('Sinu rekord on 9. aprillist 2022.');
+    expect(describeAchievement(d, { ...achievement(d, 'liigid'), id: 'maakonnas' })).toContain('on Tartumaa.');
+    expect(missingOf(d, 'rahnid')).toHaveLength(8);
+    expect(missingOf(d, 'liigid')).toEqual([]);
+  });
+});
+
+function Page() {
+  const [view, setView] = useState<PesaView>(readPesaView);
+  useEffect(() => {
+    const onPop = () => setView(readPesaView());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  return <PesaTab view={view} onNavigate={(v) => { if (goToPesaView(v)) setView(v); }} onOpenMap={openMap} />;
+}
+const openMap = vi.fn();
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const back = () => act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 30)); });
+const openPage = async () => { fireEvent.click(await button(/^Pesakast/)); await screen.findByRole('heading', { name: 'Pesakast', level: 1 }); };
+let server: PesakastData;
+let user = 0;
+
+describe('Pesakast page', () => {
+  beforeEach(() => {
+    window.history.pushState(null, '', '/');
+    user += 1; // the page keeps the last result per user
+    h.auth = { role: 'user_level_2', permissions: ['pesakast.view'], user: { id: `user${user}` }, loading: false };
+    h.name = 'Mari Mets';
+    server = sample();
+    openMap.mockReset();
+    h.save.mockReset().mockResolvedValue('account');
+    h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
+      if (fn === 'get_my_pesakast') return { data: server, error: null };
+      const add = args.p_id ? [claim(args.p_id, args.p_level, args.p_period)] : waitingEggs(server).map((a) => claim(a.id, a.earned, a.period));
+      server = { ...server, claims: [...server.claims, ...add] };
+      return { data: server.claims, error: null };
+    });
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('hatches an egg, saves the level and goes on to the next egg', async () => {
+    render(<Page />);
+    expect(await screen.findByText('4 muna on valmis kooruma')).toBeTruthy();
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    expect(await screen.findByRole('heading', { name: 'Koorus!' }, { timeout: 2000 })).toBeTruthy();
+    expect(screen.getByText('Kuld, 213 liiki')).toBeTruthy();
+    expect(h.rpc).toHaveBeenCalledWith('claim_pesakast', { p_id: 'liigid', p_period: 0, p_level: 3 });
+    fireEvent.click(await button(/^J\u00e4rgmine muna$/));
+    expect(await screen.findByRole('heading', { name: 'Muna on valmis!' })).toBeTruthy();
+    await back();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('3/20 taset')).toBeTruthy();
+    expect(screen.getByText('3 muna on valmis kooruma')).toBeTruthy();
+    await back();
+    expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
+  });
+
+  it('claims all eggs at once', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/^V\u00f5ta k\u00f5ik vastu$/));
+    expect(await screen.findByRole('heading', { name: 'Koorus!' })).toBeTruthy();
+    expect(h.rpc).toHaveBeenCalledWith('claim_pesakast', {});
+    fireEvent.click(await button('Pesakasti'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText(/valmis kooruma/)).toBeNull();
+  });
+
+  it('keeps the egg and says so when saving fails', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    h.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT409', message: 'history loading' } });
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    expect(await screen.findByText(/Vaatlusi alles loetakse/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Muna on valmis!' })).toBeTruthy();
+  });
+
+  it('asks again while the server reads the history', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server = sample({ state: 'loading' });
+    render(<Page />);
+    await openPage();
+    expect(await screen.findByText(/Loeme sinu vaatlusi Elurikkusest/)).toBeTruthy();
+    expect(screen.queryByText(/valmis kooruma/)).toBeNull();
+    server = sample();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(await screen.findByText('4 muna on valmis kooruma')).toBeTruthy();
+    const calls = h.rpc.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(20000); });
+    expect(h.rpc.mock.calls.length).toBe(calls);
+  });
+
+  it('asks for the name first and loads after it is saved', async () => {
+    server = { ...sample({ state: 'no_name', values: [], records: 0 }) };
+    h.name = '';
+    render(<Page />);
+    await openPage();
+    fireEvent.change(await screen.findByLabelText('Vaatleja nimi'), { target: { value: 'Mari Mets' } });
+    h.save.mockResolvedValueOnce('device');
+    fireEvent.click(await button('Salvesta'));
+    expect(await screen.findByText(/Nime ei saanud salvestada/)).toBeTruthy();
+    h.save.mockImplementation(async () => { h.name = 'Mari Mets'; server = sample(); return 'account'; });
+    fireEvent.click(await button('Salvesta'));
+    expect(await screen.findByText('4 muna on valmis kooruma')).toBeTruthy();
+    expect(screen.queryByLabelText('Vaatleja nimi')).toBeNull();
+  });
+
+  it('offers a retry when the page cannot be loaded', async () => {
+    h.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('Proovi uuesti'));
+    expect(await screen.findByText('4 muna on valmis kooruma')).toBeTruthy();
+  });
+
+  it('shows the lock without Premium and asks the server nothing', async () => {
+    h.auth = { ...h.auth, role: 'user_level_1', permissions: [] };
+    render(<Page />);
+    fireEvent.click(await button(/^Pesakast/));
+    expect(await screen.findByText('Pesakast on Premiumi osa')).toBeTruthy();
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(readPesaView()).toBe('hub');
+  });
+
+  it('a reload with an open egg shows the page, one step from Pesa', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    await screen.findByRole('dialog');
+    cleanup();
+    render(<Page />);
+    await waitFor(() => expect(readPesaView()).toBe('pesakast'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await back();
+    expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
+  });
+
+  it('does not celebrate a level the server did not save', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    h.rpc.mockResolvedValueOnce({ data: [claim('liigid', 2)], error: null });
+    server = sample({ values: [{ id: 'liigid', period: 0, value: 120 }], claims: [claim('liigid', 2)] });
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    expect(await screen.findByText(/on vahepeal muutunud/)).toBeTruthy();
+    expect(screen.queryByText('Koorus!')).toBeNull();
+    fireEvent.click(await button('Pesakasti'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('120/200')).toBeTruthy();
+  });
+
+  it('starts asking again after a claim during reading, and the retry works', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    const before = h.rpc.mock.calls.length;
+    h.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT409', message: 'history loading' } });
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    await screen.findByText(/Vaatlusi alles loetakse/);
+    await waitFor(() => expect(h.rpc.mock.calls.slice(before).map((c) => c[0])).toContain('get_my_pesakast'));
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    expect(await screen.findByRole('heading', { name: 'Koorus!' }, { timeout: 2000 })).toBeTruthy();
+  });
+
+  it('a higher level of the same achievement is a new, closed egg', async () => {
+    server = sample({ values: [{ id: 'liigid', period: 0, value: 120 }] });
+    render(<Page />);
+    await screen.findByText(/valmis kooruma/);
+    cleanup();
+    h.rpc.mockImplementationOnce(() => new Promise(() => {})); // the refresh is still on its way when the egg is claimed
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/: Eesti liigid$/));
+    fireEvent.click(await button(/^V\u00f5ta vastu$/));
+    server = { ...server, values: [{ id: 'liigid', period: 0, value: 213 }] };
+    await screen.findByText('H\u00f5be, 120 liiki', {}, { timeout: 2000 });
+    fireEvent.click(await button(/^J\u00e4rgmine muna$/));
+    expect(await screen.findByRole('heading', { name: 'Muna on valmis!' })).toBeTruthy();
+  });
+
+  it('drops an answer about the old name when the new name reaches the account', async () => {
+    let old: (v: unknown) => void = () => {};
+    h.rpc.mockImplementationOnce(() => new Promise((r) => { old = r; }));
+    render(<Page />);
+    await openPage();
+    server = sample({ values: [{ id: 'liigid', period: 0, value: 51 }] });
+    act(() => { h.name = 'Uus Nimi'; window.dispatchEvent(new Event('saved')); });
+    expect(await screen.findByText('51/100')).toBeTruthy();
+    await act(async () => { old({ data: sample(), error: null }); });
+    expect(screen.queryByText('213/300')).toBeNull();
+  });
+
+  it('gives the focus back to the button that opened the sheet', async () => {
+    server = sample({ claims: [claim('liigid', 3)] });
+    render(<Page />);
+    await openPage();
+    const tile = await button(/^Eesti liigid/);
+    tile.focus();
+    fireEvent.click(tile);
+    await screen.findByRole('dialog');
+    fireEvent.click(await button('Sulge'));
+    await waitFor(() => expect(document.activeElement).toBe(tile));
+  });
+
+  it('shows another year and the rarities', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    fireEvent.click(await button('Eelmine aasta'));
+    expect(await screen.findByText('10/12')).toBeTruthy();
+    fireEvent.click(await button('Haruldused'));
+    expect(screen.getByText('23.05.2026')).toBeTruthy();
+    fireEvent.click(await button('Kaardile'));
+    expect(openMap).toHaveBeenCalled();
+  });
+});

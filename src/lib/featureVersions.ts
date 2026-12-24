@@ -728,6 +728,7 @@ export const FEATURES: readonly Feature[] = [
     name: 'Pesa',
     changes: [
       { date: '2026-12-24', ref: 'P218c', kind: 'major', text: 'Uus vaheleht Pesa: siit avanevad Seaded ja peagi ka Pesakast.' },
+      { date: '2026-12-24', ref: 'P218d', kind: 'minor', text: 'Pesakast: sinu vaatlustest kogutud saavutused, mille iga uus tase koorub munast. Oma vaade on igal aastal ja haruldustel.' },
     ],
   },
   {

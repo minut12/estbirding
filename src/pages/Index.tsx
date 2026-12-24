@@ -178,7 +178,7 @@ export default function Index() {
         {active === 'ulevaade' && <OverviewTab />}
         {active === 'uudised' && <NewsTab />}
         {active === 'üritused' && <EventsTab />}
-        {active === 'pesa' && <PesaTab view={pesaView} onNavigate={openPesaView} />}
+        {active === 'pesa' && <PesaTab view={pesaView} onNavigate={openPesaView} onOpenMap={() => selectTab('kaart')} />}
       </div>
 
       <nav {...under} data-app-nav="bar" className="flex justify-center border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(10px+env(safe-area-inset-bottom))] max-[900px]:hidden">

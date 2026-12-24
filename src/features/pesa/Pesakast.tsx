@@ -1,0 +1,247 @@
+// src/features/pesa/Pesakast.tsx
+// P218d: Pesakast, the user's achievements: eggs to claim, career, one year at a time and rarities.
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
+import {
+  achievement, CAREER_IDS, firstYear, GROUP_IDS, isReading, totals, waitingEggs, YEAR_IDS,
+  type Achievement, type AchievementId, type PesakastData,
+} from './pesakastData';
+import { dateText, eggLabel, eggsText, levelsText, T, tileName, updatedText } from './pesakastTexts';
+import { Bar, eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
+import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
+import type { PesakastView } from './pesaNav';
+import type { PesakastStore } from './usePesakast';
+
+type PesakastProps = {
+  store: PesakastStore;
+  userId: string;
+  view: PesakastView;
+  onNavigate: (view: PesakastView) => void;
+  onBack: () => void;
+  onOpenMap: () => void;
+};
+type TabId = 'career' | 'year' | 'rarities';
+
+function NameCard({ state, userId, onSaved }: { state: PesakastData['state']; userId: string; onSaved: () => void }) {
+  const [name, setName] = useState(loadElurikkusObserver);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving || !name.trim()) return;
+    setSaving(true);
+    setError('');
+    const result = await saveElurikkusObserver(name, userId);
+    setSaving(false);
+    if (result === 'account') onSaved();
+    else setError(T.saveFailed);
+  };
+  const first = state === 'no_name';
+  return (
+    <form onSubmit={save} className="pk-wood mx-auto mt-[18px] flex max-w-[520px] flex-col gap-3.5 px-[18px] py-[22px]">
+      <Picture name="nest" size={96} className="self-center" />
+      <h2 className="text-center text-[21px] font-bold leading-tight">{first ? T.nameTitle : T.nameCheckTitle}</h2>
+      <p className="text-[15px] leading-normal">{first ? T.nameText : state === 'invalid_name' ? T.nameInvalid : T.nameNotFound}</p>
+      <label htmlFor="pk-name" className="text-[15px] font-semibold">{T.nameLabel}</label>
+      <input
+        id="pk-name" type="text" autoComplete="off" autoCapitalize="words" spellCheck={false} maxLength={100}
+        value={name} onChange={(e) => setName(e.target.value)} placeholder={T.namePlaceholder}
+        className="-mt-2 h-12 w-full rounded-lg border-2 border-[#0f0905] bg-white px-3 text-[16px] text-[#222a26]"
+      />
+      <button type="submit" disabled={saving || !name.trim()} className="pk-gold h-[50px] text-[17px]">{saving ? T.saving : T.save}</button>
+      <p role="alert" className="text-[15px] font-semibold empty:hidden">{error}</p>
+    </form>
+  );
+}
+
+function Note({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  return (
+    <div role="status" className="mt-3.5 flex flex-wrap items-center gap-3 rounded-[10px] bg-[#24483b] px-4 py-3 text-[15px] leading-snug">
+      <p className="min-w-[200px] flex-1">{text}</p>
+      {onRetry && <button type="button" onClick={onRetry} className="pk-dark h-11 px-3.5 text-[15px]">{T.retry}</button>}
+    </div>
+  );
+}
+
+function Tile({ a, onOpen }: { a: Achievement; onOpen: (next: Opened) => void }) {
+  const target = a.levels.find((need) => need > a.value) ?? a.levels[a.levels.length - 1];
+  return (
+    <button type="button" onClick={() => onOpen({ kind: a.waiting ? 'egg' : 'info', item: a })} className="pk-wood pk-tile">
+      <span className="pk-hole pk-ring" style={{ '--ring': ringColor(a.shown) } as CSSProperties}>
+        <Picture name={a.waiting ? eggSprite(a.earned) : a.id} className={a.waiting ? 'pk-wob' : a.shown ? undefined : 'pk-unseen'} />
+      </span>
+      <span className="pk-tile-name">{tileName(a.id)}</span>
+      {a.waiting && <span className="sr-only">{T.eggWaiting}</span>}
+      <span className="mt-[3px] text-[14px] tabular-nums text-[#ffe0a0]">{a.value}/{target}</span>
+      <span className="mt-[7px] flex gap-1" aria-hidden="true">
+        {a.levels.map((need, i) => <span key={need} className="h-2 w-3" style={{ background: i < a.shown ? LEVEL_COLORS[i] : '#2a190d' }} />)}
+      </span>
+    </button>
+  );
+}
+
+function Group({ data, title, ids, year, onOpen }: { data: PesakastData; title: string; ids: readonly AchievementId[]; year: number; onOpen: (next: Opened) => void }) {
+  const items = ids.map((id) => achievement(data, id, data.defs.find((d) => d.id === id)?.yearly ? year : 0));
+  const got = items.reduce((n, a) => n + a.shown, 0);
+  const all = items.reduce((n, a) => n + a.levels.length, 0);
+  return (
+    <section>
+      <div className="mb-2.5 mt-[22px] flex items-baseline justify-between gap-3">
+        <h2 className="pk-font text-[22px]">{title}</h2>
+        <span className="text-[14px] text-[#cfe0d3]">{levelsText(got, all)}</span>
+      </div>
+      <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} onOpen={onOpen} />)}</div>
+    </section>
+  );
+}
+
+function EggBox({ eggs, onOpen, onClaimAll }: { eggs: Achievement[]; onOpen: (next: Opened) => void; onClaimAll: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const claimAll = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onClaimAll();
+    } catch (e) {
+      setError(claimErrorText(e));
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="pk-wood mx-auto mt-3.5 max-w-[520px] px-3.5 pb-4 pt-3.5">
+      <h2 className="text-center text-[17px] font-bold leading-snug">{eggsText(eggs.length)}</h2>
+      <div className="mt-2 flex justify-center gap-1">
+        {eggs.slice(0, 5).map((a, i) => (
+          <button key={`${a.id}-${a.period}`} type="button" aria-label={eggLabel(a)} onClick={() => onOpen({ kind: 'egg', item: a })} className="rounded-lg">
+            <Picture name={eggSprite(a.earned)} className="pk-wob h-[clamp(48px,16vw,64px)] w-[clamp(48px,16vw,64px)]" delay={i * 0.25} />
+          </button>
+        ))}
+      </div>
+      <svg viewBox="0 0 300 26" height="26" width="100%" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none relative mx-auto -mt-3 block max-w-[330px]">
+        <path d="M4 2C50 14 250 14 296 2C280 22 220 26 150 26C80 26 20 22 4 2Z" fill="#7a5530" />
+        <path d="M10 6C80 24 220 22 290 6M24 14C100 26 200 26 276 12M60 10l40 14M240 10l-44 14M130 13l30 12" stroke="#c79a5f" strokeWidth="3" fill="none" />
+      </svg>
+      {eggs.length > 1 && <button type="button" disabled={busy} onClick={claimAll} className="pk-gold mt-3.5 h-12 w-full text-[16px]">{T.claimAll}</button>}
+      <p role="alert" className="mt-2.5 text-center text-[15px] font-semibold leading-snug empty:hidden">{error}</p>
+    </section>
+  );
+}
+
+function statusNote(data: PesakastData, problem: PesakastStore['problem']): { text: string; retry: boolean } | null {
+  if (problem === 'failed') return { text: data.records ? T.refreshFailed : T.failed, retry: true };
+  if (problem === 'slow') return { text: T.slow, retry: true };
+  if (isReading(data)) return { text: data.records ? T.reading : T.readingFirst, retry: false };
+  if (data.state === 'failed') return { text: data.records ? T.elurikkusFailed : T.noAnswer, retry: true };
+  return data.partial ? { text: T.partial, retry: false } : null;
+}
+
+export function Pesakast({ store, userId, view, onNavigate, onBack, onOpenMap }: PesakastProps) {
+  const { data, problem, reload, claim } = store;
+  const [tab, setTab] = useState<TabId>('career');
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const sheetStep = view === 'pesakast/leht';
+
+  // The browser remembers the step, not what was open: after a reload or Forward there is nothing to show.
+  useEffect(() => {
+    if (!sheetStep) setOpened(null);
+    else if (!opened) onNavigate('pesakast');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the step changes
+  }, [sheetStep]);
+
+  // The button that opened the sheet gets the focus back, or the title when that button is gone.
+  const opener = useRef<Element | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const returnFocus = () => {
+    const el = opener.current;
+    (el instanceof HTMLButtonElement && el.isConnected ? el : title.current)?.focus({ preventScroll: true });
+  };
+  const open = (next: Opened) => {
+    if (!opened) opener.current = document.activeElement;
+    setOpened(next);
+    onNavigate('pesakast/leht');
+  };
+  const free = useRef(false); // still on this page with nothing open
+  useEffect(() => { free.current = opened === null; return () => { free.current = false; }; }, [opened]);
+  const claimAll = async () => {
+    await claim();
+    if (free.current) open({ kind: 'all' }); // the user may have left or opened an egg while it was being saved
+  };
+
+  const hasName = data && data.state !== 'no_name' && data.state !== 'invalid_name';
+  const askName = data && (!hasName || data.state === 'not_found');
+  const showResults = data && hasName && data.records > 0;
+  const note = data && (hasName || problem) ? statusNote(data, problem) : null;
+  const eggs = data ? waitingEggs(data) : [];
+  const sum = data ? totals(data) : { got: 0, all: 0 };
+  const year = pickedYear ?? data?.year ?? 0;
+  const minYear = data ? firstYear(data) : year;
+
+  return (
+    <div className="pk-page absolute inset-0 overflow-y-auto overscroll-contain">
+      <div className="mx-auto max-w-[1120px] px-4 pb-[calc(110px+env(safe-area-inset-bottom))] pt-3.5 min-[901px]:px-6 min-[901px]:pb-10">
+        <header className="flex items-center gap-1">
+          <button type="button" onClick={onBack} aria-label={T.back} className="-ml-2.5 grid h-11 w-11 shrink-0 place-items-center"><ChevronLeft className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" /></button>
+          <h1 ref={title} tabIndex={-1} className="pk-font outline-none min-w-0 flex-1 text-[24px] min-[360px]:text-[32px] leading-none text-[#ffd34d]">{T.title}</h1>
+          <button type="button" onClick={onOpenMap} className="pk-green flex h-11 items-center gap-[7px] px-3.5 text-[15px]"><MapPin className="h-[18px] w-[18px]" aria-hidden="true" />{T.toMap}</button>
+        </header>
+
+        {!data && (problem ? <Note text={T.failed} onRetry={reload} /> : <Note text={T.hubReading} />)}
+        {askName && <NameCard key={data.state} state={data.state} userId={userId} onSaved={reload} />}
+        {note && <Note text={note.text} onRetry={note.retry ? reload : undefined} />}
+
+        {showResults && (
+          <>
+            <p className="mt-2.5 flex items-center gap-2.5 text-[14px] font-semibold">
+              <Bar got={sum.got} all={sum.all} className="bg-[#0b1c15]" /><span className="whitespace-nowrap">{levelsText(sum.got, sum.all)}</span>
+            </p>
+            <div className="mt-3.5 grid max-w-[520px] grid-cols-3 gap-1.5">
+              {([['career', T.career], ['year', String(year)], ['rarities', T.rarities]] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`h-[46px] min-w-0 text-[13px] min-[360px]:text-[15px] ${tab === id ? 'pk-gold' : 'pk-dark'}`}>{label}</button>
+              ))}
+            </div>
+            {eggs.length > 0 && <EggBox eggs={eggs} onOpen={open} onClaimAll={claimAll} />}
+
+            {tab === 'career' && (
+              <>
+                <Group data={data} title={T.collecting} ids={CAREER_IDS} year={year} onOpen={open} />
+                <Group data={data} title={T.groups} ids={GROUP_IDS} year={year} onOpen={open} />
+              </>
+            )}
+            {tab === 'year' && (
+              <>
+                <div className="mt-3.5 flex items-center justify-center gap-2.5">
+                  <button type="button" aria-label={T.prevYear} disabled={year <= minYear} onClick={() => setPickedYear(year - 1)} className="pk-dark grid h-[46px] w-[46px] place-items-center"><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>
+                  <span aria-live="polite" className="min-w-24 text-center text-[26px] font-bold tabular-nums leading-none text-[#ffd34d]">{year}</span>
+                  <button type="button" aria-label={T.nextYear} disabled={year >= data.year} onClick={() => setPickedYear(year + 1)} className="pk-dark grid h-[46px] w-[46px] place-items-center"><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
+                </div>
+                <Group data={data} title={T.yearly} ids={YEAR_IDS} year={year} onOpen={open} />
+              </>
+            )}
+            {tab === 'rarities' && (
+              <>
+                <Group data={data} title={T.rarities} ids={['haruldused', 'harulaastas']} year={data.year} onOpen={open} />
+                <h2 className="pk-font mb-1.5 mt-[22px] text-[22px]">{T.yourRarities}</h2>
+                {data.rarities.length === 0 && <p className="text-[15px]">{T.noRarities}</p>}
+                <ul className="rounded-[10px] bg-[#24483b] px-3.5">
+                  {data.rarities.map((r) => (
+                    <li key={r.name} className="flex min-h-11 items-center justify-between gap-3 border-t border-[#33594b] first:border-t-0">
+                      <span className="text-[16px] font-semibold">{r.name}</span>
+                      <span className="text-[14px] tabular-nums text-[#cfe0d3]">{dateText(r.date)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {data.updatedAt && <p className="mt-6 text-[13px] leading-snug text-[#cfe0d3]">{updatedText(data.updatedAt)}</p>}
+          </>
+        )}
+      </div>
+      {data && (
+        <PesakastSheets onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
+      )}
+    </div>
+  );
+}

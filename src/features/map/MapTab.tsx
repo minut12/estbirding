@@ -102,6 +102,8 @@ export type SidebarStateMessage = {
   open: boolean;
 };
 
+type MapWindow = Window & { EBBack?: { leave: (done: () => void) => void } };
+
 type MapNavState = { estbirding?: { activeTab?: string; mapId?: string; focusSpecies?: string } } | null;
 function readMapNav(state: unknown): { mapId?: string; focusSpecies?: string } | null {
   const nav = (state as MapNavState)?.estbirding;
@@ -188,6 +190,13 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
       setSelectedId(resolved.id);
     }
   }, [permissions, role, selectedId]);
+
+  // P216c: the old map takes its back-button steps with it (public/maps/shared/back-button.js)
+  const switchMap = useCallback((id: string) => {
+    const back = (iframeRef.current?.contentWindow as MapWindow | null | undefined)?.EBBack;
+    if (back) back.leave(() => setSelectedId(id));
+    else setSelectedId(id);
+  }, []);
 
   // Send a postMessage to the iframe (safe wrapper)
   const sendToIframe = useCallback((msg: Record<string, unknown>) => {
@@ -1297,7 +1306,7 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
           className={`absolute top-2 z-10 left-14 right-14 min-[901px]:right-auto min-[901px]:-translate-x-1/2 transition-opacity ${sidebarOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           style={isDesktopSelector ? { left: `calc(50% + ${SIDEBAR_HALF[current.id] ?? 180}px)` } : undefined}
         >
-          <Tabs value={current.id} onValueChange={setSelectedId}>
+          <Tabs value={current.id} onValueChange={switchMap}>
             <TabsList
               aria-label="Kaardi valik"
               className="h-9 w-full min-[901px]:w-auto rounded-full bg-background/90 backdrop-blur-sm p-1 shadow-md border border-border/60"

@@ -599,6 +599,7 @@ html:not(.sb-classic) .sb-kvr.e dd{color:var(--sb-muted);font-weight:400}
 <script src="/maps/shared/rarity-style.js"></script>
 <script src="/maps/shared/et-strings.js"></script>
 <script src="/maps/shared/eb-guide.js"></script>
+<script src="/maps/shared/back-button.js"></script>
 
 <script>
 // Define the prediction selector EARLY so popup onclick handlers can find it
@@ -9828,5 +9829,9 @@ var __sharedDefaults = {};
 })();
 </script>
 
+<script>
+/* P216c: the phone's back button closes the open window or the species list. The one on top first. */
+if (window.EBBack) EBBack.init({ wins: [EBBack.guide, EBBack.list] });
+</script>
 </body>
 </html>

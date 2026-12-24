@@ -666,6 +666,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
 <script src="/maps/shared/et-strings.js"></script>
 <script src="/maps/shared/randeajad.js"></script>
 <script src="/maps/shared/eb-guide.js"></script>
+<script src="/maps/shared/back-button.js"></script>
 <script>
 /* P181f: client error beacon -> public.log_client_error RPC (same filters + 5-per-load throttle as src/lib/clientErrors.ts). */
 (function(){
@@ -4880,6 +4881,10 @@ try { if (window.parent && window.parent !== window) {
   window.parent.postMessage({ type: "CUSTOM_SPECIES_REQUEST" }, "*");
   window.parent.postMessage({ type: "SUPABASE_CONFIG_REQUEST" }, "*");
 } } catch(e){}
+</script>
+<script>
+/* P216c: the phone's back button closes the open window or the species list. The one on top first. */
+if (window.EBBack) EBBack.init({ wins: [[function(){ return document.getElementById('modalBackdrop').style.display === 'flex'; }, function(){ document.getElementById('modalCancel').click(); }], EBBack.guide, EBBack.list] });
 </script>
 </body>
 </html>

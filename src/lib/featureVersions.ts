@@ -159,6 +159,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liigiinfo, k\u00f5igi liikide akna ja suure foto' },
       { date: '2026-12-24', ref: 'P209c2', kind: 'minor', text: 'Administraator n\u00e4eb peidetud asukohaga liike valla v\u00f5i maakonna keskpunktis' },
+      { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb ka liikide nimekirja' },
     ],
   },
   {
@@ -208,6 +209,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-24', ref: 'P186i', kind: 'patch', text: 'Eilsete pinnide r\u00f5ngas on \u00f5hem ja pooll\u00e4bipaistev' },
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
       { date: '2026-12-16', ref: 'P205', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
+      { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liikide nimekirja ja juhendi' },
     ],
   },
   {
@@ -242,6 +244,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
       { date: '2026-12-16', ref: 'P206', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
+      { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liikide nimekirja ja juhendi' },
     ],
   },
   {
@@ -292,6 +295,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-11', ref: 'P197c', kind: 'minor', text: 'K\u00e4sitsi m\u00e4\u00e4ratud r\u00e4ndlinnu m\u00e4rge kehtib ka Kevadr\u00e4nde paneelis ja raportis' },
       { date: '2026-12-11', ref: 'P197d', kind: 'patch', text: 'T\u00e4navune tipp t\u00e4histatud, esimese kevadise vaatluse link Elurikkusesse' },
       { date: '2026-12-16', ref: 'P204b', kind: 'minor', text: 'Aasta linnu rida on kuldne ja nimekirja alguses on tema saabumise teade.' },
+      { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb Kevadr\u00e4nde' },
     ],
   },
   {

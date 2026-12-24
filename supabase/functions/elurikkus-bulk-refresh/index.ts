@@ -1,3 +1,4 @@
+// redeploy-marker: P210b 2026-12-24 (recent mode: unlisted_records with id and county for the alert groups, no place)
 // redeploy-marker: P210a 2026-12-24 (recent mode also returns real species outside DEFAULT_SPECIES: name and date only, no place)
 // redeploy-marker: P202 2026-12-15 (occ7 = max(page-0 count, elurikkus_observations count in the same 7-day window); fixes the 50 cap)
 // redeploy-marker: P164 2026-10-26 (observed_dt = observer-recorded time, written with every elurikkus_observations row)
@@ -6,7 +7,7 @@
 // redeploy-marker: P129 2026-10-12 (re-label rows whose Elurikkus name is another species)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { tallinnYmd } from "../_shared/birdOfYear.ts";
-import { type FeedRecord, type UnlistedSighting, collectUnlisted } from "../_shared/unlistedAlerts.ts";
+import { type FeedRecord, type UnlistedRecord, type UnlistedSighting, collectUnlisted, collectUnlistedRecords } from "../_shared/unlistedAlerts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -555,7 +556,7 @@ Deno.serve(async (req) => {
 
   let species: string[];
   let bodyOffset = 0;
-  let recentInfo: { feed_species: number; changed_total: number; unmatched: string[]; unlisted: UnlistedSighting[] } | null = null;
+  let recentInfo: { feed_species: number; changed_total: number; unmatched: string[]; unlisted: UnlistedSighting[]; unlisted_records: UnlistedRecord[] } | null = null;
   const body = await req.json().catch(() => ({}));
 
 
@@ -1079,8 +1080,12 @@ Deno.serve(async (req) => {
       .filter((n) => { const c = cacheMs.get(n); return c === undefined || (newestBy.get(n) ?? 0) > c; })
       .sort((a, b) => (newestBy.get(b) ?? 0) - (newestBy.get(a) ?? 0));
     // P210a: batch-driver turns these into bell alerts; they are never written to elurikkus_cache.
-    const unlisted = collectUnlisted((feedJson.results ?? []) as FeedRecord[], new Set(canon.keys()), tallinnYmd(new Date()));
-    recentInfo = { feed_species: feedNames.length, changed_total: changed.length, unmatched: [...unmatched].slice(0, 20), unlisted };
+    // P210b: the same records one by one, with id and county (never a place), for the alert groups.
+    const feedRecords = (feedJson.results ?? []) as FeedRecord[];
+    const listedLc = new Set(canon.keys());
+    const unlisted = collectUnlisted(feedRecords, listedLc, tallinnYmd(new Date()));
+    const unlistedRecords = collectUnlistedRecords(feedRecords, listedLc, tallinnYmd(new Date()));
+    recentInfo = { feed_species: feedNames.length, changed_total: changed.length, unmatched: [...unmatched].slice(0, 20), unlisted, unlisted_records: unlistedRecords };
     species = changed.slice(0, limit);
     bodyOffset = 0;
   } else if (body && body.stalest === true) {

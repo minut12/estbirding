@@ -1,3 +1,4 @@
+// redeploy-marker: P210b 2026-12-24 - neighbour rarity pushes go to the Premium group "near"
 // redeploy-marker: P196c 2026-12-10 - rarity pushes broadcast to every subscription
 // redeploy-marker: 2026-11-27 - P184j raport always written: no-LLM fallback (sonnet / parse / budget)
 // redeploy-marker: 2026-11-26 - P184i vagrants count from any direction, near 10 days
@@ -3058,6 +3059,13 @@ async function notifyNearEstoniaRarities(sb: Admin): Promise<NotifySummary> {
     return { matches_found: 0, notifications_sent: 0, errors: [] };
   }
 
+  // P210b: a protected species shows its country only; if the list cannot be read, no push shows a place.
+  const nameKey = (s: string): string => s.trim().normalize("NFC").toLowerCase();
+  const prot = await sb.from("protected_species").select("name_et");
+  const hidden = prot.error || !prot.data?.length
+    ? null
+    : new Set((prot.data as { name_et: string }[]).map((r) => nameKey(r.name_et)));
+
   // ---- 2. Send a push for each match ----
   const notifiedIds: string[] = [];
 
@@ -3069,7 +3077,7 @@ async function notifyNearEstoniaRarities(sb: Admin): Promise<NotifySummary> {
       Math.round(obs.distance_to_ee_km) + " km Eestist";
     const body = [
       speciesName,
-      (obs.location || "") + (obs.country_code ? ", " + obs.country_code : ""),
+      [!hidden || hidden.has(nameKey(speciesName)) ? null : obs.location, obs.country_code].filter(Boolean).join(", "),
       countLabel(obs.obs_count || 1),
       timeAgoEt(obs.obs_date),
     ].filter((s) => s && s.trim()).join(" · ");
@@ -3078,14 +3086,9 @@ async function notifyNearEstoniaRarities(sb: Admin): Promise<NotifySummary> {
       await postSecured(
         "send-push-notifications",
         {
-          species: [speciesName],
-          // P196c: subscriptions now hold bell species only; broadcast keeps rarity reach.
-          broadcast: true,
-          notification_title: title,
-          notification_body: body,
+          // P210b: Premium users with the group "near" on; it was a broadcast to every device.
           // M7.5 C4: n8n sent "/ulevaade/toenaosus", which is not an app route (404); the Tõenäosus subtab is local state in OverviewTab. Deep link (?section=) is a Cleanup item.
-          notification_url: "/ulevaade",
-          notification_tag: "rare-" + obs.id,
+          items: [{ species: speciesName, groups: ["near"], title, body, url: "/ulevaade", tag: "rare-" + obs.id }],
         },
         NOTIFY_TIMEOUT_MS,
       );

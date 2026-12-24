@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deletePushSub, upsertPushSub } from '@/lib/pushSubscriptionApi';
 import { buildBellSpecies, formatDeviceLabel } from '@/lib/bellSpecies';
+import { setPushOff } from '@/lib/pushOptOut';
 
 // Exported for src/lib/pushReconcile.ts (P35) — the app-shell reconcile must use
 // the same key and the same default species list as this hook.
@@ -111,6 +112,7 @@ export function useNotificationSubscription(): SubscriptionAPI {
         }
         return;
       }
+      setPushOff(false);
 
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
@@ -153,6 +155,7 @@ export function useNotificationSubscription(): SubscriptionAPI {
   const disable = useCallback(async () => {
     if (busy) return;
     if (!isSupported()) return;
+    setPushOff(true); // P210b: before anything else, so nothing subscribes again
     setBusy(true);
     setError(null);
     try {

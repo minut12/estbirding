@@ -227,9 +227,12 @@ self.addEventListener('push', function(event) {
   const url = payload.url || '/';
   const tag = payload.tag || ('estbirding-' + String(species).replace(/[^a-zA-ZäöüõÄÖÜÕ0-9]/g, '-'));
 
+  // P210b: the species avatar when the sender has one (Android and desktop; iPhone always shows the app icon).
+  const icon = typeof payload.icon === 'string' && payload.icon.indexOf('https://') === 0 ? payload.icon : '/icon.png';
+
   const options = {
     body: body,
-    icon: '/icon.png',
+    icon: icon,
     badge: '/icon.png',
     tag: tag,
     data: { url: url, species: species },
@@ -259,7 +262,9 @@ self.addEventListener('notificationclick', function(event) {
       for (var i = 0; i < clientList.length; i++) {
         var client = clientList[i];
         if (client.url.includes(self.location.origin) && 'focus' in client) {
-          return client.focus();
+          // P210b: a push with its own page opens that page in the open window too.
+          if (urlToOpen === '/' || !('navigate' in client)) return client.focus();
+          return client.focus().then(function(c) { return c.navigate(urlToOpen); }).catch(function() { return clients.openWindow(urlToOpen); });
         }
       }
       return clients.openWindow(urlToOpen);

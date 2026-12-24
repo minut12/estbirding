@@ -1,3 +1,4 @@
+// redeploy-marker: P210b 2026-12-24 (rarity alert groups run first, bells skip what they cover)
 // redeploy-marker: P210a 2026-12-24 (bell alerts for species outside the fixed lists)
 // redeploy-marker: P204d 2026-12-16
 // P3b 2026-09-05: 429 retry (Retry-After) + MIN_CALL_INTERVAL_MS (ennustus P3b)
@@ -28,6 +29,7 @@ import EBIRD_CODE_ET from "../_shared/ebird-code-et.json" with { type: "json" };
 import EOU_NAMES from "../_shared/eoy-bird-names.json" with { type: "json" };
 import { firstOfYearMessage, pickFirstOfYear } from "../_shared/birdOfYear.ts";
 import { type BirdNameEntry, type EbirdUnmapped, ebirdNameCandidates, unlistedCandidates } from "../_shared/unlistedAlerts.ts";
+import { coveredGroups, type DueRow, dueItems, type EbirdCacheRow, extraInput, speciesInput } from "../_shared/rarityGroups.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
@@ -499,7 +501,7 @@ const ALERT_PUSH_CAP = 100;
 const ALERT_READ_LIMIT = 1000;
 
 type AlertCandidate = { species_name: string; t: string; src: "elurikkus" | "ebird" };
-type AlertCandidates = { candidates: AlertCandidate[]; unmapped: EbirdUnmapped[] };
+type AlertCandidates = { candidates: AlertCandidate[]; unmapped: EbirdUnmapped[]; ebird: EbirdCacheRow[] };
 
 function warnIfCapped(rows: unknown[], table: string): void {
   if (rows.length === ALERT_READ_LIMIT) {
@@ -515,10 +517,10 @@ async function buildAlertCandidates(sb: Admin): Promise<AlertCandidates> {
   warnIfCapped(eluRows, "elurikkus_cache");
   const candidates: AlertCandidate[] = eluRows.map((r) => ({ species_name: r.species_name, t: r.t, src: "elurikkus" }));
 
-  const eb = await sb.from("ebird_cache").select("species_code, species_name, t")
+  const eb = await sb.from("ebird_cache").select("species_code, species_name, t, sub_id, location_name, lat, lon")
     .not("t", "is", null).order("species_name");
   if (eb.error) throw new Error(`ebird_cache: ${eb.error.message}`);
-  const ebRows = (eb.data ?? []) as EbirdUnmapped[];
+  const ebRows = (eb.data ?? []) as EbirdCacheRow[];
   warnIfCapped(ebRows, "ebird_cache");
   const unmapped: EbirdUnmapped[] = [];
   for (const r of ebRows) {
@@ -529,17 +531,25 @@ async function buildAlertCandidates(sb: Admin): Promise<AlertCandidates> {
     }
     candidates.push({ species_name: codeEt[code], t: r.t, src: "ebird" });
   }
-  return { candidates, unmapped };
+  return { candidates, unmapped, ebird: ebRows };
 }
 
-async function postSpeciesPush(names: string[]): Promise<string> {
+type Covered = Record<string, string[]>;
+
+/** One bell push request; devices whose group covers a species are skipped by the sender. */
+const postSpeciesPush = (names: string[], covered: Covered): Promise<string> => {
+  const own = Object.fromEntries(names.filter((n) => Object.hasOwn(covered, n)).map((n) => [n, covered[n]]));
+  return postPush({ species: names, covered: own });
+};
+
+async function postPush(payload: Record<string, unknown>): Promise<string> {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/send-push-notifications`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-webhook-secret": Deno.env.get("VAATLUSTE_WEBHOOK_SECRET") ?? "",
     },
-    body: JSON.stringify({ species: names }),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(20_000),
   });
   const text = await res.text();
@@ -552,13 +562,79 @@ async function postSpeciesPush(names: string[]): Promise<string> {
   return JSON.stringify({ status: res.status, body });
 }
 
-async function runSpeciesAlerts(sb: Admin, unlisted: unknown): Promise<void> {
+// ---------------------------------------------------------------------------
+// P210b: rarity alert groups. Runs before the bells. rarity_alert_commit decides what is due (new record,
+// 2 per day and county, 6 h apart) and marks it as sent, so a push is never repeated. Returns the species
+// the groups cover, or {} when anything failed: then every bell goes out as before.
+// ---------------------------------------------------------------------------
+
+async function loadMetaJson(sb: Admin, path: string): Promise<unknown> {
+  const { data, error } = await sb.storage.from("bird-avatars").download(path);
+  if (error || !data) throw new Error(`${path}: ${error?.message ?? "empty"}`);
+  return JSON.parse(await data.text());
+}
+
+const GROUP_STEP_TIMEOUT_MS = 15_000;
+
+/** A hanging read must not hold up the bells. */
+const withTimeout = <T>(p: PromiseLike<T>): Promise<T> => {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      id = setTimeout(() => reject(new Error("timeout")), GROUP_STEP_TIMEOUT_MS);
+    }),
+  ]).finally(() => clearTimeout(id));
+};
+
+async function rarityGroupsSafe(sb: Admin, ebird: EbirdCacheRow[], unlistedRecords: unknown): Promise<Covered> {
+  try {
+    const names = EOU_NAMES as BirdNameEntry[];
+    const [meta, custom, prot] = await withTimeout(Promise.all([
+      loadMetaJson(sb, "meta/species_meta_v1.json"),
+      loadMetaJson(sb, "meta/custom_species_v1.json"),
+      sb.from("protected_species").select("name_et"),
+    ]));
+    if (prot.error || !prot.data?.length) throw new Error(`protected_species: ${prot.error?.message ?? "empty"}`);
+    const species = speciesInput(meta, custom, names);
+    if (!species) throw new Error("levels file is missing levels, groups skipped");
+    const extra = extraInput(ebird, unlistedRecords, codeEt, names);
+    const rpc = await withTimeout(sb.rpc("rarity_alert_commit", { p_species: species, p_extra: extra }));
+    if (rpc.error) throw new Error(`rarity_alert_commit: ${rpc.error.message}`);
+    const due = (rpc.data ?? []) as DueRow[];
+    let push = '"none"';
+    let sent = true;
+    if (due.length > 0) {
+      const hidden = new Set((prot.data as { name_et: string }[]).map((r) => r.name_et.trim().normalize("NFC").toLowerCase()));
+      try {
+        push = await postPush({ items: dueItems(due, hidden) });
+        sent = push.startsWith('{"status":200,');
+      } catch (e) {
+        // The sender may still be working: count it as sent, a lost push is better than two.
+        if (!(e instanceof DOMException && e.name === "TimeoutError")) throw e;
+        push = '"timeout"';
+      }
+    }
+    // Names and counties only: no place in the log.
+    console.log(
+      `[rarity-groups] species=${species.length} extra=${extra.length} due=${due.length} ` +
+        `${due.map((d) => `${d.species_name}/${d.county ?? "-"}`).join(", ")} push=${push}`,
+    );
+    return sent ? coveredGroups(species, due) : {};
+  } catch (e) {
+    console.warn("[rarity-groups] failed, bells go on:", e instanceof Error ? e.message : String(e));
+    return {};
+  }
+}
+
+async function runSpeciesAlerts(sb: Admin, unlisted: unknown, unlistedRecords: unknown): Promise<void> {
   const { count, error } = await sb.from("species_alert_state")
     .select("species_key", { count: "exact", head: true });
   if (error) throw new Error(`species_alert_state: ${error.message}`);
   const seed = count === 0;
 
-  const { candidates, unmapped } = await buildAlertCandidates(sb);
+  const { candidates, unmapped, ebird } = await buildAlertCandidates(sb);
+  const covered = await rarityGroupsSafe(sb, ebird, unlistedRecords);   // P210b
   const rpc = await sb.rpc("species_alert_commit", {
     p_candidates: candidates,
     p_max_age_days: seed ? -1 : ALERT_MAX_AGE_DAYS,
@@ -573,14 +649,14 @@ async function runSpeciesAlerts(sb: Admin, unlisted: unknown): Promise<void> {
   else if (names.length > ALERT_PUSH_CAP) {
     console.log(`[species-alert] anomaly cap: ${names.length} new, push skipped`);
     push = '"skipped"';
-  } else push = await postSpeciesPush(names);
+  } else push = await postSpeciesPush(names, covered);
 
   console.log(
     `[species-alert] candidates=${candidates.length} unmapped=${unmapped.length} new=${names.length} names=${names.join(", ")} push=${push}`,
   );
   if (!seed) {
     await birdOfYearFirstSafe(sb, candidates);   // P204d
-    await unlistedAlertsSafe(sb, unlisted, unmapped);   // P210a
+    await unlistedAlertsSafe(sb, unlisted, unmapped, covered);   // P210a
   }
 }
 
@@ -591,7 +667,7 @@ async function runSpeciesAlerts(sb: Admin, unlisted: unknown): Promise<void> {
 // devices with that exact name on get it.
 // ---------------------------------------------------------------------------
 
-async function unlistedAlertsSafe(sb: Admin, unlisted: unknown, ebUnmapped: EbirdUnmapped[]): Promise<void> {
+async function unlistedAlertsSafe(sb: Admin, unlisted: unknown, ebUnmapped: EbirdUnmapped[], covered: Covered): Promise<void> {
   try {
     const names = EOU_NAMES as BirdNameEntry[];
     const eb = ebirdNameCandidates(ebUnmapped, names);
@@ -605,7 +681,7 @@ async function unlistedAlertsSafe(sb: Admin, unlisted: unknown, ebUnmapped: Ebir
     const fresh = ((rpc.data ?? []) as { species_name: string }[]).map((r) => r.species_name);
     let push = '"none"';
     if (fresh.length > ALERT_PUSH_CAP) push = '"skipped"';
-    else if (fresh.length > 0) push = await postSpeciesPush(fresh);
+    else if (fresh.length > 0) push = await postSpeciesPush(fresh, covered);
     console.log(`[species-alert] unlisted candidates=${candidates.length} new=${fresh.length} names=${fresh.join(", ")} push=${push}`);
   } catch (e) {
     console.warn("[species-alert] unlisted failed:", e instanceof Error ? e.message : String(e));
@@ -654,8 +730,8 @@ async function birdOfYearFirstSafe(sb: Admin, candidates: AlertCandidate[]): Pro
 
 async function speciesAlertsSafe(sb: Admin, last?: JobState["last"]): Promise<void> {
   try {
-    const recent = last?.recent as { unlisted?: unknown } | null | undefined;
-    await runSpeciesAlerts(sb, recent?.unlisted);
+    const recent = last?.recent as { unlisted?: unknown; unlisted_records?: unknown } | null | undefined;
+    await runSpeciesAlerts(sb, recent?.unlisted, recent?.unlisted_records);
   } catch (e) {
     console.warn("[species-alert] failed:", e instanceof Error ? e.message : String(e));
   }

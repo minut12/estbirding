@@ -10,6 +10,8 @@
 // one (P196c); it never writes an empty list.
 import { log } from '@/lib/eventLog';
 import { getPushSub, upsertPushSub } from '@/lib/pushSubscriptionApi';
+import { isPushOff } from '@/lib/pushOptOut';
+import { resetPushOwner, syncPushOwner } from '@/lib/pushDeviceOwner';
 import { buildBellSpecies, formatDeviceLabel, planReconcileUpsert } from '@/lib/bellSpecies';
 import {
   VAPID_PUBLIC_KEY,
@@ -28,13 +30,22 @@ function skipped(reason: string, silent = false): ReconcileResult {
   return 'skipped';
 }
 
+/** P210b: after the row is saved, the device is linked to the signed-in user (or unlinked). */
 export async function reconcilePushSubscription(): Promise<ReconcileResult> {
+  const outcome = await reconcileRow();
+  resetPushOwner();
+  await syncPushOwner();
+  return outcome;
+}
+
+async function reconcileRow(): Promise<ReconcileResult> {
   // Bail silently: these two fire on every launch for anyone who has not opted
   // in, and would otherwise flood the 150-line event log.
   if (!isPushSupported()) return skipped('unsupported', true);
   if (Notification.permission !== 'granted') {
     return skipped(`permission ${Notification.permission}`, true);
   }
+  if (isPushOff()) return skipped('switched off in Seaded', true);
 
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();

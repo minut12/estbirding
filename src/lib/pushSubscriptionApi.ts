@@ -3,6 +3,7 @@
 // Knowing the endpoint is the credential; the table itself is not readable or
 // writable by anon/authenticated once P181c lands.
 import { supabase } from '@/config/supabaseClient';
+import { resetPushOwner } from '@/lib/pushDeviceOwner';
 
 export type PushSubRow = {
   endpoint: string;
@@ -37,5 +38,6 @@ export async function upsertPushSub(args: {
 
 export async function deletePushSub(endpoint: string): Promise<string | null> {
   const { error } = await supabase.rpc('push_sub_delete', { p_endpoint: endpoint });
+  resetPushOwner();
   return error ? error.message : null;
 }

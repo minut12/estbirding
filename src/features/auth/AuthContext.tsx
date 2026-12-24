@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { beginObserverSync, forgetElurikkusObserver } from '@/lib/elurikkusObserver';
 import { forgetProtectedExact } from '@/lib/protectedExact';
+import { syncPushOwner } from '@/lib/pushDeviceOwner';
 
 export type AppRole = 'admin' | 'user_level_1' | 'user_level_2';
 
@@ -174,6 +175,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Set up listener BEFORE getSession per Supabase best practice
     const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === 'SIGNED_OUT') writeRoleCache(null);
+      // P210b: covers every way in and out. Deferred: no Supabase call may be awaited inside this callback.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => { void syncPushOwner(); }, 0);
       setSession(nextSession ?? null);
       setUser(nextSession?.user ?? null);
       handleUser(nextSession?.user ?? null);

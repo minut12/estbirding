@@ -8,7 +8,7 @@ import { reconcilePushSubscription } from '@/lib/pushReconcile';
 import { getPushSub } from '@/lib/pushSubscriptionApi';
 import { supabase } from '@/config/supabaseClient';
 import { useAuth } from '@/features/auth/AuthContext';
-import { useNotificationSubscription } from './useNotificationSubscription';
+import { type SubscriptionState, useNotificationSubscription } from './useNotificationSubscription';
 
 // P35: 'needs-reenable' is permission granted but no live subscription — the
 // state the Sep-10 rotation left this app in, and the one worth naming plainly.
@@ -96,10 +96,13 @@ function StatusRow({ label, value }: StatusRowProps) {
 
 export interface NotificationSettingsCardProps {
   variant?: 'card' | 'row' | 'status';
+  /** P210b: the alert groups below need to know whether this device gets notifications. */
+  onStatus?: (status: SubscriptionState['status']) => void;
 }
 
-export default function NotificationSettingsCard({ variant = 'card' }: NotificationSettingsCardProps = {}) {
+export default function NotificationSettingsCard({ variant = 'card', onStatus }: NotificationSettingsCardProps = {}) {
   const { state, enable, disable, busy, error } = useNotificationSubscription();
+  useEffect(() => { onStatus?.(state.status); }, [onStatus, state.status]);
   const [dbStatus, setDbStatus] = useState<DbStatus>('unknown');
   const [endpoint, setEndpoint] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -278,7 +281,7 @@ export default function NotificationSettingsCard({ variant = 'card' }: Notificat
           <Bell className="w-[18px] h-[18px]" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-medium">Haruldaste lindude teated</div>
+          <div className="font-medium">Teavitused selles seadmes</div>
           {isDenied ? (
             <p className="text-[13px] text-muted-foreground break-words">
               Brauser on teavitused keelanud. Luba need brauseri seadetest.
@@ -287,7 +290,7 @@ export default function NotificationSettingsCard({ variant = 'card' }: Notificat
             <p className="text-[13px] text-destructive break-words">Viga: {error}</p>
           ) : (
             <p className="text-[13px] text-muted-foreground">
-              Rare-, super- ja mega-liigid Eesti naabermaades
+              Liigid, millel on teavitus sisse l&uuml;litatud, ja harulduste teated
             </p>
           )}
         </div>
@@ -295,7 +298,7 @@ export default function NotificationSettingsCard({ variant = 'card' }: Notificat
           checked={isSubscribed}
           onCheckedChange={(c) => { void (c ? enable() : disable()); }}
           disabled={busy || isDenied || isLoading}
-          aria-label="Haruldaste lindude teated"
+          aria-label="Teavitused selles seadmes"
         />
       </div>
     );

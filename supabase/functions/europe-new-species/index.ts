@@ -1,3 +1,4 @@
+// redeploy-marker: P210b 2026-12-24 - neighbour rarity pushes go to the Premium group "near"
 // redeploy-marker: P104f 2026-10-08 (also writes Rariliin meta + backfill_rariliin)
 // supabase/functions/europe-new-species/index.ts
 //
@@ -6,7 +7,7 @@
 // in species_meta_v1.json. For each new code: Estonian name from the EOU list
 // (_shared/eoy-bird-names.json, bundled as a JSON import - Linnud.txt is not bundled on deploy),
 // add the species to meta/custom_species_v1.json + meta/species_meta_v1.json (ebirdCode,
-// scientificName, rarity mega, notify) and send one broadcast push. Every code is recorded once in
+// scientificName, rarity mega, notify) and send one push (P210b: to Premium users with the group near on). Every code is recorded once in
 // public.europe_new_species, so it is handled and pushed only once.
 //
 // POST body: { candidates: Candidate[], dry_run?: boolean, max_add?: number }
@@ -451,7 +452,7 @@ Deno.serve(async (req) => {
   );
   if (rariliin.error) console.warn("[p104] rariliin", rariliin.error);
 
-  // 5. One broadcast push per added species.
+  // 5. One push per added species.
   const pushed = new Set<string>();
   for (const a of toAdd) {
     if (errorsByCode.has(a.c.code)) continue;
@@ -464,11 +465,8 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-webhook-secret": secret },
         body: JSON.stringify({
-          species: [a.name],
-          broadcast: true,
-          notification_title: "Uus liik Euroopas",
-          notification_body: text,
-          notification_tag: "new-species-" + a.c.code,
+          // P210b: Premium users with the group "near" on; it was a broadcast to every device.
+          items: [{ species: a.name, groups: ["near"], title: "Uus liik Euroopas", body: text, tag: "new-species-" + a.c.code }],
         }),
       });
       const t = await r.text();

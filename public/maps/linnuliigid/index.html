@@ -12697,6 +12697,10 @@ async function _trySubscribeAndSync() {
   }
 }
 
+function _pushOff() {
+  try { return localStorage.getItem('estbirding.pushOff.v1') === '1'; } catch (e) { return false; }
+}
+
 window.toggleNotification = async function(speciesName) {
   var idx = __notifySpecies.indexOf(speciesName);
   var nowEnabled;
@@ -12711,6 +12715,12 @@ window.toggleNotification = async function(speciesName) {
   render();
 
   _updateNotifyInSpeciesMeta(speciesName, nowEnabled);
+  /* P210b: push was switched off in Seaded (src/lib/pushOptOut.ts). Turning a bell on switches it on again. */
+  if (_pushOff()) {
+    if (!nowEnabled) return;
+    try { localStorage.removeItem('estbirding.pushOff.v1'); } catch (e) {}
+    __pushSubscription = null;
+  }
   _trySubscribeAndSync();
 };
 
@@ -12784,6 +12794,7 @@ window.toggleNotification = async function(speciesName) {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     if (Notification.permission !== 'granted') return;
+    if (_pushOff()) return; // P210b
     var reg = await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription();
 

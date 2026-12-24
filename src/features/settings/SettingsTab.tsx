@@ -23,6 +23,8 @@ import DeveloperSettings from './DeveloperSettings';
 import NewsSourcesSettings from './NewsSourcesSettings';
 import EventLog from './EventLog';
 import NotificationSettingsCard from './NotificationSettingsCard';
+import { RarityAlertsSection } from './RarityAlertsSection';
+import { type SubscriptionState } from './useNotificationSubscription';
 import { LlmStatusCard } from './LlmStatusCard';
 import { FeatureVersionsPage, formatShortDate, latestFeatureChangeDate } from './FeatureVersionsPage';
 import { FEATURES } from '@/lib/featureVersions';
@@ -167,6 +169,7 @@ export default function SettingsTab() {
   const canSeeAdminLinks = isAdminUser || hasPermission(PERMISSIONS.settingsLinksAdmin);
   const isFree = role === 'user_level_1';
   const isDesktop = useIsDesktopSettings();
+  const [pushStatus, setPushStatus] = useState<SubscriptionState['status']>('unknown'); // P210b
 
   useEffect(() => {
     setForm(loadSettings());
@@ -411,12 +414,16 @@ export default function SettingsTab() {
         </div>
       )}
 
-      {!isFree && (
+      {!isFree && pushStatus !== 'unsupported' && (
         <SettingsSection label="Teavitused">
           <div className={SETTINGS_GROUP_CLASS}>
-            <NotificationSettingsCard variant="row" />
+            <NotificationSettingsCard variant="row" onStatus={setPushStatus} />
           </div>
         </SettingsSection>
+      )}
+
+      {role !== null && (
+        <RarityAlertsSection locked={isFree} deviceOn={pushStatus === 'subscribed'} unsupported={pushStatus === 'unsupported'} />
       )}
 
       {!isFree && (

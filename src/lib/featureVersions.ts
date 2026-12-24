@@ -636,6 +636,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-20', ref: 'P208d', kind: 'patch', text: 'Versioonid peidetud Tase 1 kasutajatele' },
       { date: '2026-12-23', ref: 'P211b', kind: 'minor', text: 'Elurikkuse vaatleja nimi salvestub kontole ja on olemas k\u00f5igis sinu seadmetes' },
       { date: '2026-12-23', ref: 'P211c', kind: 'patch', text: 'Vaatleja nimel salvestamise nupp ja kinnitus' },
+      { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Uus jaotis Harulduste teated' },
     ],
   },
   {
@@ -723,6 +724,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-10', ref: 'P196c', kind: 'minor', text: 'Teavitused tulevad ainult nende liikide kohta, millel on teavitus sisse l\u00fclitatud.' },
       { date: '2026-12-16', ref: 'P204d', kind: 'minor', text: 'Aasta linnu esimese t\u00e4navuse vaatluse kohta tuleb teavitus k\u00f5igile.' },
       { date: '2026-12-24', ref: 'P217', kind: 'patch', text: 'Teavitused tulevad n\u00fc\u00fcd ka k\u00e4sitsi lisatud liikide kohta, n\u00e4iteks j\u00e4\u00e4lind ja l\u00f5unatirk.' },
+      { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Harulduste teated (Premium): Eestile uus liik, mega- ja superharuldused ning haruldused naabermaades. Teavitusel on linnu pilt. Teavituste v\u00e4ljal\u00fclitamine j\u00e4\u00e4b n\u00fc\u00fcd kehtima.' },
     ],
   },
   {

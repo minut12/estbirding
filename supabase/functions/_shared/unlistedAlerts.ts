@@ -9,8 +9,12 @@ export type FeedRecord = {
   readonly taxon_name?: string | null;
   readonly taxon_rank?: string | null;
   readonly event_date?: string | null;
+  readonly id?: string | number | null;
+  readonly county?: string | null;
 };
 export type UnlistedSighting = { readonly species_name: string; readonly latin: string; readonly rank: string; readonly t: string };
+/** P210b: one record with its id and county (never a place) for the alert groups. */
+export type UnlistedRecord = UnlistedSighting & { readonly id: string; readonly county: string | null };
 export type UnlistedCandidate = { readonly species_name: string; readonly t: string; readonly src: "elurikkus" | "ebird" };
 export type EbirdUnmapped = { readonly species_code: string | null; readonly species_name: string; readonly t: string };
 
@@ -29,13 +33,13 @@ const bellName = (s: string): string => {
   return n.charAt(0).toUpperCase() + n.slice(1);
 };
 
-/** Feed records at species or subspecies rank whose name is not in listedLc; one row per name and Latin name, newest date. today = Europe/Tallinn. */
-export const collectUnlisted = (
+/** Feed records at species or subspecies rank whose name is not in listedLc. today = Europe/Tallinn. */
+export const collectUnlistedRecords = (
   records: readonly FeedRecord[],
   listedLc: ReadonlySet<string>,
   today: string,
-): UnlistedSighting[] => {
-  const byKey = new Map<string, UnlistedSighting>();
+): UnlistedRecord[] => {
+  const out: UnlistedRecord[] = [];
   for (const r of records) {
     const key = norm(String(r.common_name_est ?? ""));
     if (!key || listedLc.has(key)) continue;
@@ -44,9 +48,22 @@ export const collectUnlisted = (
     const latin = String(r.taxon_name ?? "").trim();
     const t = String(r.event_date ?? "").slice(0, 10);
     if (!isPastDate(t, today)) continue;
-    const id = `${key}|${latin}`;
+    out.push({ species_name: bellName(key), latin, rank, t, id: r.id == null ? "" : String(r.id), county: r.county?.trim() || null });
+  }
+  return out;
+};
+
+/** The same, one row per name and Latin name with the newest date: name and date only, for the bells. */
+export const collectUnlisted = (
+  records: readonly FeedRecord[],
+  listedLc: ReadonlySet<string>,
+  today: string,
+): UnlistedSighting[] => {
+  const byKey = new Map<string, UnlistedSighting>();
+  for (const { species_name, latin, rank, t } of collectUnlistedRecords(records, listedLc, today)) {
+    const id = `${species_name}|${latin}`;
     const prev = byKey.get(id);
-    if (!prev || t > prev.t) byKey.set(id, { species_name: bellName(key), latin, rank, t });
+    if (!prev || t > prev.t) byKey.set(id, { species_name, latin, rank, t });
   }
   return [...byKey.values()];
 };

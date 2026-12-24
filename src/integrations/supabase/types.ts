@@ -1689,6 +1689,10 @@ export type Database = {
         }[]
       }
       push_sub_delete: { Args: { p_endpoint: string }; Returns: undefined }
+      push_sub_link: { Args: { p_endpoint: string }; Returns: boolean }
+      push_sub_unlink: { Args: { p_endpoint: string }; Returns: undefined }
+      alert_groups_get: { Args: never; Returns: string[] }
+      alert_groups_set: { Args: { p_groups: string[] }; Returns: string[] }
       push_sub_get: {
         Args: { p_endpoint: string }
         Returns: {

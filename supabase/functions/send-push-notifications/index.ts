@@ -1,7 +1,9 @@
+// redeploy-marker: P210b 2026-12-24 (items[] for the alert groups, avatar icon)
 // redeploy-marker: P104b broadcast 2026-10-08
 // Web Push via npm:web-push (battle-tested, handles aes128gcm + VAPID).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { avatarKeys, bellSpecies, itemsForDevice, parseItems, type PushItem } from "../_shared/rarityGroups.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +14,35 @@ const corsHeaders = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+type Device = { endpoint: string; key_p256dh: string; key_auth: string; subscribed_species?: string[] | null; groups?: string[] | null };
+type Message = { species: string; title?: string; body?: string; url?: string; tag?: string };
+
+function adminClient() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+}
+type Admin = ReturnType<typeof adminClient>;
+
+// P210b: species avatar for the notification. Without one the app icon is shown; a failure never stops a push.
+async function loadIcons(sb: Admin, names: string[]): Promise<Map<string, string>> {
+  const icons = new Map<string, string>();
+  try {
+    const all = [...new Set(names)];
+    for (let i = 0; i < all.length; i += 20) {
+      const part = all.slice(i, i + 20);
+      const { data, error } = await sb.from("bird_avatar_map").select("species_key, public_url").in("species_key", part.flatMap(avatarKeys));
+      if (error) throw new Error(error.message);
+      const byKey = new Map((data ?? []).map((r) => [String(r.species_key), String(r.public_url ?? "")]));
+      for (const n of part) {
+        const url = avatarKeys(n).map((k) => byKey.get(k)).find((u) => u?.startsWith("https://"));
+        if (url) icons.set(n, url);
+      }
+    }
+  } catch (e) {
+    console.warn("[push] avatars failed:", errorMessage(e));
+  }
+  return icons;
 }
 
 Deno.serve(async (req) => {
@@ -33,9 +64,13 @@ Deno.serve(async (req) => {
       notification_url,
       notification_tag,
       broadcast,
+      items: rawItems,
+      covered,
     } = await req.json();
-    if (!Array.isArray(species) || species.length === 0) {
-      return new Response(JSON.stringify({ error: "species array required" }), {
+    // P210b: items go to the devices whose Premium user has one of the item's groups on.
+    const items: PushItem[] | null = rawItems === undefined ? null : parseItems(rawItems);
+    if (rawItems !== undefined ? items === null : !Array.isArray(species) || species.length === 0) {
+      return new Response(JSON.stringify({ error: rawItems !== undefined ? "bad items" : "species array required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -65,17 +100,17 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const supabase = adminClient();
 
     // P104: broadcast=true sends species[0] to every subscription (a brand-new species nobody is subscribed to yet).
     const isBroadcast = broadcast === true;
-    const { data: subscriptions, error } = isBroadcast
+    const { data, error } = items
+      ? await supabase.rpc("get_alert_group_devices")
+      : isBroadcast
       ? await supabase.from("push_subscriptions").select("endpoint, key_p256dh, key_auth, subscribed_species")
       : await supabase.rpc("get_subscriptions_for_species", { species_list: species });
     if (error) throw error;
+    const subscriptions = data as Device[] | null;
 
     if (!subscriptions || subscriptions.length === 0) {
       return new Response(
@@ -86,17 +121,29 @@ Deno.serve(async (req) => {
 
     console.log("[push] Found", subscriptions.length, "subscriptions");
 
+    // P210b: a bell is skipped on a device whose own group already covers the species. If the groups
+    // cannot be read, every bell goes out.
+    const coveredBy: Record<string, string[]> = !items && !isBroadcast && covered && typeof covered === "object" ? covered : {};
+    const groupsOf = new Map<string, string[]>();
+    if (Object.keys(coveredBy).length > 0) {
+      const g = await supabase.rpc("get_alert_group_devices");
+      if (g.error) console.warn("[push] groups failed, all bells go out:", g.error.message);
+      for (const d of (g.data ?? []) as Device[]) groupsOf.set(d.endpoint, d.groups ?? []);
+    }
+    const icons = await loadIcons(supabase, items ? items.map((i) => i.species) : species.map(String));
+
     let sent = 0;
     let expired = 0;
     let errors = 0;
     const errorDetails: Array<Record<string, string | number | null>> = [];
 
     for (const sub of subscriptions) {
-      const matchingSpecies = isBroadcast ? [String(species[0])] : species.filter((s: string) =>
-        (sub.subscribed_species || []).includes(s),
-      );
+      const messages: Message[] = items
+        ? itemsForDevice(items, sub.groups ?? [])
+        : (isBroadcast ? [String(species[0])] : bellSpecies(species, sub.subscribed_species ?? [], groupsOf.get(sub.endpoint) ?? [], coveredBy))
+          .map((sp) => ({ species: sp, title: notification_title, body: notification_body, url: notification_url, tag: notification_tag }));
       let dead = false;
-      for (const sp of matchingSpecies) {
+      for (const { species: sp, title, body, url, tag } of messages) {
         if (dead) break;
         try {
           const pushSub = {
@@ -104,10 +151,12 @@ Deno.serve(async (req) => {
             keys: { p256dh: sub.key_p256dh, auth: sub.key_auth },
           };
           const pushPayload: Record<string, string> = { species: sp };
-          if (notification_title) pushPayload.title = notification_title;
-          if (notification_body) pushPayload.body = notification_body;
-          if (notification_url) pushPayload.url = notification_url;
-          if (notification_tag) pushPayload.tag = notification_tag;
+          if (title) pushPayload.title = title;
+          if (body) pushPayload.body = body;
+          if (url) pushPayload.url = url;
+          if (tag) pushPayload.tag = tag;
+          const icon = icons.get(sp);
+          if (icon) pushPayload.icon = icon;
           const result = await webpush.sendNotification(
             pushSub,
             JSON.stringify(pushPayload),

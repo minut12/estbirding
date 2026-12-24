@@ -10,8 +10,8 @@ type Row = { readonly id: AlertGroup; readonly title: string; readonly sub: stri
 
 const ROWS: readonly Row[] = [
   { id: 'new', title: 'Eestile uus liik', sub: 'Liik, mida pole Eestis varem kohatud' },
-  { id: 'mega', title: 'Megaharuldused', sub: 'N\u00e4iteks kaeluskotkas ja tundrar\u00fc\u00fct' },
-  { id: 'super', title: 'Superharuldused', sub: 'N\u00e4iteks v\u00f6\u00f6tkakk ja v\u00e4lja-v\u00e4ikel\u00f5oke' },
+  { id: 'mega', title: 'Megaharuldused', sub: 'N\u00e4iteks kuninghahk ja tundrar\u00fc\u00fct' },
+  { id: 'super', title: 'Superharuldused', sub: 'N\u00e4iteks mesilasen\u00e4pp ja v\u00e4lja-v\u00e4ikel\u00f5oke' },
   { id: 'near', title: 'Haruldused naabermaades', sub: 'Mega- ja superharuldused Eesti l\u00e4hedal' },
 ];
 

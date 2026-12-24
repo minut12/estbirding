@@ -17,6 +17,10 @@ export type AchievementId =
 export type PesakastState = 'no_name' | 'invalid_name' | 'loading' | 'busy' | 'failed' | 'not_found' | 'ok';
 /** period 0 = career, otherwise the year. */
 export type Claim = { id: string; period: number; level: number };
+/** One of the user's rarities: the first day, its county and the number of days. */
+export type Rarity = { name: string; date: string; county?: string | null; days?: number };
+/** How many people have recorded a rarity in Estonia. */
+export type RarityCount = { name: string; observers: number; protected: boolean };
 type Def = { id: string; yearly: boolean; levels: number[] };
 
 export type PesakastData = {
@@ -26,7 +30,8 @@ export type PesakastData = {
   defs: Def[];
   values: { id: string; period: number; value: number }[];
   seen: Record<string, string[]>;
-  rarities: { name: string; date: string }[];
+  /** Newest first. */
+  rarities: Rarity[];
   counties: { period: number; county: string; species: number }[];
   notes: { bestDay: string | null; topCounty: string | null; flock: string | null; favourite: string | null };
   records: number;
@@ -78,6 +83,27 @@ export async function fetchPesakast(): Promise<PesakastData> {
     partial: d.partial ?? false,
     claims: d.claims ?? [],
   };
+}
+
+export async function fetchRarityCounts(): Promise<RarityCount[]> {
+  const { data, error } = await rpc('get_rarity_observer_counts');
+  if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as RarityCount[];
+}
+
+/** A find without a count goes last: nothing says how rare it is. */
+export function rarestFirst(finds: readonly Rarity[], counts: readonly RarityCount[]): Rarity[] {
+  const observers = new Map(counts.map((c) => [c.name, c.observers]));
+  const of = (r: Rarity) => observers.get(r.name) ?? Infinity;
+  return [...finds].sort((a, b) => (of(a) === of(b) ? a.name.localeCompare(b.name, 'et') : of(a) - of(b)));
+}
+export const isRarest = (finds: readonly Rarity[], counts: readonly RarityCount[], name: string) =>
+  rarestFirst(finds, counts)[0]?.name === name && counts.some((c) => c.name === name);
+
+/** Rarities the user lacks, the most seen first. Never a protected species: the app must not send people after those. */
+export function missingRarities(finds: readonly Rarity[], counts: readonly RarityCount[]): RarityCount[] {
+  const found = new Set(finds.map((r) => r.name));
+  return counts.filter((c) => !c.protected && !found.has(c.name)).sort((a, b) => b.observers - a.observers);
 }
 
 /** Without an achievement: everything that waits. Returns all claimed levels. */

@@ -2,10 +2,11 @@
 // P218d: how Pesakast counts eggs and levels, and the page itself with a stand-in server.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
-import { countyList, describe as describeAchievement, levelStatus, missingOf } from './pesakastTexts';
+import { achievement, missingRarities, rarestFirst, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
+import { countyList, describe as describeAchievement, levelStatus, missingOf, nextLevelText } from './pesakastTexts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/features/auth/AuthContext', () => ({ useAuth: () => h.auth }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
 vi.mock('@/lib/elurikkusObserver', () => ({ ELURIKKUS_OBSERVER_SAVED_EVENT: 'saved', loadElurikkusObserver: () => h.name, saveElurikkusObserver: h.save }));
+vi.mock('@/features/finds/useBirdPictures', () => ({ useAvatars: () => ({ Veetallaja: 'https://x/v.webp' }), useSpeciesPhotos: () => ({}) }));
 vi.mock('@/features/settings/SettingsTab', () => ({ default: () => <p>seaded</p> }));
 
 const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
@@ -73,6 +75,15 @@ describe('counting', () => {
     expect(rows.slice(0, 2)).toEqual([{ name: 'Tartumaa', species: 146 }, { name: 'L\u00e4\u00e4ne-Virumaa', species: 1 }]);
     expect(countyList(sample(), 2026).every((r) => r.species === 0)).toBe(true);
   });
+  it('ranks rarities by the number of observers and never sends people after a protected species', () => {
+    const finds = [{ name: 'Veetallaja', date: '2026-05-23' }, { name: 'Tundmatu', date: '2026-01-01' }, { name: 'Halltsiitsitaja', date: '2025-06-06' }];
+    expect(rarestFirst(finds, COUNTS.data).map((r) => r.name)).toEqual(['Halltsiitsitaja', 'Veetallaja', 'Tundmatu']);
+    expect(missingRarities(finds, COUNTS.data).map((r) => r.name)).toEqual(['Punakurk-kaur']);
+  });
+  it('says what the next level needs', () => {
+    expect(nextLevelText(achievement(sample(), 'rahnid'))).toBe('Meistrini on puudu 1 liik');
+    expect(nextLevelText({ ...achievement(sample(), 'rahnid'), value: 9 })).toBe('K\u00f5ik tasemed on k\u00e4es');
+  });
   it('writes the notes in Estonian', () => {
     const d = sample();
     expect(describeAchievement(d, { ...achievement(d, 'liigid'), id: 'yhelpaeval' })).toContain('Sinu rekord on 9. aprillist 2022.');
@@ -89,9 +100,17 @@ function Page() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  return <PesaTab view={view} onNavigate={(v) => { if (goToPesaView(v)) setView(v); }} onOpenMap={openMap} />;
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  return <QueryClientProvider client={client}><PesaTab view={view} onNavigate={(v) => { if (goToPesaView(v)) setView(v); }} onOpenMap={openMap} /></QueryClientProvider>;
 }
 const openMap = vi.fn();
+const COUNTS = {
+  data: [
+    { name: 'Punakurk-kaur', observers: 684, protected: false }, { name: 'Must-toonekurg', observers: 524, protected: true },
+    { name: 'Veetallaja', observers: 356, protected: false }, { name: 'Halltsiitsitaja', observers: 59, protected: false },
+  ],
+  error: null as { message: string } | null,
+};
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const back = () => act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 30)); });
 const openPage = async () => { fireEvent.click(await button(/^Pesakast/)); await screen.findByRole('heading', { name: 'Pesakast', level: 1 }); };
@@ -108,6 +127,7 @@ describe('Pesakast page', () => {
     openMap.mockReset();
     h.save.mockReset().mockResolvedValue('account');
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
+      if (fn === 'get_rarity_observer_counts') return COUNTS;
       if (fn === 'get_my_pesakast') return { data: server, error: null };
       const add = args.p_id ? [claim(args.p_id, args.p_level, args.p_period)] : waitingEggs(server).map((a) => claim(a.id, a.earned, a.period));
       server = { ...server, claims: [...server.claims, ...add] };
@@ -337,6 +357,49 @@ describe('Pesakast page', () => {
     expect(await screen.findByLabelText('Vaatleja nimi')).toBeTruthy();
   });
 
+  it('shows the rarest find first, opens a find and sorts by date', async () => {
+    server = sample({ rarities: [
+      { name: 'Veetallaja', date: '2026-05-23', county: 'P\u00e4rnu maakond', days: 2 },
+      { name: 'Halltsiitsitaja', date: '2025-06-06', county: 'Harju maakond', days: 2 },
+    ] });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('Haruldused'));
+    const rarest = await button(/haruldasem leid/);
+    expect(rarest.textContent).toContain('Halltsiitsitaja');
+    expect(rarest.textContent).toContain('06.06.2025, Harjumaa');
+    const cards = () => screen.getAllByRole('button', { name: /vaatlejat\s*\d\d\.\d\d\.\d{4}$/ }).map((b) => b.textContent);
+    expect(cards()[0]).toContain('Halltsiitsitaja');
+    fireEvent.click(await button('Uuemad ees'));
+    expect(cards()[0]).toContain('Veetallaja');
+    expect(screen.getByText('Punakurk-kaur')).toBeTruthy();
+    expect(screen.queryByText('Must-toonekurg')).toBeNull();
+    fireEvent.click(await button(/^Veetallaja/));
+    const sheet = await screen.findByRole('dialog', { name: 'Veetallaja' });
+    expect(sheet.textContent).toContain('P\u00e4rnumaa');
+    expect(sheet.textContent).toContain('356');
+    await back();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('lists nothing as missing while the history is being read', async () => {
+    server = sample({ state: 'loading' });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('Haruldused'));
+    expect(await button(/haruldasem leid/)).toBeTruthy();
+    expect(screen.queryByText('Punakurk-kaur')).toBeNull();
+  });
+
+  it('still shows the finds when the observer counts cannot be loaded', async () => {
+    h.rpc.mockImplementation(async (fn: string) => (fn === 'get_my_pesakast' ? { data: server, error: null } : { data: null, error: { message: 'x' } }));
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('Haruldused'));
+    expect(await screen.findByText(/Vaatlejate arvu ei saanud laadida/, {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText('Veetallaja')).toBeTruthy();
+  });
+
   it('shows another year and the rarities', async () => {
     render(<Page />);
     await openPage();
@@ -344,7 +407,7 @@ describe('Pesakast page', () => {
     fireEvent.click(await button('Eelmine aasta'));
     expect(await screen.findByText('10/12')).toBeTruthy();
     fireEvent.click(await button('Haruldused'));
-    expect(screen.getByText('23.05.2026')).toBeTruthy();
+    expect(screen.getAllByText(/23\.05\.2026/).length).toBeGreaterThan(0);
     fireEvent.click(await button('Kaardile'));
     expect(openMap).toHaveBeenCalled();
   });

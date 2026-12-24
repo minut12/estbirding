@@ -1,7 +1,7 @@
 // src/features/pesa/pesakastTexts.ts
 // P218d: every Estonian text of Pesakast. Letters are \u escapes (added lines in src stay ASCII).
 import { COUNTY_MAP } from './countyMap';
-import { isReading, type Achievement, type AchievementId, type PesakastData } from './pesakastData';
+import { isReading, type Achievement, type AchievementId, type PesakastData, type Rarity } from './pesakastData';
 
 export const LEVEL_NAMES = ['Pronks', 'H\u00f5be', 'Kuld', 'Meister'] as const;
 
@@ -16,7 +16,23 @@ export const T = {
   collecting: 'Kogumine',
   groups: 'Linnur\u00fchmad',
   yearly: 'Aasta saavutused',
-  yourRarities: 'Sinu haruldased linnud',
+  foundRarities: 'Leitud haruldused',
+  rarest: 'Sinu k\u00f5ige haruldasem leid',
+  rarestText: 'Eestis on seda lindu kirja pannud',
+  collection: 'Sinu kogu',
+  rarestFirst: 'Haruldasemad ees',
+  newestFirst: 'Uuemad ees',
+  observersInEstonia: 'Vaatlejaid Eestis',
+  under100: 'alla 100',
+  under200: 'alla 200',
+  under300: 'alla 300',
+  from300: '300 ja rohkem',
+  countsFailed: 'Vaatlejate arvu ei saanud laadida.',
+  missingText: 'Neid haruldusi on Eestis k\u00f5ige rohkem n\u00e4htud, aga sina veel mitte.',
+  firstSeen: 'Esimest korda n\u00e4htud',
+  county: 'Maakond',
+  daysSeen: 'Vaatlusp\u00e4evi',
+  photo: 'Foto:',
   noRarities: 'Haruldasi linde sinu vaatlustes veel ei ole.',
   prevYear: 'Eelmine aasta',
   nextYear: 'J\u00e4rgmine aasta',
@@ -114,7 +130,7 @@ const FULL_GROUPS: Partial<Record<AchievementId, string[]>> = {
   rastad: ['Hallr\u00e4stas', 'Mustr\u00e4stas', 'Hobur\u00e4stas', 'Laulur\u00e4stas', 'Vainur\u00e4stas', 'Kaelusr\u00e4stas'],
 };
 
-const countyName = (county: string) => county.replace(/ maakond$/, 'maa');
+export const countyName = (county: string) => county.replace(/ maakond$/, 'maa');
 /** Inside a sentence. Two-word names start with a place name ("Kanada lagle") and keep the capital. */
 const inSentence = (name: string) => (name.includes(' ') ? name : name.charAt(0).toLowerCase() + name.slice(1));
 /** "K\u00f5rvukr\u00e4ts, v\u00e4rbkakk, h\u00e4ndkakk" */
@@ -185,3 +201,12 @@ export function countiesText(d: PesakastData): string {
   const counties = d.counties.filter((c) => c.period === 0).length;
   return `${amount(species, 'liigid')}, ${amount(counties, 'ringreis')}`;
 }
+
+const UP_TO = ['Pronksini', 'H\u00f5bedani', 'Kullani', 'Meistrini'];
+/** "Meistrini on puudu 12 liiki" */
+export function nextLevelText(a: Achievement): string {
+  const i = a.levels.findIndex((need) => need > a.value);
+  return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : `${UP_TO[i]} on puudu ${amount(a.levels[i] - a.value, a.id)}`;
+}
+export const observersText = (n: number) => `${n} ${n === 1 ? 'vaatleja' : 'vaatlejat'}`;
+export const whenWhere = (r: Rarity) => [dateText(r.date), r.county && countyName(r.county)].filter(Boolean).join(', ');

@@ -57,3 +57,18 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-wob, .pk-pop, .pk-sheet { animation: none; }
 }
+
+/* P218f: the pictures of the Haruldused view. */
+.pk-photo { display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 3; background: #1c110a; box-shadow: 0 0 0 2px #0f0905, 0 0 0 6px var(--frame), 0 0 0 8px #0f0905; }
+.pk-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.pk-card { display: flex; flex-direction: column; padding: 14px 14px 12px; text-align: left; }
+.pk-card-missing .pk-photo { --frame: #3d2514 !important; }
+.pk-card-missing img { filter: grayscale(1) brightness(.42); }
+.pk-rarest { display: grid; gap: 20px; padding: 21px 21px 18px; text-align: left; }
+@media (min-width: 560px) {
+  .pk-photos { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .pk-rarest { grid-template-columns: minmax(200px, 320px) minmax(0, 1fr); gap: 28px; align-items: center; padding: 26px; }
+}
+@media (hover: hover) {
+  button.pk-card:hover, .pk-rarest:hover { background: #684427; }
+}

@@ -7,9 +7,10 @@ import {
   achievement, CAREER_IDS, firstYear, GROUP_IDS, isReading, totals, waitingEggs, YEAR_IDS,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
-import { dateText, eggLabel, eggsText, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
+import { eggLabel, eggsText, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
 import { Bar, eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
+import { Rarities, useRarityCounts } from './Rarities';
 import type { PesakastView } from './pesaNav';
 import type { PesakastStore } from './usePesakast';
 
@@ -134,6 +135,7 @@ function EggBox({ eggs, onOpen, onClaimAll }: { eggs: Achievement[]; onOpen: (ne
 
 export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onOpenMap, onOpenCounties }: PesakastProps) {
   const { data, problem, reload, claim } = store;
+  const counts = useRarityCounts(userId); // asked for at once, so the Haruldused tab opens ready
   const [tab, setTab] = useState<TabId>('career');
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -225,26 +227,18 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
               </>
             )}
             {tab === 'rarities' && (
-              <>
-                <Group data={data} title={T.rarities} ids={['haruldused', 'harulaastas']} year={data.year} onOpen={open} />
-                <h2 className="pk-font mb-1.5 mt-[22px] text-[22px]">{T.yourRarities}</h2>
-                {data.rarities.length === 0 && <p className="text-[15px]">{T.noRarities}</p>}
-                <ul className="rounded-[10px] bg-[#24483b] px-3.5">
-                  {data.rarities.map((r) => (
-                    <li key={r.name} className="flex min-h-11 items-center justify-between gap-3 border-t border-[#33594b] first:border-t-0">
-                      <span className="text-[16px] font-semibold">{r.name}</span>
-                      <span className="text-[14px] tabular-nums text-[#cfe0d3]">{dateText(r.date)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
+              <Rarities
+                data={data} counts={counts}
+                onOpenAchievement={(a) => open({ kind: a.waiting ? 'egg' : 'info', item: a })}
+                onOpenRarity={(name) => open({ kind: 'rarity', name })}
+              />
             )}
             {data.updatedAt && <p className="mt-6 text-[13px] leading-snug text-[#cfe0d3]">{updatedText(data.updatedAt)}</p>}
           </>
         )}
       </div>
       {data && (
-        <PesakastSheets onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
+        <PesakastSheets counts={counts.data} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
       )}
     </div>
   );

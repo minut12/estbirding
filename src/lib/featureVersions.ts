@@ -731,6 +731,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P218c', kind: 'major', text: 'Uus vaheleht Pesa: siit avanevad Seaded ja peagi ka Pesakast.' },
       { date: '2026-12-24', ref: 'P218d', kind: 'minor', text: 'Pesakast: sinu vaatlustest kogutud saavutused, mille iga uus tase koorub munast. Oma vaade on igal aastal ja haruldustel.' },
       { date: '2026-12-24', ref: 'P218d2', kind: 'minor', text: 'Minu liigid maakonniti: kaart ja nimekiri, mitu liiki oled igas maakonnas n\u00e4inud, kokku ja aastate kaupa.' },
+      { date: '2026-12-24', ref: 'P218f', kind: 'minor', text: 'Pesakasti haruldused piltidega: sinu k\u00f5ige haruldasem leid, kogu haruldasemate j\u00e4rgi ja mis on veel leidmata.' },
     ],
   },
   {

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { achievement, PesakastError, totals, waitingEggs, type Achievement, type PesakastData } from './pesakastData';
+import { achievement, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount } from './pesakastData';
 import { amount, describe, fullName, LEVEL_NAMES, levelStatus, levelsText, missingOf, nameList, T } from './pesakastTexts';
+import { RaritySheet } from './Rarities';
 import { eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
-export type Opened = { kind: 'info'; item: Achievement } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
+export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
 
 const HATCH_MS = 700;
 const ring = (level: number) => ({ '--ring': ringColor(level) }) as CSSProperties;
@@ -59,7 +60,7 @@ function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
   );
 }
 
-type EggProps = SheetProps & { opened: Exclude<Opened, { kind: 'info' }>; claim: (a?: Achievement) => Promise<void>; onOpenMap: () => void };
+type EggProps = SheetProps & { opened: Extract<Opened, { kind: 'egg' }> | Extract<Opened, { kind: 'all' }>; claim: (a?: Achievement) => Promise<void>; onOpenMap: () => void };
 
 function EggSheet({ data, opened, claim, onOpen, onClose, onOpenMap }: EggProps) {
   const item = opened.kind === 'egg' ? opened.item : null;
@@ -127,9 +128,9 @@ function EggSheet({ data, opened, claim, onOpen, onClose, onOpenMap }: EggProps)
   );
 }
 
-type SheetsProps = SheetProps & { opened: Opened | null; claim: EggProps['claim']; onOpenMap: () => void; onClosed: () => void };
+type SheetsProps = SheetProps & { opened: Opened | null; claim: EggProps['claim']; onOpenMap: () => void; onClosed: () => void; counts: readonly RarityCount[] | undefined };
 
-export function PesakastSheets({ opened, onClosed, ...props }: SheetsProps) {
+export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsProps) {
   const isOpen = useRef(false);
   isOpen.current = opened !== null;
   // Also runs when the info sheet turns into an egg; then the focus belongs to the egg.
@@ -143,7 +144,15 @@ export function PesakastSheets({ opened, onClosed, ...props }: SheetsProps) {
             <Dialog.Content className="pk-sheet" onCloseAutoFocus={returnFocus}><InfoSheet {...props} item={opened.item} /></Dialog.Content>
           </>
         )}
-        {opened && opened.kind !== 'info' && (
+        {opened?.kind === 'rarity' && (
+          <>
+            <Dialog.Overlay className="pk-shade" />
+            <Dialog.Content className="pk-sheet" onCloseAutoFocus={returnFocus} aria-describedby={undefined}>
+              <RaritySheet data={props.data} counts={counts} name={opened.name} />
+            </Dialog.Content>
+          </>
+        )}
+        {(opened?.kind === 'egg' || opened?.kind === 'all') && (
           <Dialog.Content className="pk-claim" onCloseAutoFocus={returnFocus} aria-describedby={undefined}>
             <EggSheet key={opened.kind === 'egg' ? `${opened.item.id}-${opened.item.period}-${opened.item.earned}` : 'all'} {...props} opened={opened} />
           </Dialog.Content>

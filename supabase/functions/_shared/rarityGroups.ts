@@ -35,6 +35,8 @@ export type DueRow = {
   readonly obs_date: string;
   readonly src: "elurikkus" | "ebird";
   readonly slot: number;
+  /** P219: the page of this find. */
+  readonly find_id?: string | null;
 };
 export type PushItem = {
   readonly species: string;
@@ -129,7 +131,9 @@ export const dueItems = (due: readonly DueRow[], protectedNames: ReadonlySet<str
     const kind = isNew ? "new" : d.groups.includes("mega") ? "mega" : "super";
     const hidden = protectedNames.has(key(d.species_name));
     const [, m, day] = d.obs_date.slice(0, 10).split("-");
-    const where = [hidden ? null : d.place, d.county, `${day}.${m}`].filter((x): x is string => !!x).join(", ");
+    // Some Elurikkus places start with their county already.
+    const place = hidden ? null : d.county && d.place?.startsWith(`${d.county}, `) ? d.place.slice(d.county.length + 2) : d.place;
+    const where = [place, d.county, `${day}.${m}`].filter((x): x is string => !!x).join(", ");
     const source = `Allikas: ${d.src === "ebird" ? "eBird" : "Elurikkus"}`;
     const second = hidden ? "T\u00e4pset kohta ei n\u00e4idata." : isNew ? `Kinnitamata. ${source}` : source;
     return {
@@ -138,7 +142,7 @@ export const dueItems = (due: readonly DueRow[], protectedNames: ReadonlySet<str
       title: `${TITLE[kind]}: ${d.species_name.toLowerCase()}`,
       body: `${where}\n${second}`,
       tag: ["rare", d.species_name, d.county ?? "", d.obs_date.slice(0, 10), d.slot].join("-").replace(/\s+/g, "_"),
-      url: "/",
+      url: d.find_id ? `/leid/${d.find_id}` : "/leiud",
     };
   });
 
@@ -169,7 +173,7 @@ export const itemsForDevice = (items: readonly PushItem[], groups: readonly stri
     title: `${mine.length} uut haruldust`,
     body: names.slice(0, 5).join(", ") + (rest > 0 ? ` ja veel ${rest} liiki` : ""),
     tag: `rare-summary-${mine[0].tag}`,
-    url: "/",
+    url: "/leiud",
   }];
 };
 

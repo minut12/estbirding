@@ -1,0 +1,86 @@
+// src/features/finds/findText.ts
+// P219: Estonian texts of a rarity find. Pure functions.
+import type { Find } from './findsApi';
+
+const TZ = 'Europe/Tallinn';
+const isoDay = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const shiftDay = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const dayMonth = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+
+export const clock = (iso: string): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)).replace(':', '.');
+
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+const relDay = (iso: string, now: Date): string => {
+  const today = isoDay(now);
+  return iso === today ? 't\u00e4na' : iso === shiftDay(today, -1) ? 'eile' : dayMonth(iso);
+};
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const levelLabel = (f: Pick<Find, 'groups'>): string =>
+  f.groups.includes('new') ? 'Eestile uus liik' : f.groups.includes('mega') ? 'Megaharuldus' : 'Superharuldus';
+
+export const sourceLabel = (f: Pick<Find, 'src'>): string => (f.src === 'ebird' ? 'eBird' : 'Elurikkus');
+
+/** "Laok\u00fcla, Harju maakond". Some places start with their county already. */
+export const whereText = (f: Pick<Find, 'place' | 'county'>): string => {
+  const place = f.county && f.place?.startsWith(`${f.county}, `) ? f.place.slice(f.county.length + 2) : f.place;
+  return [place, f.county].filter(Boolean).join(', ') || 'Asukoht teadmata';
+};
+
+/** The grey line of the find page: when, how many, by how many, from where. */
+export const factsText = (f: Find, now: Date = new Date()): string => {
+  if (f.protected) return `Viimati n\u00e4htud ${relDay(f.last, now)}. Allikas: ${sourceLabel(f)}`;
+  // Midnight means that the observer gave no time.
+  const at = f.time && isoDay(new Date(f.time)) === f.last ? clock(f.time) : '00.00';
+  const parts = [
+    capital(relDay(f.last, now)) + (at === '00.00' ? '' : ` kell ${at}`),
+    f.birds ? count(f.birds, 'lind', 'lindu') : '',
+    f.observers ? count(f.observers, 'vaatleja', 'vaatlejat') : '',
+  ].filter(Boolean);
+  return `${parts.join(', ')}. ${f.src === 'ebird' ? 'Kinnitamata. ' : ''}Allikas: ${sourceLabel(f)}`;
+};
+
+/** The dates of a find in the list. */
+export const datesText = (f: Find, now: Date = new Date()): string => {
+  const last = relDay(f.last, now);
+  const recent = last !== dayMonth(f.last);
+  const days = recent ? capital(last) : f.first === f.last ? last : `${dayMonth(f.first)}\u2013${last}`;
+  return [days, f.observers ? count(f.observers, 'vaatleja', 'vaatlejat') : ''].filter(Boolean).join(', ');
+};
+
+/** The bold line of a find in the list. */
+export const statusText = (f: Find): string => {
+  if (f.protected) return 'Kaitsealune liik';
+  if (!f.open) return 'Vestlus suletud';
+  return [
+    f.going ? `${f.going} on teel` : '',
+    f.messages ? count(f.messages, 's\u00f5num', 's\u00f5numit') : '',
+  ].filter(Boolean).join(', ') || 'Vestlus on avatud';
+};
+
+/** Clock today, date and clock on other days. */
+export const messageTime = (iso: string, now: Date = new Date()): string => {
+  const day = isoDay(new Date(iso));
+  return day === isoDay(now) ? clock(iso) : `${dayMonth(day)} kell ${clock(iso)}`;
+};
+
+const ERRORS: Readonly<Record<string, string>> = {
+  nickname_invalid: 'H\u00fc\u00fcdnimi v\u00f5ib olla 2\u201320 m\u00e4rki pikk ja sisaldada t\u00e4hti, numbreid, t\u00fchikuid, punkte ja sidekriipse.',
+  nickname_taken: 'See h\u00fc\u00fcdnimi on juba kasutusel. Vali m\u00f5ni teine.',
+  blocked: 'Sinu kirjutamis\u00f5igus on peatatud.',
+  chat_closed: 'Vestlus on suletud.',
+  too_fast: 'Saadad s\u00f5numeid liiga tihti. Oota veidi ja proovi uuesti.',
+  'bad photo': 'Pilti ei saanud lisada. Vali see uuesti.',
+  photo_upload: 'Pilti ei saanud \u00fcles laadida. Proovi uuesti.',
+  photo_read: 'Seda pilti ei saa avada. Vali m\u00f5ni teine.',
+  'premium required': 'See on Premiumi osa.',
+};
+
+export const errorText = (e: unknown): string =>
+  ERRORS[(e as { code?: string } | null)?.code ?? ''] ?? '\u00dchendus katkes. Proovi uuesti.';

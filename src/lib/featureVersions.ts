@@ -29,6 +29,7 @@ export type FeatureId =
   | 'ulevaade-saabujad'
   | 'ulevaade-toenaosus'
   | 'ulevaade-naabermaad'
+  | 'harulduste-leiud'
   | 'uudised'
   | 'uudised-tolge'
   | 'uritused'
@@ -474,6 +475,14 @@ export const FEATURES: readonly Feature[] = [
     ],
   },
   {
+    id: 'harulduste-leiud',
+    area: 'ulevaade',
+    name: 'Harulduste leiud',
+    changes: [
+      { date: '2026-12-24', ref: 'P219', kind: 'major', text: 'Iga harulduse leiul on oma leht: pilt, asukoht, m\u00e4rkimine ja vestlus piltidega (Premium). K\u00f5ik leiud on \u00dclevaate alguses.' },
+    ],
+  },
+  {
     id: 'ulevaade-eesti',
     area: 'ulevaade',
     name: 'Eesti',
@@ -740,6 +749,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P217', kind: 'patch', text: 'Teavitused tulevad n\u00fc\u00fcd ka k\u00e4sitsi lisatud liikide kohta, n\u00e4iteks j\u00e4\u00e4lind ja l\u00f5unatirk.' },
       { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Harulduste teated (Premium): Eestile uus liik, mega- ja superharuldused ning haruldused naabermaades. Teavitusel on linnu pilt. Teavituste v\u00e4ljal\u00fclitamine j\u00e4\u00e4b n\u00fc\u00fcd kehtima.' },
       { date: '2026-12-24', ref: 'P210e', kind: 'patch', text: 'Rakenduse uuendamisel eemaldatakse seadme vana teavitustellimus, et teated ei tuleks topelt.' },
+      { date: '2026-12-24', ref: 'P219', kind: 'minor', text: 'Harulduse teavitus avab leiu lehe t\u00e4isekraanil.' },
     ],
   },
   {

@@ -1,3 +1,4 @@
+// redeploy-marker: P219 2026-12-24 (the summary push opens the list of finds)
 // redeploy-marker: P210b 2026-12-24 (items[] for the alert groups, avatar icon)
 // redeploy-marker: P104b broadcast 2026-10-08
 // Web Push via npm:web-push (battle-tested, handles aes128gcm + VAPID).

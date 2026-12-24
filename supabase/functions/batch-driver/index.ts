@@ -1,3 +1,4 @@
+// redeploy-marker: P219 2026-12-24 (a push opens the page of the find, closed chats are deleted)
 // redeploy-marker: P210b 2026-12-24 (rarity alert groups run first, bells skip what they cover)
 // redeploy-marker: P210a 2026-12-24 (bell alerts for species outside the fixed lists)
 // redeploy-marker: P204d 2026-12-16
@@ -599,6 +600,14 @@ async function rarityGroupsSafe(sb: Admin, ebird: EbirdCacheRow[], unlistedRecor
     const species = speciesInput(meta, custom, names);
     if (!species) throw new Error("levels file is missing levels, groups skipped");
     const extra = extraInput(ebird, unlistedRecords, codeEt, names);
+    // P219: the list starts with the finds of the last 60 days. Does nothing once older finds exist, and never sends a push.
+    try {
+      const fill = await withTimeout(sb.rpc("rarity_finds_backfill", { p_species: species }));
+      if (fill.error) throw new Error(fill.error.message);
+      if (fill.data) console.log(`[rarity-finds] backfill=${fill.data}`);
+    } catch (e) {
+      console.warn("[rarity-finds] backfill failed:", e instanceof Error ? e.message : String(e));
+    }
     const rpc = await withTimeout(sb.rpc("rarity_alert_commit", { p_species: species, p_extra: extra }));
     if (rpc.error) throw new Error(`rarity_alert_commit: ${rpc.error.message}`);
     const due = (rpc.data ?? []) as DueRow[];
@@ -624,6 +633,21 @@ async function rarityGroupsSafe(sb: Admin, ebird: EbirdCacheRow[], unlistedRecor
   } catch (e) {
     console.warn("[rarity-groups] failed, bells go on:", e instanceof Error ? e.message : String(e));
     return {};
+  }
+}
+
+/** P219: deletes the messages of closed chats and the photo files nobody uses any more. */
+async function findCleanupSafe(sb: Admin): Promise<void> {
+  try {
+    const rpc = await withTimeout(sb.rpc("find_cleanup"));
+    if (rpc.error) throw new Error(rpc.error.message);
+    const files = (rpc.data ?? []) as string[];
+    if (files.length === 0) return;
+    const del = await withTimeout(sb.storage.from("find-photos").remove(files));
+    if (del.error) throw new Error(del.error.message);
+    console.log(`[rarity-finds] photos removed=${del.data?.length ?? 0} of ${files.length}`);
+  } catch (e) {
+    console.warn("[rarity-finds] cleanup failed:", e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -902,7 +926,10 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (job === "elurikkus_recent" && !chained) await speciesAlertsSafe(sb, state.last);
+  if (job === "elurikkus_recent" && !chained) {
+    await speciesAlertsSafe(sb, state.last);
+    await findCleanupSafe(sb);   // P219
+  }
   return json(ok ? 200 : 500, {
     ok,
     job,

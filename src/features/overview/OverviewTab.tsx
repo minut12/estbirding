@@ -30,6 +30,7 @@ import { HOOAEG_TOP_N, TEXT as EVIDENCE_TEXT, firstOccurrences, parseEvidenceLis
 import RareObservationsFeed from './RareObservationsFeed';
 import { groupEntriesBySpecies } from './entryGroups';
 import { HkBackground } from './HkBackground';
+import { RarityFindsLink } from './RarityFindsLink';
 import { BirdOfYearCard } from './BirdOfYearCard';
 import { currentBirdOfYear } from '@/lib/birdOfYear';
 import { PredictionTrackRecord } from './PredictionTrackRecord';
@@ -1394,6 +1395,7 @@ export default function OverviewTab() {
             )}
           </div>
         </header>
+        <RarityFindsLink />
 
         {loading && (
           <div className="space-y-3">

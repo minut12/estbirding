@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   rolesManage: "roles.manage",
   overviewPremium: "overview.premium",
   newsAll: "news.all",
+  alertGroups: "alerts.groups",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

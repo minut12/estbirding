@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { beginObserverSync, forgetElurikkusObserver } from '@/lib/elurikkusObserver';
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const disabledCheckedRef = useRef<string | null>(null);
+  const queryClient = useQueryClient(); // one object for the life of the app
 
   const loadRoleAndPermissions = useCallback(async (u: User) => {
     try {
@@ -174,7 +176,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Set up listener BEFORE getSession per Supabase best practice
     const { data: sub } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'SIGNED_OUT') writeRoleCache(null);
+      if (event === 'SIGNED_OUT') {
+        writeRoleCache(null);
+        queryClient.clear(); // P219: the next user must not see this one's chat name and messages
+      }
       // P210b: covers every way in and out. Deferred: no Supabase call may be awaited inside this callback.
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(() => { void syncPushOwner(); }, 0);
       setSession(nextSession ?? null);
@@ -192,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, [loadRoleAndPermissions]);
+  }, [loadRoleAndPermissions, queryClient]);
 
   const signOut = useCallback(async () => {
     writeRoleCache(null);

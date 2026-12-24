@@ -8,6 +8,8 @@ import OverviewTab from '@/features/overview/OverviewTab';
 
 import { PesaTab } from '@/features/pesa/PesaTab';
 import { goToPesaView, readPesaView, type PesaView } from '@/features/pesa/pesaNav';
+import { FindsScreen } from '@/features/finds/FindsScreen';
+import { findsRoute } from '@/features/finds/findsRoute';
 import VersionBanner from '@/components/VersionBanner';
 import { cn } from '@/lib/utils';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
@@ -43,6 +45,10 @@ export default function Index() {
   const { role, permissions } = useAuth();
   const location = useLocation();
   const [active, setActive] = useState<Tab>(() => resolveInitialTab());
+  // P219: opened from a push, the find comes first; the map underneath loads when it is needed.
+  const finds = findsRoute(location.pathname);
+  const [tabsNeeded, setTabsNeeded] = useState(!finds);
+  if (!finds && !tabsNeeded) setTabsNeeded(true);
   const [selectedMapId, setSelectedMapId] = useState<string>('');
   const [pesaView, setPesaView] = useState<PesaView>(readPesaView);
   const leavingPesaFor = useRef<Tab | null>(null);
@@ -158,13 +164,16 @@ export default function Index() {
     );
   }, [active]);
 
+  // React 18 has no typed `inert`; the attribute keeps focus and screen readers out of what the find covers.
+  const under = finds ? ({ inert: '' } as Record<string, string>) : {};
   return (
     <div className="relative flex flex-col h-[100dvh] min-h-[100dvh] bg-background overflow-hidden">
-      <VersionBanner />
+      {!finds && <VersionBanner />}
+      {finds && <FindsScreen route={finds} />}
 
-      <div className="flex-1 min-h-0 overflow-hidden relative max-[900px]:pb-[calc(84px+env(safe-area-inset-bottom))]">
+      <div {...under} className="flex-1 min-h-0 overflow-hidden relative max-[900px]:pb-[calc(84px+env(safe-area-inset-bottom))]">
         <div className={active === 'kaart' ? 'absolute inset-0' : 'absolute inset-0 invisible pointer-events-none'}>
-          <MapTab isActive={active === 'kaart'} onMapChange={setSelectedMapId} />
+          {tabsNeeded && <MapTab isActive={active === 'kaart' && !finds} onMapChange={setSelectedMapId} />}
         </div>
         {active === 'ulevaade' && <OverviewTab />}
         {active === 'uudised' && <NewsTab />}
@@ -172,7 +181,7 @@ export default function Index() {
         {active === 'pesa' && <PesaTab view={pesaView} onNavigate={openPesaView} />}
       </div>
 
-      <nav data-app-nav="bar" className="flex justify-center border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(10px+env(safe-area-inset-bottom))] max-[900px]:hidden">
+      <nav {...under} data-app-nav="bar" className="flex justify-center border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(10px+env(safe-area-inset-bottom))] max-[900px]:hidden">
         <div className="flex w-full max-w-[600px]">
           {tabs.map(({ id, label, icon: Icon }) => {
             const on = active === id;
@@ -206,6 +215,7 @@ export default function Index() {
         </div>
       </nav>
       <nav
+        {...under}
         data-app-nav="dock"
         className="min-[901px]:hidden absolute z-40 left-1/2 -translate-x-1/2 bottom-[calc(12px+env(safe-area-inset-bottom))] max-w-[calc(100vw-16px)] flex gap-1 p-1.5 rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-[0_10px_30px_rgba(34,42,38,0.16),0_1px_2px_rgba(34,42,38,0.08)]"
       >

@@ -72,6 +72,13 @@ describe('push texts', () => {
     expect(t.body).toBe('Rapla maakond, 23.12\nT\u00e4pset kohta ei n\u00e4idata.');
     expect(JSON.stringify(t)).not.toContain('SALAJANE');
   });
+  it('opens the page of the find, or the list when there is none', () => {
+    expect(text(due({ find_id: 'abc' })).url).toBe('/leid/abc');
+    expect(text(due()).url).toBe('/leiud');
+  });
+  it('names the county once when the place starts with it', () => {
+    expect(text(due({ place: 'Rapla maakond, Rapla linn' })).body).toContain('Rapla linn, Rapla maakond, 23.12');
+  });
   it('gives a new county and a second push their own tag', () => {
     const tags = dueItems([due(), due({ county: 'Harju maakond' }), due({ slot: 2 })], new Set()).map((i) => i.tag);
     expect(new Set(tags).size).toBe(3);

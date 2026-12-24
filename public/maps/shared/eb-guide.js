@@ -146,7 +146,7 @@ const AVC=(cx,cy,r,n,o={})=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dde4d
 const DEFS=`<defs><clipPath id="egAv" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="egTile" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".1"/></clipPath><clipPath id="egMap"><rect x="200" y="0" width="280" height="300"/></clipPath><linearGradient id="egWnd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b63b0"/><stop offset=".35" stop-color="#3a9fb2"/><stop offset=".62" stop-color="#4fb26a"/><stop offset=".85" stop-color="#c8c049"/><stop offset="1" stop-color="#d9893c"/></linearGradient><radialGradient id="egWnd2"><stop offset="0" stop-color="#d9893c" stop-opacity=".85"/><stop offset="1" stop-color="#d9893c" stop-opacity="0"/></radialGradient><radialGradient id="egWnd3"><stop offset="0" stop-color="#5a4fb0" stop-opacity=".7"/><stop offset="1" stop-color="#5a4fb0" stop-opacity="0"/></radialGradient></defs>`;
 
 /* ---- real map: OpenStreetMap tiles at zoom z+1 drawn at half size (sharp on phones) ---- */
-const MAPV={ee:{z:6,c:[58.62,25.0]},eu:{z:4,c:[58.6,22.5]}};
+const MAPV={ee:{z:6,c:[58.62,25.0]},eu:{z:4,c:[58.6,22.5]},pal:{z:13,c:[59.4825,24.7215]}};
 const wpx=(lat,lon,z)=>{const s=256*Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);return [(lon+180)/360*s,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s];};
 const org=m=>{const v=MAPV[m],c=wpx(v.c[0],v.c[1],v.z);return [c[0]-140,c[1]-150];};
 const geo=(m,ll)=>{const v=MAPV[m],o=org(m),p=wpx(ll[0],ll[1],v.z);return [Math.round(200+p[0]-o[0]),Math.round(p[1]-o[1])];};
@@ -251,7 +251,7 @@ const TRICON=(x,y,attr='')=>`<g ${attr}><rect x="${x}" y="${y}" width="26" heigh
 const SRCH=(y,txt='',ph='Otsi uudiseid&hellip;')=>`<rect x="96" y="${y}" width="250" height="24" rx="8" fill="#f2f8f4" stroke="#dde4df"/><circle cx="109" cy="${y+12}" r="4.5" fill="none" stroke="#6c7f74" stroke-width="1.5"/><path d="M112.5 ${y+15.5}l3 3" stroke="#6c7f74" stroke-width="1.5" stroke-linecap="round"/>`+T(121,y+16,10,txt||ph,txt?'':'fill="#9aa9a0"');
 
 /* P207c: the map's tool buttons live in the sidebar under the search (#windToggleBar), not on the map */
-const SBB=[['Tuulekaart',10,44,62],['Kevadr&auml;nne',76,44,64],['eBird EE',144,44,46],['T&otilde;en&auml;osus',10,66,58],['K&otilde;ik liigid',72,66,60]];
+const SBB=[['Tuulekaart',10,44,62],['Kevadr&auml;nne',76,44,64],['eBird EE',144,44,46],['T&otilde;en&auml;osus',10,66,58],['K&otilde;ik liigid',72,66,60],['Linnukohad',136,66,54]];
 const sbBar=(o={})=>`<g>`+SBB.map(([n,x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="18" rx="9" fill="#fff" stroke="#dde4df" ${(o.bg&&o.bg[n])||''}/>`+T(x+w/2,y+12.5,8,n,`font-weight="600" ${M} fill="#4a5852" ${(o.tx&&o.tx[n])||''}`)).join('')+`</g>`;
 const sbAt=n=>{const b=SBB.find(q=>dec(q[0])===dec(n));return [b[1]+b[3]/2,b[2]+9]};
 const ON=(n,k='colA',kt='colA')=>({bg:{[n]:an(k,'--c0:#fff;--c1:#2d7a4b')},tx:{[n]:an(kt,'--c0:#4a5852;--c1:#fff')}});
@@ -360,6 +360,53 @@ const rand=[
  {t:'Tuulekaart',p:'K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab Windy tuulekaardi. V&auml;rv n&auml;itab tuule kiirust ja valged jooned tuule suunda. P&auml;rituul soodustab lindude r&auml;nnet.',vb:'0 0 270 290',
   d:()=>side(search()+sbBar(ON('Tuulekaart'))+sbRows())+MAP('ee',stdPins())+
    (narrow?WND(4,4,262,282,{attr:an('popA','','ctr')}):WND(236,12,232,196,{attr:an('popA','','ctr')}))+F1(...sbAt('Tuulekaart'))},
+];
+
+/* ===== Linnukohad (P212n): the numbers and places are real, Elurikkus as of 24 Dec 2026 ===== */
+const HSC=['#b9dcc4','#6fb588','#2f8f5b','#0f5132'],HSH={v:'#2f6fb0',m:'#2a7d46',n:'#b9801c'};
+/* [lat, lon, level 0-3]: December and January */
+const HSW=[[57.91,22.06,3],[58.24,22.48,3],[58.38,21.83,3],[58.23,24.12,3],[59.43,24.68,3],[58.34,26.78,3],[57.84,26.98,3],[57.78,26.07,3],[58.92,23.47,2],[58.23,24.53,2],[58.93,22.04,2],[59.23,23.51,2],[58.88,22.94,2],[59.18,24.33,2],[58.11,27.04,2],[58.66,25.97,2],[59.43,26.12,2],[58.37,25.62,2],[58.61,23.93,2],[58.21,25.57,1],[59.33,25.33,1],[58.12,25.96,1],[58.89,25.46,1],[58.64,24.48,1],[58.98,24.73,1],[59.33,26.36,1],[58.42,26.24,1],[59.53,25.16,1],[59.37,26.97,0],[58.14,24.97,0],[58.74,26.38,0],[57.97,27.63,0],[59.18,25.17,0],[58.33,25.32,0]];
+const HSY=[[57.91,22.06,3],[59.23,23.51,3],[58.93,22.04,3],[58.77,23.46,3],[59.51,26.53,3],[59.44,24.57,3],[58.14,26.11,3],[58.34,26.78,3],[58.12,27.52,3],[58.02,24.45,3],[59.67,25.69,3],[58.16,22.23,3],[58.12,23.98,3],[58.39,24.33,3],[58.57,27.21,3],[58.42,26.24,3],[57.84,26.98,3],[58.63,25.98,3],[59.02,26.22,3],[58.81,25.59,3],[59.43,26.98,2],[58.48,21.87,2],[58.53,22.69,2],[59.16,25.66,2],[58.21,25.53,2],[59.13,23.87,2],[58.64,25.19,2],[58.84,26.94,2],[59.18,24.81,1],[58.98,24.73,1],[57.83,26.53,1],[58.57,24.92,1],[59.41,27.28,1],[58.17,24.93,1],[58.72,22.61,1],[59.01,25.48,1],[58.43,25.03,1],[57.95,27.64,0],[59.36,28.18,0],[57.91,26.33,0]];
+const HG='style="fill:#6c7f74"';
+const hsDots=(l,k)=>l.map(([a,b,v],i)=>{const [x,y]=geo('ee',[a,b]);return `<circle cx="${x}" cy="${y}" r="${[4,5,6.5,8.5][v]}" fill="${HSC[v]}" stroke="#fff" stroke-width="1.3" ${k?an(k,`animation-delay:${i*12}ms`,'ctr'):''}/>`}).join('');
+const hsRow=(y,n,sc,m)=>`<rect x="14" y="${y}" width="34" height="26" rx="7" fill="#0f5132"/>${T(31,y+17.5,12,sc,`${B} ${M} style="fill:#fff"`)}${T(56,y+12,11,n,'font-weight="600"')}${T(56,y+24,8.5,m,HG)}<line x1="14" y1="${y+32}" x2="186" y2="${y+32}" stroke="#eef2ef"/>`;
+const hsBox=(inner,attr='')=>`<g ${attr}><rect x="4" y="90" width="192" height="206" rx="10" fill="#fff" stroke="#dde4df"/>${inner}</g>`;
+const hsX=(y=108)=>`<circle cx="180" cy="${y}" r="9" fill="#eef2ef"/><path d="M177 ${y-3}l6 6M183 ${y-3}l-6 6" stroke="#4a5852" stroke-width="1.5" stroke-linecap="round"/>`;
+const HSL=[['S&otilde;rve s&auml;&auml;r','56','Saaremaa &middot; 56 vaatlusp&auml;eva'],['Kuressaare','46','Saaremaa &middot; 70 vaatlusp&auml;eva'],['Rahuste','45','Saaremaa &middot; 27 vaatlusp&auml;eva'],['T&uuml;rju','45','Saaremaa &middot; 31 vaatlusp&auml;eva']];
+const HSLY=[['S&otilde;rve s&auml;&auml;r','174','Saaremaa &middot; 550 vaatlusp&auml;eva'],['P&otilde;&otilde;saspea neem','149','L&auml;&auml;nemaa &middot; 1091 vaatlusp&auml;eva'],['Riguldi','148','L&auml;&auml;nemaa &middot; 536 vaatlusp&auml;eva'],['Ristna','148','Hiiumaa &middot; 322 vaatlusp&auml;eva']];
+const hsList=(l,y0,n)=>l.slice(0,n).map((r,i)=>hsRow(y0+i*36,r[0],r[1],r[2])).join('');
+/* one month button; on = always on, k = turns on */
+const hsMon=(y)=>'JVMAMJJASOND'.split('').map((c,i)=>{const on=i===0||i===11,x=12+i*14.8;return `<rect x="${x}" y="${y}" width="13" height="18" rx="4" fill="${on?'#2d7a4b':'#eef2ef'}" ${on?'':an('colA','--c0:#eef2ef;--c1:#2d7a4b')}/>`+T(x+6.5,y+12.5,8,c,`font-weight="600" ${M} ${on?'style="fill:#fff"':an('colA','--c0:#4a5852;--c1:#fff')}`)}).join('');
+/* Paljassaare in May and June: [lat, lon, days, habitat, days with Oobik] */
+const HSP=[[59.4722,24.7087,4,'n',5],[59.4718,24.7185,22,'m'],[59.4717,24.7219,34,'v'],[59.4741,24.7078,21,'v'],[59.4746,24.7136,25,'m',6],[59.4735,24.7168,37,'m',15],[59.4734,24.7228,23,'m'],[59.4769,24.7041,18,'n'],[59.4765,24.7076,67,'n',2],[59.476,24.7119,80,'n',6],[59.4762,24.7174,9,'m'],[59.4782,24.7026,44,'n',4],[59.4788,24.7077,21,'v'],[59.4787,24.712,51,'n',3],[59.4808,24.702,24,'v'],[59.4816,24.7076,37,'v'],[59.481,24.7112,28,'n'],[59.483,24.7077,69,'v'],[59.4859,24.7073,18,'v'],[59.4883,24.7071,2,'v']];
+const hs=[
+ {t:'Leia hea linnukoht',p:'K&uuml;lgriba nupp &bdquo;Linnukohad&ldquo; n&auml;itab, kust leiad k&otilde;ige rohkem liike. Suurem ja tumedam ring t&auml;hendab rohkem liike. &Uuml;ks vaatlusp&auml;ev on &uuml;he vaatleja p&auml;ev &uuml;hes kohas.',vb:'0 0 320 290',
+  d:()=>side(search()+sbBar(ON('Linnukohad'))+`<g ${an('outA')}>${sbRows()}</g>`+hsBox(T(14,111,13,'Linnukohad',B)+hsX()+T(14,132,10,'Liigirikkamad kohad',B)+T(14,144,8,'Mitu liiki v&otilde;id n&auml;ha 20 vaatlusp&auml;evaga',HG)+hsList(HSL,152,4),an('inA')))+
+   MAP('ee',`<g ${an('outA')}>${stdPins()}</g>`+hsDots(HSW,'popA'))+F1(...sbAt('Linnukohad'))},
+ {t:'Vali kuud',p:'&bdquo;Praegu&ldquo; valib selle ja j&auml;rgmise kuu, &bdquo;Terve aasta&ldquo; k&otilde;ik kuud. Kuid saad valida ka &uuml;kshaaval. Nimekiri ja kaart muutuvad kohe.',vb:'0 60 320 235',
+  d:()=>side(search()+sbBar()+hsBox(T(14,111,13,'Linnukohad',B)+hsX()+hsMon(122)+
+    `<rect x="12" y="146" width="46" height="18" rx="9" fill="#222a26" ${an('colA','--c0:#222a26;--c1:#eef2ef')}/>${T(35,158.5,8.5,'Praegu',`font-weight="600" ${M} ${an('colA','--c0:#fff;--c1:#4a5852')}`)}`+
+    `<rect x="64" y="146" width="60" height="18" rx="9" fill="#eef2ef" ${an('colA','--c0:#eef2ef;--c1:#222a26')}/>${T(94,158.5,8.5,'Terve aasta',`font-weight="600" ${M} ${an('colA','--c0:#4a5852;--c1:#fff')}`)}`+
+    `<g ${an('outA')}>${hsList(HSL,174,3)}</g><g ${an('inA')}>${hsList(HSLY,174,3)}</g>`))+
+   MAP('ee',`<g ${an('outA')}>${hsDots(HSW)}</g><g ${an('inA')}>${hsDots(HSY)}</g>`)+F1(94,155)},
+ {t:'Vaata, millal minna',p:'Vajuta kohale nimekirjas v&otilde;i kaardil. N&auml;ed parimaid kuup&auml;evi ja seda, mitu liiki igal kuul n&auml;ha v&otilde;id.',vb:'0 60 320 235',
+  d:()=>{const [x,y]=geo('ee',HSW[0]);const bm=[42,26,54,48,119,72,97,114,127,104,93,33];return side(search()+sbBar()+
+   hsBox(T(14,111,13,'Linnukohad',B)+hsX()+T(14,132,10,'Liigirikkamad kohad',B)+hsList(HSL,144,4),an('outA'))+
+   hsBox(T(14,106,8.5,'&lsaquo; K&otilde;ik kohad',`${B} style="fill:#2d7a4b"`)+hsX()+T(14,122,13,'S&otilde;rve s&auml;&auml;r',B)+T(14,134,8,'Saaremaa &middot; 218 liiki',HG)+T(14,152,10.5,'Millal minna?',B)+
+    [['16.&ndash;30. mai',127],['29. aug&ndash;12. sept',131]].map(([d,n],i)=>`<rect x="${14+i*88}" y="159" width="84" height="30" rx="7" fill="#e8f3ec"/>${T(20+i*88,172,8.8,d,B)}${T(20+i*88,183,8,`umbes ${n} liiki`,HG)}`).join('')+
+    T(14,204,7.6,'Mitu liiki v&otilde;id n&auml;ha 10 vaatlusp&auml;evaga',HG)+
+    bm.map((v,i)=>{const h=v*.42,on=i===0||i===11,bx=14+i*14.4;return `<rect x="${bx}" y="${276-h}" width="12" height="${h}" rx="2" fill="${on?'#2d7a4b':'#a9d3b6'}" class="an bot" style="animation-name:eg-growA;animation-delay:${i*30}ms"/>${T(bx+6,273-h,6.6,v,`${M} style="fill:#4a5852"`)}${T(bx+6,287,7.5,'JVMAMJJASOND'[i],`${M} style="fill:#6c7f74"`)}`}).join(''),an('inA')))+
+   MAP('ee',hsDots(HSW)+`<circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="#222a26" stroke-width="2.5" ${an('inA')}/>`)+F1(100,157)}},
+ {t:'Vaata, kus linnud on',p:'Koha avamisel n&auml;itavad ringid, kus linde seal n&auml;hakse. V&auml;rv n&auml;itab, kas tegu on vee-, metsa- v&otilde;i niidulindudega. Vajuta linnule ja n&auml;ed ainult tema kohti.',vb:'0 60 355 235',
+  d:()=>side(search()+sbBar()+hsBox(T(14,106,8.5,'&lsaquo; K&otilde;ik kohad',`${B} style="fill:#2d7a4b"`)+hsX()+T(14,122,13,'Paljassaare',B)+
+    [['v','Vesi ja rand'],['m','Mets ja aed'],['n','Niit ja roostik']].map(([k,n],i)=>`<circle cx="19" cy="${138+i*13}" r="4" fill="${HSH[k]}"/>${T(28,141+i*13,8.5,n,'style="fill:#4a5852"')}`).join('')+
+    T(14,186,10,'K&otilde;ige sagedamini n&auml;htud',B)+[['H&auml;nilane','ee'],['&Ouml;&ouml;bik'],['Tiigi-roolind']].map(([n],i)=>`<rect x="8" y="${192+i*33}" width="184" height="31" rx="7" fill="#fff" ${i===1?an('colA','--c0:#fff;--c1:#e8f3ec'):''}/>${AVC(26,207+i*33,11,n)}${T(44,211+i*33,11,n,'font-weight="600"')}`).join('')))+
+   MAP('pal',HSP.map(([a,b,v,h,k])=>{const [x,y]=geo('pal',[a,b]),r=(4+Math.sqrt(v)*.75).toFixed(1);return `<circle cx="${x}" cy="${y}" r="${r}" fill="${HSH[h]}" fill-opacity=".9" stroke="#fff" stroke-width="1.5" ${an('outA')}/>`+(k?`<circle cx="${x}" cy="${y}" r="${(4.5+Math.sqrt(k)*1.5).toFixed(1)}" fill="${HSH.m}" stroke="#fff" stroke-width="1.5" ${an('popA','','ctr')}/>`:'')}).join(''))+F1(90,240,60,300)},
+ {t:'Haruldused ja kaitsealused liigid',p:'Koha vaates n&auml;ed ka, millal on seal harulduste aeg ja mitmel aastal on neid n&auml;htud. Kaitsealustest liikidest n&auml;ed ainult nimesid, mitte t&auml;pset kohta.',vb:'0 60 320 235',still:'-3.9s',
+  d:()=>side(search()+sbBar()+hsBox(T(14,106,8.5,'&lsaquo; K&otilde;ik kohad',`${B} style="fill:#2d7a4b"`)+hsX()+T(14,122,13,'Paljassaare',B)+T(14,140,10.5,'Harulduste aeg',B)+T(14,151,8,'Septembris ja oktoobris',HG)+
+    [['Tundrakiur','parim aeg 10.&ndash;24. sept','4 aastal'],['V&ouml;&ouml;t-lehelind','parim aeg 19. sept&ndash;1. okt','2 aastal']].map(([n,m,a],i)=>`<g ${an('popA',`animation-delay:${i*150}ms`,'ctr')}>${AVC(26,170+i*30,11,n)}${T(43,167+i*30,10.5,n,'font-weight="600"')}${T(43,178+i*30,8,m,HG)}${T(186,167+i*30,8,a,`${HG} ${E}`)}</g>`).join('')+
+    `<g ${an('inB')}>${T(14,232,10,'Kaitsealused liigid piirkonnas',B)}${T(14,243,8,'T&auml;pset kohta ei n&auml;idata.',HG)}${['Laululuik','V&auml;ikekoskel'].map((n,i)=>`<rect x="${14+i*88}" y="251" width="84" height="26" rx="13" fill="#eef2ef"/>${AVC(28+i*88,264,9,n)}${T(41+i*88,267.5,9,n,'font-weight="600"')}`).join('')}</g>`))+
+   MAP('ee',hsDots(HSW)+(()=>{const [x,y]=geo('ee',[59.478,24.711]);return `<circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="#222a26" stroke-width="2.5"/>`})())},
 ];
 
 /* ===== Euroopa ===== */
@@ -555,7 +602,7 @@ const app=[
    MAP('ee',stdPins(4)+`<g ${an('inA')}><circle cx="${ux}" cy="${uy}" r="10" fill="#2a7de1" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/></g><circle cx="${ux}" cy="${uy}" r="7" fill="#2a7de1" stroke="#fff" stroke-width="2.5" ${an('popA','','ctr')}/>`)+F1(171,98)}},
 ];
 
-const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
+const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'hs',n:'Linnukohad',s:hs,pr:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
 
 const IC={
  map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
@@ -566,6 +613,7 @@ const IC={
  news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'};
+IC.pin='<path d="M12 21c-4.500-4.600-7-8-7-11a7 7 0 0 1 14 0c0 3-2.500 6.400-7 11z"/><circle cx="12" cy="10" r="2.500"/>';
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const REF=[
  ['map','Linnuliikide kaart','Otsing, liigi rida, m&auml;rgid kaardil',[
@@ -588,6 +636,15 @@ const REF=[
   ['Oodatavad r&auml;ndajad','Kaardi avamisel n&auml;ed liike, kelle r&auml;ndeaeg praegu k&auml;ib. Nupp &bdquo;&Auml;ra t&auml;na teavitust rohkem kuva&ldquo; peidab akna t&auml;naseks. &Uuml;ksiku liigi saad loendist peita.'],
   ['Ennustuse kiht','Nupp &bdquo;Ennustus&ldquo; kaardi paremas &uuml;lanurgas lisab kaardile hooaja kohad ja l&auml;henevad linnud. Lillad m&auml;rgid on hooaja kohad koos v&otilde;imalusega protsentides, sinised on l&auml;henevate lindude viimased vaatlused.'],
   ['Tuulekaart','K&uuml;lgriba nupp &bdquo;Tuulekaart&ldquo; avab kaardi nurgas Windy tuulekaardi. V&auml;rv n&auml;itab tuule kiirust ja valged jooned suunda. Nupud S, M ja L muudavad akna suurust, X sulgeb selle. Telefonis avaneb tuulekaart kogu ekraanil.']]],
+ ['pin','Linnukohad','Head kohad, kuud, parimad kuup&auml;evad',[
+  ['Linnukohad','K&uuml;lgriba nupp &bdquo;Linnukohad&ldquo; n&auml;itab Eesti liigirikkamaid linnukohti. Andmed on Elurikkuse viimase kolme aasta vaatlused. Linnum&auml;rgid on sel ajal kaardilt peidetud.'],
+  ['Vaatlusp&auml;ev','&Uuml;he vaatleja p&auml;ev &uuml;hes kohas. Koha arv n&auml;itab, mitu liiki v&otilde;id seal n&auml;ha sama arvu vaatlusp&auml;evadega. Nii saab v&otilde;rrelda kohti, kus k&auml;iakse palju ja kus k&auml;iakse v&auml;he.'],
+  ['Kuud','&bdquo;Praegu&ldquo; valib selle ja j&auml;rgmise kuu, &bdquo;Terve aasta&ldquo; k&otilde;ik kuud. Kuid saad valida ka &uuml;kshaaval.'],
+  ['Millal minna?','Koha parimad kuup&auml;evad ja liikide arv kuude kaupa. Viirutatud kuudel on vaatlusp&auml;evi veel v&auml;he ja arv n&auml;itab seni n&auml;htud liike.'],
+  ['Ringid koha sees','Sinine on vesi ja rand, roheline mets ja aed, kollakaspruun niit ja roostik. Vajuta ringile ja n&auml;ed selle linde. Vajuta linnule ja n&auml;ed tema kohti.'],
+  ['Harulduste aeg','Haruldused, keda on koha &uuml;mbruses valitud kuudel n&auml;htud v&auml;hemalt kahel aastal. N&auml;ed nende parimat aega Eestis ja viimast vaatlust.'],
+  ['Kaitsealused liigid','N&auml;ed, milliseid kaitsealuseid liike on umbes 10 km ulatuses n&auml;htud. T&auml;pset kohta ei n&auml;idata.'],
+  ['Tagasi','Rist ja telefoni tagasinupp viivad &uuml;he sammu tagasi. Kui avad Linnukohad tunni aja jooksul uuesti, oled samas kohas.']]],
  ['globe','Euroopa','Riigid, m&auml;rgised, allikad',[
   ['Riigid','Riigi nupud j&auml;tavad alles &uuml;he riigi vaatlused. &bdquo;K&otilde;ik&ldquo; n&auml;itab k&otilde;iki riike.'],
   ['M&auml;rgised','&bdquo;Riigiti&ldquo; paneb liigile m&auml;rgi igasse riiki, &bdquo;Uusim riik&ldquo; ainult sinna, kus teda viimati n&auml;hti.'],
@@ -658,7 +715,7 @@ const whyIll=[
   var EMAIL = 'estbirds@gmail.com', INSTAGRAM = 'estbirds';
   var ICO_LOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var PR = ' <em class="pr">' + ICO_LOCK + 'Premium</em>';
-  var REF_OPEN = { core: 0, rand: 1, eu: 2, rl: 3, ulevaade: 4, uudised: 5, uritused: 6, app: 7 };
+  var REF_OPEN = { core: 0, rand: 1, hs: 2, eu: 3, rl: 4, ulevaade: 5, uudised: 6, uritused: 7, app: 8 };
   var ICO_MAIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   var ICO_IG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
 

@@ -452,6 +452,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-21', ref: 'P207g', kind: 'patch', text: 'Juhendi pildid paremini raamitud, kontaktis arendaja nimeta' },
       { date: '2026-12-21', ref: 'P207h', kind: 'patch', text: 'Telefonis on juhendi nupud alati n\u00e4htaval ja pildid ei ole enam poolikud' },
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Linnuliikide kaardil sulgeb telefoni tagasinupp juhendi' },
+      { date: '2026-12-24', ref: 'P212n', kind: 'minor', text: 'Uus teema: Linnukohad' },
     ],
   },
   {

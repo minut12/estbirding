@@ -1,4 +1,5 @@
 /** Cache / storage reset utilities for PWA */
+import { deletePushSub } from '@/lib/pushSubscriptionApi';
 
 export interface ResetReport {
   clearedCaches: string[];
@@ -29,11 +30,25 @@ async function clearCacheStorage(report: ResetReport, keep?: (name: string) => b
   }
 }
 
+const PUSH_CLEANUP_TIMEOUT_MS = 3000;
+
+/** P210e: unregistering ends the push subscription, so its row goes too; the next launch makes a new one. */
+async function dropPushSubscription(reg: ServiceWorkerRegistration): Promise<void> {
+  const cleanup = async () => {
+    const sub = await reg.pushManager?.getSubscription();
+    if (!sub) return;
+    await Promise.allSettled([deletePushSub(sub.endpoint), sub.unsubscribe()]);
+  };
+  // A slow network must not hold up the update.
+  await Promise.race([cleanup().catch(() => {}), new Promise((r) => setTimeout(r, PUSH_CLEANUP_TIMEOUT_MS))]);
+}
+
 async function unregisterServiceWorkers(report: ResetReport) {
   if (!('serviceWorker' in navigator)) return;
   try {
     const regs = await navigator.serviceWorker.getRegistrations();
     for (const reg of regs) {
+      await dropPushSubscription(reg);
       await reg.unregister();
       report.unregisteredSw++;
     }

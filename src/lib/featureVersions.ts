@@ -729,6 +729,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-16', ref: 'P204d', kind: 'minor', text: 'Aasta linnu esimese t\u00e4navuse vaatluse kohta tuleb teavitus k\u00f5igile.' },
       { date: '2026-12-24', ref: 'P217', kind: 'patch', text: 'Teavitused tulevad n\u00fc\u00fcd ka k\u00e4sitsi lisatud liikide kohta, n\u00e4iteks j\u00e4\u00e4lind ja l\u00f5unatirk.' },
       { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Harulduste teated (Premium): Eestile uus liik, mega- ja superharuldused ning haruldused naabermaades. Teavitusel on linnu pilt. Teavituste v\u00e4ljal\u00fclitamine j\u00e4\u00e4b n\u00fc\u00fcd kehtima.' },
+      { date: '2026-12-24', ref: 'P210e', kind: 'patch', text: 'Rakenduse uuendamisel eemaldatakse seadme vana teavitustellimus, et teated ei tuleks topelt.' },
     ],
   },
   {

@@ -14031,6 +14031,7 @@ window.toggleNotification = async function(speciesName) {
       again = null;
       if(s && s.name && spotsOf(s.name)) openSpecies(s.name);
       else if(s && spots && spots.list[s.i]) openSpot(s.i);
+      sync();
     });
   }
   function back(){
@@ -14177,6 +14178,42 @@ window.toggleNotification = async function(speciesName) {
     if(ev.key !== 'Escape' || !isOn || document.querySelector('.bm-sim')) return;
     step();
   });
+  /* P216: the phone's back button does what the X does. Every open level (list, place, bird or circle, a window on top) has one history
+     entry { hs: level, pk: page entry } in this frame, so the page itself (Uudised) gets no popstate from them. Entries are added on a tap
+     only: Chrome's back button skips entries that were added without one. */
+  var moving = 0;
+  function onTop(){ return document.querySelector('.bm-sim') ? 1 : window.EBGuide && window.EBGuide.isOpen() ? 2 : 0; }
+  function level(){ return isOn ? 1 + (place ? 1 : 0) + (sel ? 1 : 0) + (onTop() ? 1 : 0) : 0; }
+  function pageKey(){ try{ return window.parent.navigation.currentEntry.key; }catch(e){ return ''; } }
+  function entry(){ var s = history.state; return s && s.hs && s.pk === pageKey() ? s.hs : 0; }
+  function go(n){
+    clearTimeout(moving);
+    moving = setTimeout(function(){ moving = 0; }, 500); // in case the browser never answers
+    history.go(n);
+  }
+  function sync(){
+    if(moving) return; // runs again when the browser has moved
+    var d = level(), h = entry(), pk = pageKey();
+    try{
+      if(d < h){ if(pk) go(d - h); } // closed with the X. Without pk an article could lie on top: leave the entry, Back passes it
+      else while(h < d) history.pushState({ hs: ++h, pk: pk }, '');
+    }catch(e){}
+  }
+  function up(){
+    var t = onTop();
+    if(t === 1) __bmSpeciesInfoClose();
+    else if(t === 2) window.EBGuide.close();
+    else step();
+  }
+  window.addEventListener('popstate', function(){
+    var h = entry(), fe = null;
+    if(moving){ clearTimeout(moving); moving = 0; sync(); return; }
+    try{ fe = window.frameElement; }catch(e){}
+    if(fe && getComputedStyle(fe).visibility === 'hidden'){ if(h) go(-h); return; } // another tab is open: leave the map as it is
+    for(var i = 0; i < 5 && level() > h; i++) up();
+    if(level() < h) go(level() - h); // Forward, or an entry left behind
+  });
+  ['click', 'keydown', 'input'].forEach(function(t){ document.addEventListener(t, function(){ setTimeout(sync, 0); }, true); });
 })();
 
 function rowHTML(obj) {

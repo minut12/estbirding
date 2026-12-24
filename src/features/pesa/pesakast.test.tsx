@@ -359,8 +359,8 @@ describe('Pesakast page', () => {
 
   it('shows the rarest find first, opens a find and sorts by date', async () => {
     server = sample({ rarities: [
-      { name: 'Veetallaja', date: '2026-05-23', county: 'P\u00e4rnu maakond', days: 2 },
-      { name: 'Halltsiitsitaja', date: '2025-06-06', county: 'Harju maakond', days: 2 },
+      { name: 'Veetallaja', date: '2026-05-23', county: 'P\u00e4rnu maakond', times: 4, days: 2 },
+      { name: 'Halltsiitsitaja', date: '2025-06-06', county: 'Harju maakond', times: 1, days: 1 },
     ] });
     render(<Page />);
     await openPage();
@@ -368,8 +368,10 @@ describe('Pesakast page', () => {
     const rarest = await button(/haruldasem leid/);
     expect(rarest.textContent).toContain('Halltsiitsitaja');
     expect(rarest.textContent).toContain('06.06.2025, Harjumaa');
-    const cards = () => screen.getAllByRole('button', { name: /vaatlejat\s*\d\d\.\d\d\.\d{4}$/ }).map((b) => b.textContent);
+    expect(rarest.textContent).toContain('N\u00e4htud 1 kord');
+    const cards = () => screen.getAllByRole('button', { name: /^\S+\s*N\u00e4htud \d+ kor\w+\s*\d\d\.\d\d\.\d{4}$/ }).map((b) => b.textContent);
     expect(cards()[0]).toContain('Halltsiitsitaja');
+    expect(cards()[0]).not.toContain('vaatlejat');
     fireEvent.click(await button('Uuemad ees'));
     expect(cards()[0]).toContain('Veetallaja');
     expect(screen.getByText('Punakurk-kaur')).toBeTruthy();
@@ -377,6 +379,7 @@ describe('Pesakast page', () => {
     fireEvent.click(await button(/^Veetallaja/));
     const sheet = await screen.findByRole('dialog', { name: 'Veetallaja' });
     expect(sheet.textContent).toContain('P\u00e4rnumaa');
+    expect(sheet.textContent).toContain('N\u00e4htud kokku4 korda');
     expect(sheet.textContent).toContain('356');
     await back();
     expect(screen.queryByRole('dialog')).toBeNull();

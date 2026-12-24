@@ -11,7 +11,7 @@ import {
   achievement, fetchRarityCounts, isRarest, isReading, missingRarities, rarestFirst,
   type Achievement, type PesakastData, type Rarity, type RarityCount,
 } from './pesakastData';
-import { countyName, dateText, nextLevelText, observersText, T, whenWhere } from './pesakastTexts';
+import { countyName, dateText, nextLevelText, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
 import { eggSprite, LEVEL_COLORS, Picture, ringColor } from './PesakastArt';
 
 /** Frame colours by the number of people who have recorded the species in Estonia. */
@@ -53,7 +53,8 @@ function Rarest({ find, observers, onOpen }: { find: Rarity; observers: number; 
         <span className="pk-font block text-[22px] leading-tight min-[901px]:text-[26px]" style={{ color: frameColor(observers) }}>{T.rarest}</span>
         <span className="mt-2 block text-[24px] font-bold leading-tight min-[901px]:text-[30px]">{find.name}</span>
         <span className="mt-2 block text-[16px] leading-snug">{T.rarestText} <b style={{ color: frameColor(observers) }}>{observersText(observers)}</b>.</span>
-        <span className="mt-1.5 block text-[14px] text-[#f0d8ac]">{whenWhere(find)}</span>
+        {!!find.times && <span className="mt-2 block text-[16px] font-bold">{seenTimesText(find.times)}</span>}
+        <span className="mt-1.5 block text-[14px] text-[#f0d8ac]">{T.firstSeen}: {whenWhere(find)}</span>
         {credit && <span className="mt-1.5 block text-[12px] text-[#f0d8ac]">{T.photo} {credit}</span>}
       </span>
     </button>
@@ -136,7 +137,7 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
               <button key={r.name} type="button" onClick={() => onOpenRarity(r.name)} className="pk-wood pk-card">
                 <BirdPhoto src={avatars[r.name]} observers={observers} />
                 <span className="mt-[18px] text-[15px] font-bold leading-tight">{r.name}</span>
-                {observers !== undefined && <span className="mt-1 text-[14px] text-[#ffe0a0]">{observersText(observers)}</span>}
+                {!!r.times && <span className="mt-1 text-[14px] text-[#ffe0a0]">{seenTimesText(r.times)}</span>}
                 <span className="text-[13px] leading-normal text-[#f0d8ac]">{dateText(r.date)}</span>
               </button>
             );
@@ -153,7 +154,6 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
               <li key={r.name} className="pk-wood pk-card pk-card-missing">
                 <BirdPhoto src={avatars[r.name]} />
                 <span className="mt-[18px] text-[15px] font-bold leading-tight">{r.name}</span>
-                <span className="mt-1 text-[14px] text-[#f0d8ac]">{observersText(r.observers)}</span>
               </li>
             ))}
           </ul>
@@ -169,6 +169,7 @@ export function RaritySheet({ data, counts, name }: { data: PesakastData; counts
   const find = data.rarities.find((r) => r.name === name);
   const observers = countOf(counts, name);
   const rows: [string, string][] = [];
+  if (find?.times) rows.push([T.timesSeen, timesText(find.times)]);
   if (find) rows.push([T.firstSeen, dateText(find.date)]);
   if (find?.county) rows.push([T.county, countyName(find.county)]);
   if (find?.days) rows.push([T.daysSeen, String(find.days)]);

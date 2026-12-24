@@ -17,8 +17,8 @@ export type AchievementId =
 export type PesakastState = 'no_name' | 'invalid_name' | 'loading' | 'busy' | 'failed' | 'not_found' | 'ok';
 /** period 0 = career, otherwise the year. */
 export type Claim = { id: string; period: number; level: number };
-/** One of the user's rarities: the first day, its county and the number of days. */
-export type Rarity = { name: string; date: string; county?: string | null; days?: number };
+/** One of the user's rarities: the first day, its county, all records (times) and the number of days. */
+export type Rarity = { name: string; date: string; county?: string | null; times?: number; days?: number };
 /** How many people have recorded a rarity in Estonia. */
 export type RarityCount = { name: string; observers: number; protected: boolean };
 type Def = { id: string; yearly: boolean; levels: number[] };

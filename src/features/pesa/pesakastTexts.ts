@@ -31,6 +31,7 @@ export const T = {
   missingText: 'Neid haruldusi on Eestis k\u00f5ige rohkem n\u00e4htud, aga sina veel mitte.',
   firstSeen: 'Esimest korda n\u00e4htud',
   county: 'Maakond',
+  timesSeen: 'N\u00e4htud kokku',
   daysSeen: 'Vaatlusp\u00e4evi',
   photo: 'Foto:',
   noRarities: 'Haruldasi linde sinu vaatlustes veel ei ole.',
@@ -209,4 +210,6 @@ export function nextLevelText(a: Achievement): string {
   return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : `${UP_TO[i]} on puudu ${amount(a.levels[i] - a.value, a.id)}`;
 }
 export const observersText = (n: number) => `${n} ${n === 1 ? 'vaatleja' : 'vaatlejat'}`;
+export const timesText = (n: number) => amount(n, 'lemmik');
+export const seenTimesText = (n: number) => `N\u00e4htud ${timesText(n)}`;
 export const whenWhere = (r: Rarity) => [dateText(r.date), r.county && countyName(r.county)].filter(Boolean).join(', ');

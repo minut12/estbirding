@@ -109,17 +109,32 @@ export async function photoLinks(paths: readonly string[]): Promise<Record<strin
   return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl && !d.error ? [[d.path, d.signedUrl]] : [])));
 }
 
-/** The big species photo with its author, from species_info (P120). */
-export async function speciesPhoto(ebirdCode: string | undefined, latin: string | undefined): Promise<SpeciesPhoto | null> {
-  const [column, value] = ebirdCode ? ['ebird_code', ebirdCode] : ['sci_name', latin ?? ''];
-  if (!value) return null;
-  const { data, error } = await db.from('species_info').select('photo_url,photo_credit,photo_license').eq(column, value).limit(1);
-  if (error) throw new FindError('network');
-  const row = ((data ?? []) as { photo_url: string | null; photo_credit: string | null; photo_license: string | null }[])[0];
-  if (!row?.photo_url?.startsWith('https://') || !row.photo_credit) return null;
-  return {
-    // iNaturalist: "large" is 1024 px wide, "medium" 500.
-    url: row.photo_url.replace(/(inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/)medium\./, '$1large.'),
-    credit: [row.photo_credit, row.photo_license?.toUpperCase()].filter(Boolean).join(', '),
+export type SpeciesKey = { readonly name: string; readonly ebirdCode?: string; readonly latin?: string };
+
+/** Photos with their authors from species_info (P120), by Estonian name. */
+export async function speciesPhotos(species: readonly SpeciesKey[]): Promise<Record<string, SpeciesPhoto>> {
+  const out: Record<string, SpeciesPhoto> = {};
+  const read = async (column: 'ebird_code' | 'sci_name', names: ReadonlyMap<string, string>) => {
+    const keys = [...names.keys()];
+    for (let i = 0; i < keys.length; i += 20) { // the API returns 25 rows at most
+      const { data, error } = await db.from('species_info')
+        .select(`${column},photo_url,photo_credit,photo_license`).in(column, keys.slice(i, i + 20));
+      if (error) throw new FindError('network');
+      for (const row of (data ?? []) as unknown as Record<string, string | null>[]) {
+        const name = names.get(row[column] ?? '');
+        if (!name || !row.photo_url?.startsWith('https://') || !row.photo_credit) continue;
+        out[name] = {
+          url: row.photo_url,
+          credit: [row.photo_credit, row.photo_license?.toUpperCase()].filter(Boolean).join(', '),
+        };
+      }
+    }
   };
+  await read('ebird_code', new Map(species.flatMap((s) => (s.ebirdCode ? [[s.ebirdCode, s.name] as const] : []))));
+  await read('sci_name', new Map(species.flatMap((s) => (!s.ebirdCode && s.latin ? [[s.latin, s.name] as const] : []))));
+  return out;
 }
+
+/** iNaturalist keeps the same photo 1024 px wide as "large"; the saved link is 500 px. */
+export const largePhoto = (url: string): string =>
+  url.replace(/(inaturalist-open-data\.s3\.amazonaws\.com\/photos\/\d+\/)medium\./, '$1large.');

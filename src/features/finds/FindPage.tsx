@@ -2,44 +2,24 @@
 // P219: one find on the whole screen: photo, place, four marks and the chat.
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bird, MapPin, Navigation, ShieldCheck } from 'lucide-react';
+import { Bird, Car, CircleX, Eye, Heart, MapPin, Navigation, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { FindChat } from './FindChat';
 import { BackButton } from './BackButton';
-import { errorText, factsText, levelLabel, whereText } from './findText';
-import { getFind, setMark, type FindDetail, type MarkKind } from './findsApi';
-import { useAvatars, useSpeciesPhoto } from './useBirdPictures';
+import { errorText, factsText, levelClass, levelLabel, sourceText, whereText } from './findText';
+import { getFind, largePhoto, setMark, type FindDetail, type MarkKind } from './findsApi';
+import { useAvatars, useSpeciesPhotos } from './useBirdPictures';
 
-const MARKS: readonly { readonly kind: MarkKind; readonly label: string }[] = [
-  { kind: 'like', label: 'Meeldib' },
-  { kind: 'going', label: 'Olen teel' },
-  { kind: 'seen', label: 'N\u00e4gin' },
-  { kind: 'missed', label: 'Ei leidnud' },
+const MARKS: readonly { readonly kind: MarkKind; readonly label: string; readonly icon: LucideIcon }[] = [
+  { kind: 'like', label: 'Meeldib', icon: Heart },
+  { kind: 'going', label: 'Olen teel', icon: Car },
+  { kind: 'seen', label: 'N\u00e4gin', icon: Eye },
+  { kind: 'missed', label: 'Ei leidnud', icon: CircleX },
 ];
 
-const ACTION = 'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-input bg-card text-[15px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-
-function Picture({ find }: { find: FindDetail }) {
-  const photo = useSpeciesPhoto(find.species);
-  const avatar = useAvatars()[find.species];
-  if (photo) {
-    return (
-      <>
-        <img src={photo.url} alt={find.species} className="h-full w-full object-cover object-[50%_42%]" />
-        <span className="absolute bottom-0 left-0 max-w-[60%] truncate rounded-tr-lg bg-[rgba(20,35,27,.78)] px-2 py-1 text-[11px] text-white">Foto: {photo.credit}</span>
-      </>
-    );
-  }
-  return (
-    <span className="grid h-full w-full place-items-center">
-      {avatar
-        ? <img src={avatar} alt={find.species} className="h-[168px] w-[168px] rounded-2xl object-cover" />
-        : <Bird className="h-16 w-16 text-white/70" aria-hidden="true" />}
-    </span>
-  );
-}
+const ACTION = 'flex h-[52px] items-center justify-center gap-2 rounded-2xl text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary';
 
 function Marks({ find }: { find: FindDetail }) {
   const client = useQueryClient();
@@ -53,8 +33,8 @@ function Marks({ find }: { find: FindDetail }) {
   });
   const shown = find.protected ? MARKS.slice(0, 1) : MARKS;
   return (
-    <div className="grid max-w-[560px] grid-cols-4 gap-2">
-      {shown.map(({ kind, label }) => {
+    <div className="grid max-w-[460px] grid-cols-4">
+      {shown.map(({ kind, label, icon: Icon }) => {
         const on = find.mine.includes(kind);
         return (
           <button
@@ -63,13 +43,18 @@ function Marks({ find }: { find: FindDetail }) {
             aria-pressed={on}
             disabled={find.blocked || (kind !== 'like' && !find.open)}
             onClick={() => { if (!mark.isPending) mark.mutate({ kind, on: !on }); }}
-            className={cn(
-              'flex h-[60px] flex-col items-center justify-center gap-0.5 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60',
-              on ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card',
-            )}
+            className="group flex flex-col items-center gap-1.5 rounded-2xl disabled:opacity-50 focus-visible:outline-none"
           >
-            <span className="text-lg font-bold leading-tight tabular-nums">{find[kind]}</span>
-            <span className="text-xs font-semibold leading-tight min-[360px]:text-[13px]">{label}</span>
+            <span className={cn(
+              'grid h-[58px] w-[58px] place-items-center rounded-full transition-[background-color,transform] duration-200 group-active:scale-95 group-focus-visible:ring-[3px] group-focus-visible:ring-foreground motion-reduce:transform-none motion-reduce:transition-none',
+              on ? 'bg-primary text-primary-foreground' : 'bg-card',
+            )}
+            >
+              <Icon className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-center text-[13px] leading-tight text-muted-foreground">
+              <b className="block text-[15px] font-bold tabular-nums text-foreground">{find[kind]}</b>{label}
+            </span>
           </button>
         );
       })}
@@ -84,6 +69,8 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
     queryFn: () => getFind(id),
     refetchInterval: 30_000,
   });
+  const photo = useSpeciesPhotos(find ? [find.species] : [])[find?.species ?? ''];
+  const avatar = useAvatars()[find?.species ?? ''];
 
   if (!find) {
     return (
@@ -108,49 +95,61 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
 
   const info = (
     <section className={cn('min-w-0', find.open && 'min-[901px]:row-span-2 min-[901px]:overflow-y-auto')}>
-      <div className="relative h-[236px] overflow-hidden bg-[#14231b] min-[901px]:h-[min(470px,56vh)]">
-        <Picture find={find} />
-        <span className="absolute left-3 top-[calc(12px+env(safe-area-inset-top))]"><BackButton overPhoto onClick={onBack} /></span>
-        <span className="absolute bottom-3 right-3 rounded-lg bg-[#14231b] px-2.5 py-1.5 text-sm font-bold text-white">{levelLabel(find)}</span>
+      <div className="relative h-[min(372px,52vh)] min-h-[250px] overflow-hidden bg-background min-[901px]:h-[min(520px,60vh)]">
+        {photo ? <img src={largePhoto(photo.url)} alt={find.species} className="h-full w-full object-cover object-[50%_35%]" />
+          : avatar ? <img src={avatar} alt={find.species} className="h-full w-full object-cover object-[50%_35%]" />
+            : <Bird className="mx-auto mt-20 h-20 w-20 text-white/40" aria-hidden="true" />}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(15,27,21,.25)_0%,rgba(15,27,21,0)_26%,rgba(15,27,21,0)_42%,rgba(15,27,21,.88)_84%,hsl(var(--background))_100%)]" />
+        <span className="absolute left-3.5 top-[calc(14px+env(safe-area-inset-top))]"><BackButton overPhoto onClick={onBack} /></span>
+        <span className="absolute right-3.5 top-[calc(19px+env(safe-area-inset-top))] rounded-full bg-primary px-3.5 py-2 text-sm font-extrabold leading-none text-primary-foreground">{levelLabel(find)}</span>
+        <div className="absolute inset-x-[18px] bottom-1.5 min-[901px]:inset-x-8">
+          <h1 className="max-w-[12ch] text-[38px] font-extrabold leading-[1.02] tracking-[-.025em] [overflow-wrap:anywhere] min-[901px]:max-w-none min-[901px]:text-[56px]">{find.species}</h1>
+          <p className="mt-2 text-[17px] font-semibold min-[901px]:text-xl">{whereText(find)}</p>
+        </div>
       </div>
-      <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3 min-[901px]:gap-4 min-[901px]:px-8 min-[901px]:py-6">
+      <div className="flex flex-col gap-4 px-[18px] pb-4 pt-1 min-[901px]:px-8 min-[901px]:pb-8">
         <div>
-          <h1 className="text-balance text-2xl font-bold leading-tight min-[901px]:text-[34px]">{find.species}</h1>
-          <p className="mt-0.5 text-base font-semibold min-[901px]:text-[19px]">{whereText(find)}</p>
-          <p className="mt-0.5 text-sm leading-normal text-foreground/75 min-[901px]:text-base">{factsText(find)}</p>
+          <p className="text-[15px] leading-normal">{factsText(find)}</p>
+          <p className="text-[13px] leading-normal text-muted-foreground">{sourceText(find)}.{photo && ` Foto: ${photo.credit}`}</p>
         </div>
         {!find.protected && (
-          <div className="flex max-w-[460px] gap-2">
-            <button
-              type="button"
-              className={ACTION}
-              onClick={() => navigate('/', { state: { estbirding: { activeTab: 'kaart', mapId: 'rariliin', focusSpecies: find.species } } })}
-            >
-              <MapPin className="h-[18px] w-[18px]" aria-hidden="true" />N&auml;ita kaardil
-            </button>
+          <div className="flex max-w-[460px] gap-2.5">
             {find.lat !== null && find.lon !== null && (
-              <a className={ACTION} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${find.lat},${find.lon}`}>
-                <Navigation className="h-[18px] w-[18px]" aria-hidden="true" />Juhata kohale
+              <a className={cn(ACTION, 'flex-[1.5] bg-foreground font-extrabold text-background')} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${find.lat},${find.lon}`}>
+                <Navigation className="h-5 w-5" aria-hidden="true" />Juhata kohale
               </a>
             )}
+            <button
+              type="button"
+              aria-label="N&auml;ita kaardil"
+              className={cn(ACTION, 'flex-1 bg-card font-bold')}
+              onClick={() => navigate('/', { state: { estbirding: { activeTab: 'kaart', mapId: 'rariliin', focusSpecies: find.species } } })}
+            >
+              <MapPin className="h-5 w-5" aria-hidden="true" />Kaart
+            </button>
           </div>
         )}
         <Marks find={find} />
         {find.protected ? (
-          <div className="mt-2 flex max-w-[560px] gap-3 rounded-xl bg-amber-100 p-3.5 text-amber-950">
-            <ShieldCheck className="h-[22px] w-[22px] shrink-0" aria-hidden="true" />
+          <div className="mt-2 flex max-w-[560px] gap-3 rounded-2xl bg-card p-4">
+            <ShieldCheck className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
             <div>
               <h2 className="text-base font-bold">Kaitsealune liik</h2>
               <p className="mt-1 text-[15px] leading-normal">N&auml;itame ainult maakonda. Vestlust ja pilte siin ei ole, sest need v&otilde;iksid koha avaldada.</p>
             </div>
           </div>
         ) : !find.open && (
-          <p className="mt-2 text-[15px] text-foreground/75">Vestlus on suletud ja s&otilde;numid kustutatud.</p>
+          <p className="mt-2 text-[15px] text-muted-foreground">Vestlus on suletud ja s&otilde;numid kustutatud.</p>
         )}
       </div>
     </section>
   );
 
-  if (!find.open) return <div className="h-full overflow-y-auto overscroll-contain"><div className="mx-auto max-w-[900px]">{info}</div></div>;
-  return <FindChat find={find} info={info} />;
+  return (
+    <div className={cn('h-full', levelClass(find))}>
+      {find.open ? <FindChat find={find} info={info} /> : (
+        <div className="h-full overflow-y-auto overscroll-contain"><div className="mx-auto max-w-[900px]">{info}</div></div>
+      )}
+    </div>
+  );
 }

@@ -38,7 +38,7 @@ export function FindsScreen({ route }: { route: FindsRoute }) {
   };
 
   return (
-    <div ref={box} tabIndex={-1} className="fixed inset-x-0 top-0 z-50 h-[100dvh] bg-background text-foreground outline-none">
+    <div ref={box} tabIndex={-1} className="finds-look fixed inset-x-0 top-0 z-50 h-[100dvh] bg-background outline-none">
       {role === null ? (
         <div className="flex h-full flex-col items-center justify-center gap-3">
           <p role="status">Laadin&hellip;</p>
@@ -47,7 +47,7 @@ export function FindsScreen({ route }: { route: FindsRoute }) {
         </div>
       ) : !isAdmin && !hasPermission(PERMISSIONS.alertGroups) ? (
         <div className="mx-auto flex h-full max-w-md flex-col items-start justify-center gap-3 p-6">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700"><Lock className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-card text-primary"><Lock className="h-5 w-5" aria-hidden="true" /></span>
           <h1 className="text-2xl font-bold">Harulduste leiud</h1>
           <p className="text-base text-foreground/80">Premiumiga n&auml;ed k&otilde;iki mega- ja superharuldusi ning Eestile uusi liike ja saad teiste vaatlejatega vestelda. Tellimine tuleb peagi.</p>
           <Button className="mt-2 min-h-11 w-full" onClick={back}>Tagasi</Button>

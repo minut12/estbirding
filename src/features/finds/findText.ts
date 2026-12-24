@@ -25,7 +25,20 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const levelLabel = (f: Pick<Find, 'groups'>): string =>
   f.groups.includes('new') ? 'Eestile uus liik' : f.groups.includes('mega') ? 'Megaharuldus' : 'Superharuldus';
 
-export const sourceLabel = (f: Pick<Find, 'src'>): string => (f.src === 'ebird' ? 'eBird' : 'Elurikkus');
+export const sourceText = (f: Pick<Find, 'src'>): string =>
+  f.src === 'ebird' ? 'Kinnitamata. Allikas: eBird' : 'Allikas: Elurikkus';
+
+/** Colours of the level, see .finds-look in index.css. */
+export const levelClass = (f: Pick<Find, 'groups'>): string =>
+  f.groups.includes('new') ? 'finds-new' : f.groups.includes('mega') ? 'finds-mega' : '';
+
+const MONTHS_UNTIL = ['jaanuarini', 'veebruarini', 'm\u00e4rtsini', 'aprillini', 'maini', 'juunini', 'juulini', 'augustini', 'septembrini', 'oktoobrini', 'novembrini', 'detsembrini'];
+
+/** The chat is open through the third day after the last sighting: "avatud 27. detsembrini". */
+export const openUntil = (f: Pick<Find, 'last'>): string => {
+  const day = shiftDay(f.last, 3);
+  return `avatud ${Number(day.slice(8))}. ${MONTHS_UNTIL[Number(day.slice(5, 7)) - 1]}`;
+};
 
 /** "Laok\u00fcla, Harju maakond". Some places start with their county already. */
 export const whereText = (f: Pick<Find, 'place' | 'county'>): string => {
@@ -33,9 +46,12 @@ export const whereText = (f: Pick<Find, 'place' | 'county'>): string => {
   return [place, f.county].filter(Boolean).join(', ') || 'Asukoht teadmata';
 };
 
-/** The grey line of the find page: when, how many, by how many, from where. */
+/** For the small tiles: "Laok\u00fcla, Harjumaa". */
+export const whereShort = (f: Pick<Find, 'place' | 'county'>): string => whereText(f).replace(/ maakond$/, 'maa');
+
+/** The grey line of the find page: when, how many, by how many. */
 export const factsText = (f: Find, now: Date = new Date()): string => {
-  if (f.protected) return `Viimati n\u00e4htud ${relDay(f.last, now)}. Allikas: ${sourceLabel(f)}`;
+  if (f.protected) return `Viimati n\u00e4htud ${relDay(f.last, now)}`;
   // Midnight means that the observer gave no time.
   const at = f.time && isoDay(new Date(f.time)) === f.last ? clock(f.time) : '00.00';
   const parts = [
@@ -43,7 +59,7 @@ export const factsText = (f: Find, now: Date = new Date()): string => {
     f.birds ? count(f.birds, 'lind', 'lindu') : '',
     f.observers ? count(f.observers, 'vaatleja', 'vaatlejat') : '',
   ].filter(Boolean);
-  return `${parts.join(', ')}. ${f.src === 'ebird' ? 'Kinnitamata. ' : ''}Allikas: ${sourceLabel(f)}`;
+  return parts.join(', ');
 };
 
 /** The dates of a find in the list. */

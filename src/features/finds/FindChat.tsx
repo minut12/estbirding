@@ -11,7 +11,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { NicknameSheet } from './NicknameSheet';
-import { errorText, messageTime } from './findText';
+import { errorText, messageTime, openUntil } from './findText';
 import {
   blockAuthor, deleteMessage, getMessages, photoLinks, reportMessage, sendMessage, uploadPhoto, type FindDetail, type FindMessage,
 } from './findsApi';
@@ -22,6 +22,10 @@ type Ask = { readonly kind: AskKind; readonly message: FindMessage };
 const NO_MESSAGES: readonly FindMessage[] = [];
 const TOP = { position: 'top-center' } as const; // the message box is at the bottom
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+const FACES = ['#8fd694', '#ffc76b', '#8ecbff', '#f5a3c7', '#c9b6ff', '#7fe0d0'] as const;
+/** The same nickname always gets the same colour. */
+const faceColor = (name: string): string => FACES[[...name].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) % 9973, 7) % FACES.length];
 
 const HOUR = 3_600_000;
 
@@ -57,17 +61,22 @@ type MessageProps = {
 
 function Message({ message: m, admin, link, onOpenPhoto, onReport, onAsk, onUnblock }: MessageProps) {
   return (
-    <li className={cn('flex items-end gap-0.5', m.mine && 'flex-row-reverse')}>
-      <div className="min-w-0 max-w-[262px]">
-        <div className={cn('mb-[3px] text-[13px] text-foreground/75', m.mine && 'text-right')}>
-          <b className="font-semibold text-foreground">{m.mine ? 'Sina' : m.name}</b> {messageTime(m.at)}
-        </div>
-        <div className={cn('rounded-xl border px-3 py-2 text-[15px] leading-snug', m.mine ? 'border-primary/25 bg-primary/15' : 'border-border bg-card', m.hidden && 'opacity-60')}>
+    <li className={cn('flex items-end', m.mine && 'flex-row-reverse')}>
+      {!m.mine && (
+        <span aria-hidden="true" style={{ backgroundColor: faceColor(m.name) }} className="mr-2.5 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-[#10201a]">
+          {m.name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0 max-w-[252px]">
+        <div className={cn('rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug', m.mine ? 'rounded-br-[4px] bg-[#28503c]' : 'rounded-bl-[4px] bg-card', m.hidden && 'opacity-60')}>
+          <div className="mb-[3px] text-[13px] text-muted-foreground">
+            <b className="font-bold" style={m.mine ? undefined : { color: faceColor(m.name) }}>{m.mine ? 'Sina' : m.name}</b> {messageTime(m.at)}
+          </div>
           {m.photo && (
             <button type="button" onClick={onOpenPhoto} disabled={!link} aria-label="Ava pilt suurelt" className={cn('block overflow-hidden rounded-lg', FOCUS, m.body && 'mb-2')}>
               {link
-                ? <img src={link} alt={`Pilt, ${m.name}`} className="h-[132px] w-[200px] max-w-full object-cover" />
-                : <span className="block h-[132px] w-[200px] max-w-full bg-muted" />}
+                ? <img src={link} alt={`Pilt, ${m.name}`} className="h-[132px] w-[208px] max-w-full object-cover" />
+                : <span className="block h-[132px] w-[208px] max-w-full bg-accent" />}
             </button>
           )}
           <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</span>
@@ -79,10 +88,10 @@ function Message({ message: m, admin, link, onOpenPhoto, onReport, onAsk, onUnbl
         )}
       </div>
       <DropdownMenu>
-        <DropdownMenuTrigger aria-label={m.mine ? 'S\u00f5numi valikud' : `S\u00f5numi valikud, ${m.name}`} className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground/65', FOCUS)}>
+        <DropdownMenuTrigger aria-label={m.mine ? 'S\u00f5numi valikud' : `S\u00f5numi valikud, ${m.name}`} className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground', FOCUS)}>
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="finds-look">
           {!m.mine && <DropdownMenuItem className="min-h-11" disabled={m.reported} onSelect={onReport}>{m.reported ? 'Oled sellest teatanud' : 'Teata sobimatust s\u00f5numist'}</DropdownMenuItem>}
           {(m.mine || admin) && <DropdownMenuItem className="min-h-11" onSelect={() => onAsk('delete')}>Kustuta s&otilde;num</DropdownMenuItem>}
           {admin && !m.mine && (m.blocked
@@ -191,19 +200,18 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
     <div className="flex h-full flex-col min-[901px]:grid min-[901px]:grid-cols-[minmax(0,1fr)_440px] min-[901px]:grid-rows-[minmax(0,1fr)_auto]">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain min-[901px]:contents">
         {info}
-        <section aria-labelledby="find-chat" className="flex flex-col gap-2.5 border-t border-border bg-muted px-4 py-3 min-[901px]:overflow-y-auto min-[901px]:border-l min-[901px]:border-t-0 min-[901px]:p-5">
+        <section aria-labelledby="find-chat" className="flex flex-col gap-3 border-t border-border px-[18px] py-3.5 min-[901px]:overflow-y-auto min-[901px]:border-l min-[901px]:border-t-0 min-[901px]:p-5">
           <div>
-            <h2 id="find-chat" className="text-[17px] font-bold">Vestlus</h2>
-            <p className="mt-0.5 text-[13px] leading-snug text-foreground/75">Suletakse 3 p&auml;eva p&auml;rast viimast vaatlust, siis s&otilde;numid kustuvad.</p>
+            <h2 id="find-chat" className="text-lg font-extrabold">Vestlus <span className="text-[13px] font-medium text-muted-foreground">{openUntil(find)}</span></h2>
             {find.nickname && !find.blocked && (
-              <p className="text-[13px] text-foreground/75">
+              <p className="text-[13px] text-muted-foreground">
                 Sinu h&uuml;&uuml;dnimi on {find.nickname}.{' '}
                 <button type="button" className={cn('min-h-8 font-semibold text-primary underline underline-offset-2', FOCUS)} onClick={() => setNaming(true)}>Muuda</button>
               </p>
             )}
           </div>
           {messages.length > 0 ? (
-            <ul role="log" aria-label="S&otilde;numid" className="flex flex-col gap-2.5">
+            <ul role="log" aria-label="S&otilde;numid" className="flex flex-col gap-3">
               {messages.map((m) => (
                 <Message
                   key={m.id}
@@ -218,7 +226,7 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
               ))}
             </ul>
           ) : (
-            <p role="status" className="py-6 text-center text-[15px] text-foreground/75">
+            <p role="status" className="py-6 text-center text-[15px] text-muted-foreground">
               {isPending ? <>Laadin&hellip;</> : error ? errorText(error) : <>Kirjuta esimesena, kus lind praegu on.</>}
             </p>
           )}
@@ -226,11 +234,11 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
         </section>
       </div>
 
-      <div className="border-t border-border bg-card px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2.5 min-[901px]:border-l">
+      <div className="border-border bg-background px-3.5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2.5 min-[901px]:border-l">
         {find.blocked ? (
           <p className="py-2 text-center text-[15px]">{errorText({ code: 'blocked' })}</p>
         ) : !find.nickname ? (
-          <button type="button" onClick={() => setNaming(true)} className={cn('h-12 w-full rounded-xl border border-input bg-background px-3.5 text-left text-base text-foreground/75', FOCUS)}>Kirjuta s&otilde;num</button>
+          <button type="button" onClick={() => setNaming(true)} className={cn('h-[50px] w-full rounded-full bg-card px-[18px] text-left text-base text-muted-foreground', FOCUS)}>Kirjuta s&otilde;num</button>
         ) : (
           <form onSubmit={(e) => { void send(e); }}>
             {preview && (
@@ -241,11 +249,8 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
                 </button>
               </div>
             )}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
-              <button type="button" aria-label="Lisa pilt" disabled={busy} onClick={() => file.current?.click()} className={cn('grid h-12 w-11 shrink-0 place-items-center rounded-xl text-primary disabled:opacity-50', FOCUS)}>
-                <Camera className="h-[22px] w-[22px]" aria-hidden="true" />
-              </button>
               <input
                 ref={input}
                 aria-label="Kirjuta s&otilde;num"
@@ -256,9 +261,12 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
                 maxLength={500}
                 autoComplete="off"
                 enterKeyHint="send"
-                className={cn('h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3.5 text-base placeholder:text-foreground/70', FOCUS)}
+                className={cn('h-[50px] min-w-0 flex-1 rounded-full bg-card px-[18px] text-base placeholder:text-muted-foreground', FOCUS)}
               />
-              <button type="submit" aria-label="Saada" aria-busy={busy} disabled={busy || (!text.trim() && !photo)} className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50', FOCUS)}>
+              <button type="button" aria-label="Lisa pilt" disabled={busy} onClick={() => file.current?.click()} className={cn('grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-card disabled:opacity-50', FOCUS)}>
+                <Camera className="h-[22px] w-[22px]" aria-hidden="true" />
+              </button>
+              <button type="submit" aria-label="Saada" aria-busy={busy} disabled={busy || (!text.trim() && !photo)} className={cn('grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-50', FOCUS)}>
                 <Send className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
@@ -280,7 +288,7 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
       )}
 
       <AlertDialog open={!!ask} onOpenChange={(open) => { if (!open) setAsk(null); }}>
-        <AlertDialogContent className="max-w-[340px] rounded-2xl">
+        <AlertDialogContent className="finds-look max-w-[340px] rounded-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{ask?.kind === 'block' ? <>Kas blokeerida {ask.message.name}?</> : <>Kas kustutada s&otilde;num?</>}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -288,7 +296,7 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-11">Loobu</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-11 bg-transparent">Loobu</AlertDialogCancel>
             <AlertDialogAction className="min-h-11" onClick={confirmAsk}>{ask?.kind === 'block' ? 'Blokeeri' : 'Kustuta'}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

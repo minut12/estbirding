@@ -118,3 +118,28 @@ html, body, #root {
   height: 100%;
   margin: 0;
 }
+
+/* P219b: the rarity finds are dark in both themes, with the rarity level as the one bright colour. */
+.finds-look {
+  --background: 150 29% 8%;
+  --foreground: 96 22% 95%;
+  --card: 146 23% 14%;
+  --card-foreground: 96 22% 95%;
+  --popover: 146 21% 18%;
+  --popover-foreground: 96 22% 95%;
+  --muted: 146 23% 14%;
+  --muted-foreground: 141 13% 74%;
+  --accent: 146 20% 24%;
+  --accent-foreground: 96 22% 95%;
+  --border: 146 18% 23%;
+  --input: 146 15% 33%;
+  --destructive: 8 100% 77%;
+  --destructive-foreground: 11 61% 7%;
+  --primary: 7 100% 67%;
+  --primary-foreground: 11 61% 7%;
+  --ring: 7 100% 67%;
+  color: hsl(var(--foreground));
+  color-scheme: dark;
+}
+.finds-mega { --primary: 256 100% 81%; --primary-foreground: 264 45% 8%; --ring: 256 100% 81%; }
+.finds-new { --primary: 44 90% 61%; --primary-foreground: 40 60% 8%; --ring: 44 90% 61%; }

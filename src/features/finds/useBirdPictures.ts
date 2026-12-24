@@ -1,9 +1,9 @@
 // src/features/finds/useBirdPictures.ts
 // P219: avatars by Estonian name, from the app's own cache; loaded once when the push opened the app on an empty cache.
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchSharedAvatars, getMergedAvatars, type AvatarMap } from '@/lib/avatar-storage';
 import { getSpeciesMeta } from '@/lib/speciesMeta';
-import { speciesPhoto, type SpeciesPhoto } from './findsApi';
+import { speciesPhotos, type SpeciesPhoto } from './findsApi';
 
 export function useAvatars(): AvatarMap {
   const { data } = useQuery({
@@ -17,15 +17,18 @@ export function useAvatars(): AvatarMap {
   return data ?? {};
 }
 
-export function useSpeciesPhoto(species: string | undefined): SpeciesPhoto | null {
+/** Bigger photos by Estonian name. Species without one get their avatar. */
+export function useSpeciesPhotos(names: readonly string[]): Record<string, SpeciesPhoto> {
+  const wanted = [...new Set(names)].sort();
   const { data } = useQuery({
-    queryKey: ['find-photo', species],
-    queryFn: () => {
-      const meta = getSpeciesMeta(species ?? '');
-      return speciesPhoto(meta.ebirdCode, meta.scientificName);
-    },
-    enabled: !!species,
+    queryKey: ['find-species-photos', wanted],
+    queryFn: () => speciesPhotos(wanted.map((name) => {
+      const meta = getSpeciesMeta(name);
+      return { name, ebirdCode: meta.ebirdCode, latin: meta.scientificName };
+    })),
+    enabled: wanted.length > 0,
     staleTime: Infinity,
+    placeholderData: keepPreviousData,
   });
-  return data ?? null;
+  return data ?? {};
 }

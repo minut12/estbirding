@@ -32,7 +32,7 @@ export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps)
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent side="bottom" className="mx-auto max-w-2xl rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+      <SheetContent side="bottom" className="finds-look mx-auto max-w-2xl rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
         <form onSubmit={(e) => { void save(e); }} className="flex flex-col gap-3.5">
           <div>
             <SheetTitle className="text-left text-[21px] font-bold">Vali h&uuml;&uuml;dnimi</SheetTitle>
@@ -53,6 +53,7 @@ export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps)
           <p id="nickname-problem" role="alert" className="text-sm text-destructive empty:hidden">{problem}</p>
           <p className="text-sm leading-normal text-foreground/75">
             Ole viisakas. &Auml;ra avalda pesakohti ega kaitsealuste liikide asukohti. Sobimatust s&otilde;numist saab teatada.
+            S&otilde;numid ja pildid kustuvad, kui vestlus suletakse.
           </p>
           <Button type="submit" className="h-[50px] rounded-xl text-[17px]" disabled={saving || name.trim().length < 2}>
             {current ? 'Salvesta' : 'Salvesta ja kirjuta'}

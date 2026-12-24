@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datesText, errorText, factsText, levelLabel, messageTime, statusText, whereText } from './findText';
+import { datesText, errorText, factsText, levelLabel, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
 import { findsRoute } from './findsRoute';
 import { FindError, type Find } from './findsApi';
 
@@ -12,9 +12,9 @@ const find = (over: Partial<Find> = {}): Find => ({
 
 describe('find texts', () => {
   it('shows day, Tallinn clock, birds, observers and source', () => {
-    expect(factsText(find(), NOW)).toBe('T\u00e4na kell 11.20, 1 lind, 19 vaatlejat. Allikas: Elurikkus');
-    expect(factsText(find({ last: '2026-12-23', time: null, birds: 2, observers: 1 }), NOW)).toBe('Eile, 2 lindu, 1 vaatleja. Allikas: Elurikkus');
-    expect(factsText(find({ src: 'ebird', time: null, birds: null, observers: null }), NOW)).toBe('T\u00e4na. Kinnitamata. Allikas: eBird');
+    expect(factsText(find(), NOW)).toBe('T\u00e4na kell 11.20, 1 lind, 19 vaatlejat');
+    expect(factsText(find({ last: '2026-12-23', time: null, birds: 2, observers: 1 }), NOW)).toBe('Eile, 2 lindu, 1 vaatleja');
+    expect(factsText(find({ src: 'ebird', time: null, birds: null, observers: null }), NOW)).toBe('T\u00e4na');
   });
   it('leaves out a midnight clock (the observer gave no time)', () => {
     expect(factsText(find({ time: '2026-12-23T22:00:00+00:00' }), NOW)).not.toContain('kell');
@@ -25,12 +25,19 @@ describe('find texts', () => {
   it('says only the day and source for a protected species', () => {
     const f = find({ protected: true, open: false, place: null, county: 'Rapla maakond' });
     expect(whereText(f)).toBe('Rapla maakond');
-    expect(factsText(f, NOW)).toBe('Viimati n\u00e4htud t\u00e4na. Allikas: Elurikkus');
+    expect(factsText(f, NOW)).toBe('Viimati n\u00e4htud t\u00e4na');
     expect(statusText(f)).toBe('Kaitsealune liik');
   });
   it('names the county once and survives an unknown place', () => {
     expect(whereText(find({ place: 'Harju maakond, Keila linn' }))).toBe('Keila linn, Harju maakond');
     expect(whereText(find({ place: null, county: null }))).toBe('Asukoht teadmata');
+  });
+  it('says where it comes from and how long the chat is open', () => {
+    expect(sourceText(find())).toBe('Allikas: Elurikkus');
+    expect(sourceText(find({ src: 'ebird' }))).toBe('Kinnitamata. Allikas: eBird');
+    expect(openUntil(find())).toBe('avatud 27. detsembrini');
+    expect(openUntil(find({ last: '2026-12-30' }))).toBe('avatud 2. jaanuarini');
+    expect(whereShort(find({ county: 'L\u00e4\u00e4ne-Viru maakond' }))).toBe('Laok\u00fcla, L\u00e4\u00e4ne-Virumaa');
   });
   it('gives list dates and status', () => {
     expect(datesText(find(), NOW)).toBe('T\u00e4na, 19 vaatlejat');

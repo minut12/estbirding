@@ -11744,6 +11744,7 @@ function __bmRestrictedPinOk(key, p){
   try {
     if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return false;
     if (!/centroid/i.test(String(p.coords_source || p.coordsSource || ''))) return false;
+    if (window.__appPermissions && window.__appPermissions.hiddenPins === true) return true; // P209c2: admins see every hidden-location species
     var m = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : null;
     return !!(m && __bmIsMegaOrSuper(m.rarityLevel));
   } catch (e) { return false; }
@@ -16529,7 +16530,9 @@ var __sharedDefaults = {};
         }
       }
       if(type === 'APP_PERMISSIONS' && ev.data.permissions && typeof ev.data.permissions === 'object'){
+        var hadHiddenPins = !!(window.__appPermissions || {}).hiddenPins;
         window.__appPermissions = Object.assign({}, window.__appPermissions || {}, ev.data.permissions || {});
+        if (hadHiddenPins !== !!window.__appPermissions.hiddenPins) { try{ rebuildAllMarkers(); }catch(e){} }
         springEditRowKey = null;
         try{ render(); }catch(e){}
         try{ renderSpringPanel(); }catch(e){}

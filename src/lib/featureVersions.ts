@@ -158,6 +158,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liigiinfo, k\u00f5igi liikide akna ja suure foto' },
+      { date: '2026-12-24', ref: 'P209c2', kind: 'minor', text: 'Administraator n\u00e4eb peidetud asukohaga liike valla v\u00f5i maakonna keskpunktis' },
     ],
   },
   {

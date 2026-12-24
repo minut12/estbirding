@@ -308,9 +308,10 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
       type: 'APP_PERMISSIONS',
       permissions: {
         kevadranneEdit: canEditKevadranne,
+        hiddenPins: isAdmin, // P209c2: pin at the municipality/county centre when Elurikkus hides the place
       },
     });
-  }, [canEditKevadranne, sendToIframe]);
+  }, [canEditKevadranne, isAdmin, sendToIframe]);
   const sendFeatureFlagsToIframe = useCallback(() => {
     sendToIframe({
       type: 'APP_FEATURE_FLAGS',

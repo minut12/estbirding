@@ -1,0 +1,2 @@
+-- P220e: read the rare birds of the BirdWeather stations every 3 hours at :12 UTC (about 3 requests a run).
+select cron.schedule('m7-birdweather-refresh', '12 */3 * * *', $$select public.m7_call_ef('birdweather-refresh', '{}')$$);

@@ -132,7 +132,7 @@ function CountySheet({ row, data, year, whole, over }: CountySheetProps) {
       )}
       {asks && !missing.data && <ListNote failed={missing.isLoadingError} onRetry={() => { void missing.refetch(); }} />}
       {asks && missing.data?.length === 0 && <p className="mt-4 text-[15px]">{T.countyNothing}</p>}
-      <BirdGrid title={T.unseen} text={year ? countyUnseenYearText(year) : T.countyUnseen} names={asks ? missing.data ?? [] : []} frame="#7b6148" tone={LEVEL_COLORS[3]} />
+      <BirdGrid title={T.unseen} text={year ? countyUnseenYearText(year) : T.countyUnseen} names={asks ? missing.data ?? [] : []} frame="#7b6148" tone={LEVEL_COLORS[3]} explain />
       <BirdGrid title={T.onlyHere} text={year ? onlyHereYearText(year) : T.onlyHereText} names={whole ? card?.only ?? [] : []} frame={LEVEL_COLORS[3]} tone={LEVEL_COLORS[3]} />
     </>
   );

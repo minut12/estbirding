@@ -14,11 +14,13 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(),
   save: vi.fn(),
   name: 'Mari Mets',
+  full: false,
 }));
 vi.mock('@/features/auth/AuthContext', () => ({ useAuth: () => h.auth }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc } }));
 vi.mock('@/lib/elurikkusObserver', () => ({ ELURIKKUS_OBSERVER_SAVED_EVENT: 'saved', loadElurikkusObserver: () => h.name, saveElurikkusObserver: h.save }));
 vi.mock('@/features/finds/useBirdPictures', () => ({ useAvatars: () => ({ Veetallaja: 'https://x/v.webp' }), useSpeciesPhotos: () => ({}) }));
+vi.mock('@/lib/speciesMeta', () => ({ loadSpeciesMeta: () => { if (h.full) throw new Error('quota'); return { 'Laaner\u00e4hn': { name: 'Laaner\u00e4hn', rarityLevel: 'mega' }, 'V\u00e4\u00e4nkael': { name: 'V\u00e4\u00e4nkael', rarityLevel: 'rare' }, 'Mustr\u00e4hn': { name: 'Mustr\u00e4hn', rarityLevel: 'none' } }; } }));
 vi.mock('@/features/settings/SettingsTab', () => ({ default: () => <p>seaded</p> }));
 
 const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
@@ -461,6 +463,33 @@ describe('Pesakast page', () => {
     await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2'));
     expect(sheet.textContent).toContain('Merikotkani on puudu 1 liik');
     expect(sheet.textContent).toMatch(/Mustr\u00e4hn.*Laaner\u00e4hn.*N\u00e4htud 1.*V\u00e4\u00e4nkael/);
+  });
+
+  it('marks the rare species like the maps do and explains the marks in the list', async () => {
+    server = sample({ claims: [claim('rahnid', 3)] });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/^R\u00e4hnid/));
+    const sheet = await screen.findByRole('dialog', { name: 'R\u00e4hnid' });
+    await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2MRPeaaegu v\u00f5imatu leida')); // only the level in the list, not R
+    const bird = (name: string) => [...sheet.querySelectorAll('li')].find((li) => li.textContent?.includes(name))?.textContent;
+    expect(bird('Laaner\u00e4hn')).toBe('MRLaaner\u00e4hn, Peaaegu v\u00f5imatu leida');
+    expect(bird('Mustr\u00e4hn')).toBe('Mustr\u00e4hn');
+    expect(bird('V\u00e4\u00e4nkael')).toBe('RV\u00e4\u00e4nkael, Haruldane'); // seen, without the explanation
+    expect(within(sheet).getAllByText('MR')).toHaveLength(2);
+    expect(within(sheet).getAllByText('R')).toHaveLength(1);
+  });
+
+  it('shows the birds without marks when the storage is full', async () => {
+    h.full = true;
+    try {
+      server = sample({ claims: [claim('rahnid', 3)] });
+      render(<Page />);
+      await openPage();
+      fireEvent.click(await button(/^R\u00e4hnid/));
+      const sheet = await screen.findByRole('dialog', { name: 'R\u00e4hnid' });
+      await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2Mustr\u00e4hnLaaner\u00e4hn'));
+    } finally { h.full = false; }
   });
 
   it('says so when the species list does not load, and asks again', async () => {

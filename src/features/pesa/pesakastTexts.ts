@@ -47,6 +47,7 @@ export const T = {
   anyCounts: 'Loeb iga liik, mida sa pole veel n\u00e4inud.',
   commonFirst: 'Eespool on need, keda Eestis k\u00f5ige rohkem n\u00e4hakse.',
   countyUnseen: 'Teised on neid siin n\u00e4inud, sina veel mitte. Eespool on k\u00f5ige tavalisemad.',
+  rarityLevel: { rare: 'Haruldane', super: 'V\u00e4ga haruldane', mega: 'Peaaegu v\u00f5imatu leida' },
   countyNothing: 'Uusi liike meil siin praegu n\u00e4idata ei ole.',
   favouritePlaces: 'Kus n\u00e4htud',
   unknownCounty: 'Maakond teadmata',

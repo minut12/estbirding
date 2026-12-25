@@ -80,7 +80,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
       {!species.data && hasSpeciesList(data, a.id) && (
         <ListNote failed={species.isLoadingError} onRetry={() => { void species.refetch(); }} />
       )}
-      <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} />
+      <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} explain />
       <ul className="mt-4 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
         {a.levels.map((need, i) => {
           const status = levelStatus(a, i + 1, data.year);

@@ -742,6 +742,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P218h', kind: 'major', text: 'Pesakasti tasemed on n\u00fc\u00fcd linnud p\u00f6ialpoisist merikotkani, aasta vaates on sinu linnuaasta piltidega ja maakonnad on m\u00e4ngukaart.' },
       { date: '2026-12-25', ref: 'P218i', kind: 'minor', text: 'Pesakastis on 28 linnur\u00fchma, iga r\u00fchm n\u00e4itab piltidega, keda sul veel n\u00e4ha on, ja maakonnas on ka kaitsealused liigid nimega.' },
       { date: '2026-12-25', ref: 'P218j', kind: 'minor', text: 'Minu liigid maakonniti n\u00e4itab iga maakonna kohta, keda sul seal veel n\u00e4ha on, ning Lemmiklind \u00fctleb, kes see on, mitu korda ja kus n\u00e4htud.' },
+      { date: '2026-12-25', ref: 'P218k', kind: 'minor', text: 'Pesakasti linnupiltidel on haruldastel liikidel m\u00e4rk R, SR v\u00f5i MR nagu kaardil, koos selgitusega.' },
     ],
   },
   {

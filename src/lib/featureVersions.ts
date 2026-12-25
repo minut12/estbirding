@@ -269,6 +269,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-10-11', ref: 'P123', kind: 'patch', text: 'Piilparti ei n\u00e4idata enam ameerika piilpardina' },
       { date: '2026-11-21', ref: 'P185', kind: 'minor', text: 'Pinnid n\u00e4itavad vaatluse v\u00e4rskust: t\u00e4nased ja eilsed r\u00f5ngaga, vanemad tuhmimad; v\u00e4rskemad pinnid on pealmised' },
       { date: '2026-11-23', ref: 'P186b', kind: 'patch', text: 'Vanemad pinnid tuhmuvad ainult 7 p\u00e4eva filtriga' },
+      { date: '2026-12-25', ref: 'P210d', kind: 'minor', text: 'R\u00e4ndeajal uuenevad eBirdi vaatlused 6 korda p\u00e4evas, muul ajal 3 korda' },
     ],
   },
   {

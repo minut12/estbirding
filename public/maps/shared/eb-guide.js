@@ -49,6 +49,9 @@
 '#ebGuide .stage svg{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(31,90,54,.10);background:#fff}',
 '#ebGuide .loop{height:3px;border-radius:3px;background:var(--g-line);margin-top:10px;overflow:hidden}',
 '#ebGuide .loop i{display:block;height:100%;width:100%;background:var(--g-pri);transform-origin:left;animation:eg-loop 6s linear infinite}',
+'#ebGuide .loop.two i{animation-duration:12s}',
+'#ebGuide .scene .cam{animation:eg-cam 12s ease-in-out infinite}',
+'@keyframes eg-cam{0%,45%{transform:translateX(0)}51%,95%{transform:translateX(-200px)}100%{transform:translateX(0)}}',
 '@keyframes eg-loop{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
 '#ebGuide .stext{padding:26px 26px 22px 8px;display:flex;flex-direction:column;justify-content:center;gap:8px}',
 '#ebGuide .stext .n{font-size:13px;font-weight:600;color:var(--g-pri)}',
@@ -143,12 +146,14 @@ const slug=n=>dec(n).toLowerCase().replace(/\u00f5/g,'o').replace(/\u00e4/g,'a')
 const avUrl=n=>{try{if(typeof window.getDisplayAvatar==='function'){const u=String(window.getDisplayAvatar(dec(n))||'');if(u&&!/placeholder/i.test(u))return u;}}catch(e){}return AVB+slug(n)+'.webp';};
 /* avatar disc; clip-path egAv is defined in every scene's <defs> */
 const AVC=(cx,cy,r,n,o={})=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dde4df"/><image href="${esc(avUrl(n))}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice" clip-path="url(#egAv)"${o.grey?' style="filter:grayscale(1);opacity:.55"':''}/>${o.ring?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${o.ring}" stroke-width="${o.rw||2.5}"/>`:''}`;
-const DEFS=`<defs><clipPath id="egAv" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="egTile" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".1"/></clipPath><clipPath id="egMap"><rect x="200" y="0" width="280" height="300"/></clipPath><linearGradient id="egWnd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b63b0"/><stop offset=".35" stop-color="#3a9fb2"/><stop offset=".62" stop-color="#4fb26a"/><stop offset=".85" stop-color="#c8c049"/><stop offset="1" stop-color="#d9893c"/></linearGradient><radialGradient id="egWnd2"><stop offset="0" stop-color="#d9893c" stop-opacity=".85"/><stop offset="1" stop-color="#d9893c" stop-opacity="0"/></radialGradient><radialGradient id="egWnd3"><stop offset="0" stop-color="#5a4fb0" stop-opacity=".7"/><stop offset="1" stop-color="#5a4fb0" stop-opacity="0"/></radialGradient></defs>`;
+const DEFS=`<defs><clipPath id="egAv" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="egTile" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".1"/></clipPath><clipPath id="egMap"><rect x="200" y="0" width="280" height="300"/></clipPath><clipPath id="egMapW"><rect x="200" y="0" width="360" height="300"/></clipPath><linearGradient id="egWnd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b63b0"/><stop offset=".35" stop-color="#3a9fb2"/><stop offset=".62" stop-color="#4fb26a"/><stop offset=".85" stop-color="#c8c049"/><stop offset="1" stop-color="#d9893c"/></linearGradient><radialGradient id="egWnd2"><stop offset="0" stop-color="#d9893c" stop-opacity=".85"/><stop offset="1" stop-color="#d9893c" stop-opacity="0"/></radialGradient><radialGradient id="egWnd3"><stop offset="0" stop-color="#5a4fb0" stop-opacity=".7"/><stop offset="1" stop-color="#5a4fb0" stop-opacity="0"/></radialGradient></defs>`;
 
 /* ---- real map: OpenStreetMap tiles at zoom z+1 drawn at half size (sharp on phones) ---- */
 const MAPV={ee:{z:6,c:[58.62,25.0]},eu:{z:4,c:[58.6,22.5]},pal:{z:13,c:[59.4825,24.7215]}};
 const wpx=(lat,lon,z)=>{const s=256*Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);return [(lon+180)/360*s,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s];};
-const org=m=>{const v=MAPV[m],c=wpx(v.c[0],v.c[1],v.z);return [c[0]-140,c[1]-150];};
+/* P212o: cam = on a phone the picture glides from the sidebar to the map alone; the map is drawn wider and centred for that */
+let cam=false;
+const org=m=>{const v=MAPV[m],c=wpx(v.c[0],v.c[1],v.z);return [c[0]-(cam?160:140),c[1]-150];};
 const geo=(m,ll)=>{const v=MAPV[m],o=org(m),p=wpx(ll[0],ll[1],v.z);return [Math.round(200+p[0]-o[0]),Math.round(p[1]-o[1])];};
 const osm=(m,mg=0)=>{const v=MAPV[m],o=org(m),tz=v.z+1;const x0=Math.floor((o[0]-mg)/128),x1=Math.floor((o[0]+280+mg)/128),y0=Math.floor((o[1]-mg)/128),y1=Math.floor((o[1]+300+mg)/128);
   let s=`<rect x="${200-mg}" y="${-mg}" width="${280+2*mg}" height="${300+2*mg}" fill="#aad3df"/>`;
@@ -156,7 +161,7 @@ const osm=(m,mg=0)=>{const v=MAPV[m],o=org(m),tz=v.z+1;const x0=Math.floor((o[0]
   return s;};
 const ATTR=`<rect x="404" y="285" width="76" height="11" fill="rgba(255,255,255,.75)"/><text x="477" y="293.5" font-size="7" fill="#4a5852" text-anchor="end">&copy; OpenStreetMap</text>`;
 /* map area wrapper: real tiles, clipped to the map half, then overlays, then attribution */
-const MAP=(m,inner='',mg=0,slideAttr='')=>`<g clip-path="url(#egMap)"><g ${slideAttr}>${osm(m,mg)}${inner}</g></g>${ATTR}`;
+const MAP=(m,inner='',mg=0,slideAttr='')=>`<g clip-path="url(#${cam?'egMapW':'egMap'})"><g ${slideAttr}>${osm(m,cam?80:mg)}${inner}</g></g>${ATTR}`;
 const EE={Matsalu:[58.76,23.62],Nigula:[58.01,24.68],Tartu:[58.38,26.73],Parnu:[58.39,24.50],Haapsalu:[58.94,23.54],Saaremaa:[58.27,22.48],Hiiumaa:[58.90,22.62],Tartumaa:[58.62,26.95],Parnumaa:[58.18,24.05],Laanemaa:[59.08,23.80],Voru:[57.84,27.02],Tallinn:[59.43,24.75],Viru:[59.35,26.35]};
 const EU={Helsinki:[60.25,24.95],Kuopio:[62.89,27.68],Stockholm:[59.33,18.07],Gotland:[57.50,18.55],Riga:[56.95,24.10],Kurzeme:[56.75,21.90],Vilnius:[54.69,25.28],Klaipeda:[55.71,21.13],Gdansk:[54.35,18.65],Bialowieza:[52.72,23.85],Eesti:[58.62,25.6],Piiter:[59.95,30.30],Oulu:[64.6,26.0]};
 const at=(m,k)=>geo(m,(m==='ee'?EE:EU)[k]);
@@ -602,7 +607,7 @@ const app=[
    MAP('ee',stdPins(4)+`<g ${an('inA')}><circle cx="${ux}" cy="${uy}" r="10" fill="#2a7de1" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/></g><circle cx="${ux}" cy="${uy}" r="7" fill="#2a7de1" stroke="#fff" stroke-width="2.5" ${an('popA','','ctr')}/>`)+F1(171,98)}},
 ];
 
-const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'hs',n:'Linnukohad',s:hs,pr:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
+const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'hs',n:'Linnukohad',s:hs,pr:1,cam:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
 
 const IC={
  map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
@@ -778,7 +783,9 @@ const whyIll=[
       slides.forEach(function(sl, k){
         var sv = sl.querySelector('.sv');
         var vb = (narrow && S[k].vb) ? S[k].vb : '0 0 480 300', vp = vb.split(' ');
-        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + vb + '" style="--still:' + (S[k].still || '-3.9s') + ';--ar:' + (vp[2] / vp[3]).toFixed(3) + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + S[k].d() + '</svg>' : '';
+        cam = !!(narrow && topic.cam);
+        sv.innerHTML = k === i ? '<svg class="scene" viewBox="' + vb + '" style="--still:' + (S[k].still || '-3.9s') + ';--ar:' + (vp[2] / vp[3]).toFixed(3) + '" role="img" aria-label="' + esc(S[k].t) + '">' + DEFS + (cam ? '<g class="cam">' : '<g>') + S[k].d() + '</g></svg>' : '';
+        sl.querySelector('.loop').classList.toggle('two', cam);
         var l = sl.querySelector('.loop i'); l.style.animation = 'none'; void l.offsetWidth; l.style.animation = '';
       });
       cur = i;

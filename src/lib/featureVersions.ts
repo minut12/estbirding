@@ -455,6 +455,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-21', ref: 'P207h', kind: 'patch', text: 'Telefonis on juhendi nupud alati n\u00e4htaval ja pildid ei ole enam poolikud' },
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Linnuliikide kaardil sulgeb telefoni tagasinupp juhendi' },
       { date: '2026-12-24', ref: 'P212n', kind: 'minor', text: 'Uus teema: Linnukohad' },
+      { date: '2026-12-25', ref: 'P212o', kind: 'patch', text: 'Juhend: Linnukohtade pildid n\u00e4itavad telefonis ka kogu kaarti' },
     ],
   },
   {

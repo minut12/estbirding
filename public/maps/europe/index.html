@@ -523,6 +523,30 @@ html:has(#toggle7days:checked) .bm-eo-mk.is-old .bm-eo-av{opacity:.45}
 .eu-gps-legend i{flex:0 0 auto;width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:2.5px solid var(--eb-navy-800);background:var(--eb-slate-300)}
 .eu-gps-legend i.is-old{border-color:var(--eb-moss-400);opacity:.75}
 .eu-gps-legend i.is-sens{border:1.5px dashed var(--eb-navy-800);background:rgba(30,58,138,.12)}
+/* P220e: BirdWeather layer - purple over the GPS marker, legend and Filtrid row; card and player */
+.eu-bw-mk .eu-gps-av{border-color:#6b3fa0}
+.eu-bw-mk .eu-gps-bd{background:#6b3fa0}
+.eu-bw-mk.is-old .eu-gps-av{border-color:var(--eb-moss-400)}
+.eu-bw-mk.is-old .eu-gps-bd{background:var(--eb-moss-600)}
+@media (max-width:900px){.leaflet-left .eu-bw-legend:last-child{margin-bottom:72px}} /* above the list button */
+.eu-bw-legend i{border-color:#6b3fa0}
+.eu-bw-legend i.is-old{border-color:var(--eb-moss-400)}
+.eu-bw-legend i.is-sens{border:1.5px dashed #6b3fa0;background:rgba(107,63,160,.12)}
+html:not(.sb-classic) .sb-gps.sb-bw{background:#f4eefa;border-color:#e2d5f0}
+html:not(.sb-classic) .sb-gps.sb-bw[hidden]{display:none}
+html:not(.sb-classic) .sb-gps.sb-bw .sb-sw.on,html:not(.sb-classic) .sb-gps.sb-bw .sb-gps-new{background:#6b3fa0}
+html:not(.sb-classic) .sb-gps.sb-bw .sb-gps-meta{color:#5b4a70}
+html:not(.sb-classic) .bm-sc.bm-sc--bw{--sc:#6b3fa0;--sc-soft:#f1eaf8;--sc-ink:#55308a}
+html:not(.sb-classic) .bm-sc--bw .bm-sc-rtag{background:var(--eb-amber-700)}
+.eu-bw-note{margin-top:10px;background:var(--eb-amber-75);border:1px solid var(--eb-amber-250);color:var(--eb-amber-950);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4}
+.eu-bw-pl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px}
+.eu-bw-pl button{width:44px;height:44px;border-radius:50%;border:0;padding:0;background:#6b3fa0;color:var(--eb-white);display:grid;place-items:center;cursor:pointer}
+.eu-bw-pl button:hover{background:#55308a}
+.eu-bw-pl button svg{width:20px;height:20px;pointer-events:none} /* swapped on tap: as the click target it would make Leaflet close the card */
+.eu-bw-tr{height:8px;border-radius:4px;background:#e2d5f0;overflow:hidden}
+.eu-bw-tr i{display:block;height:100%;background:#6b3fa0;transform-origin:left;transform:scaleX(0)}
+.eu-bw-pl small{display:block;margin-top:5px;font-size:12px;color:var(--eb-moss-700)}
+.eu-bw-tm{font:600 12px system-ui,Arial,sans-serif;color:var(--eb-moss-700);font-variant-numeric:tabular-nums}
 html:not(.sb-classic) .bm-sc.bm-sc--gps{--sc:var(--eb-navy-800);--sc-soft:#e8edf8;--sc-ink:var(--eb-navy-800)}
 html:not(.sb-classic) .bm-sc--gps .bm-sc-rtag.is-fresh{background:var(--eb-navy-800)}
 html:not(.sb-classic) .bm-sc--gps .bm-sc-rtag.is-sens{background:var(--eb-amber-700)}
@@ -573,7 +597,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
     <aside id="sidebar" aria-label="Sidebar">
       <div class="panel-header">
       <div id="stickyPanel">
-      <template id="euStr" data-ext-checklists="nimekirja" data-ext-same="sama lind" data-ext-sources="Allikad" data-ext-src-n="allikat" data-ext-approx="Asukoht on ligikaudne, kaardil on rajooni keskpunkt." data-ext-noloc="asukoht teadmata" data-ext-nth="vaatlus" data-ext-open="Ava allikas" data-ext-data="Andmed:" data-ext-approx-loc="ligikaudne" data-today="T&auml;na" data-yesterday="Eile" data-days-ago="p&auml;eva tagasi" data-no-loc="Asukoht puudub" data-country="Riik" data-place="Koht" data-open-ebird="Ava eBirdis" data-copy="Kopeeri koordinaadid" data-copied="Kopeeritud" data-obs7="vaatlust 7 p" data-ind="isendit" data-mig="r&auml;ndel" data-yes="jah" data-countries="riiki" data-newest="uusim vaatlus" data-site="vaatluskoht" data-active="aktiivset liiki" data-hidden="peidetud" data-updated="Uuendatud" data-fi="Soome" data-se="Rootsi" data-lv="L&auml;ti" data-lt="Leedu" data-pl="Poola" data-by="Valgevene" data-ru="Venemaa" data-title-checklist="Kontrollnimekiri" data-title-species="Liigi leht" data-spring="kevad" data-autumn="s&uuml;gis" data-unknown="teadmata" data-unknown-title="R&auml;ndeaja andmed puuduvad (v&auml;he Eesti vaatlusi)" data-unknown-title-2="R&auml;ndeaja andmed puuduvad" data-comment="eBirdi m&auml;rkus" data-recent="Viimased eBirdi vaatlused" data-priv-title="Privaatne asukoht" data-days7="7 p" data-loc7="asukohta 7 p" data-ind1="isend" data-single="&uuml;ksikvaatlus" data-photos1="1 foto" data-photos-n="fotot" data-audio1="1 heli" data-audio-n="heli" data-video1="1 video" data-video-n="videot" data-view-ebird="Vaata eBirdis" data-media-photo="Fotoga vaatlus" data-media-audio="Heliga vaatlus" data-media-video="Videoga vaatlus" data-dot="&middot;" data-gps-birds="lindu" data-gps-newest="uusim asukoht" data-gps-none="Saatjaga lindu pole viimase 7 p&auml;eva jooksul" data-gps-tag="GPS-saatja" data-gps-fresh="V&auml;rske" data-gps-sens="Tundlik liik" data-gps-sens-note="Asukoht on &uuml;mardatud umbes 10 km t&auml;psusega. T&auml;pset asukohta ega Movebanki linki ei n&auml;idata." data-gps-last="Viimane asukoht:" data-gps-today="t&auml;na kell" data-gps-yday="eile kell" data-gps-at="kell" data-gps-ago="tagasi" data-gps-exact="t&auml;pne" data-gps-loc="asukoht" data-gps-approx="~10 km" data-gps-src="allikas" data-gps-id="Saatja tunnus:" data-gps-study="Uuring:" data-gps-cite="Viide:" data-gps-coords="Koordinaadid:" data-gps-open="Ava Movebankis" data-gps-data="Andmed: Movebank" data-gps-leg-fresh="Viimane asukoht alla 24 tunni" data-gps-leg-old="Viimane asukoht 1&ndash;7 p&auml;eva tagasi" data-gps-leg-sens="Tundlik liik: &uuml;mardatud ~10 km"></template>
+      <template id="euStr" data-bw-unconf="Kinnitamata" data-bw-last="Viimati kuuldud" data-bw-note="Linnu tundis h&auml;&auml;le j&auml;rgi &auml;ra arvuti. Keegi pole seda kinnitanud." data-bw-sens-note="Tundlik liik. Asukoht on &uuml;mardatud umbes 10 km t&auml;psusega. Salvestust ega jaama linki ei n&auml;idata." data-bw-play="Kuula salvestust" data-bw-stop="Peata" data-bw-loading="Laadin" data-bw-playing="M&auml;ngib" data-bw-clip-err="Salvestust ei saanud laadida" data-bw-no-clip="Salvestust ei ole" data-bw-time1="kord" data-bw-times="korda" data-bw-week="7 p&auml;evaga" data-bw-sure="kindlus" data-bw-place="Asukoht:" data-bw-acc1="umbes 1 km t&auml;psusega" data-bw-acc10="umbes 10 km t&auml;psusega" data-bw-open="Ava BirdWeatheris" data-bw-data="Andmed: BirdWeather" data-bw-leg-fresh="Kuuldud alla 24 tunni tagasi" data-bw-leg-old="Kuuldud 1&ndash;7 p&auml;eva tagasi" data-bw-none="Haruldasi linde pole viimase 7 p&auml;eva jooksul kuuldud" data-bw-birds="leidu" data-bw-newest="uusim" data-bw-ee="Eesti" data-bw-fi="Soome" data-bw-se="Rootsi" data-bw-lv="L&auml;ti" data-bw-lt="Leedu" data-bw-pl="Poola" data-bw-by="Valgevene" data-bw-ru="Venemaa" data-ext-checklists="nimekirja" data-ext-same="sama lind" data-ext-sources="Allikad" data-ext-src-n="allikat" data-ext-approx="Asukoht on ligikaudne, kaardil on rajooni keskpunkt." data-ext-noloc="asukoht teadmata" data-ext-nth="vaatlus" data-ext-open="Ava allikas" data-ext-data="Andmed:" data-ext-approx-loc="ligikaudne" data-today="T&auml;na" data-yesterday="Eile" data-days-ago="p&auml;eva tagasi" data-no-loc="Asukoht puudub" data-country="Riik" data-place="Koht" data-open-ebird="Ava eBirdis" data-copy="Kopeeri koordinaadid" data-copied="Kopeeritud" data-obs7="vaatlust 7 p" data-ind="isendit" data-mig="r&auml;ndel" data-yes="jah" data-countries="riiki" data-newest="uusim vaatlus" data-site="vaatluskoht" data-active="aktiivset liiki" data-hidden="peidetud" data-updated="Uuendatud" data-fi="Soome" data-se="Rootsi" data-lv="L&auml;ti" data-lt="Leedu" data-pl="Poola" data-by="Valgevene" data-ru="Venemaa" data-title-checklist="Kontrollnimekiri" data-title-species="Liigi leht" data-spring="kevad" data-autumn="s&uuml;gis" data-unknown="teadmata" data-unknown-title="R&auml;ndeaja andmed puuduvad (v&auml;he Eesti vaatlusi)" data-unknown-title-2="R&auml;ndeaja andmed puuduvad" data-comment="eBirdi m&auml;rkus" data-recent="Viimased eBirdi vaatlused" data-priv-title="Privaatne asukoht" data-days7="7 p" data-loc7="asukohta 7 p" data-ind1="isend" data-single="&uuml;ksikvaatlus" data-photos1="1 foto" data-photos-n="fotot" data-audio1="1 heli" data-audio-n="heli" data-video1="1 video" data-video-n="videot" data-view-ebird="Vaata eBirdis" data-media-photo="Fotoga vaatlus" data-media-audio="Heliga vaatlus" data-media-video="Videoga vaatlus" data-dot="&middot;" data-gps-birds="lindu" data-gps-newest="uusim asukoht" data-gps-none="Saatjaga lindu pole viimase 7 p&auml;eva jooksul" data-gps-tag="GPS-saatja" data-gps-fresh="V&auml;rske" data-gps-sens="Tundlik liik" data-gps-sens-note="Asukoht on &uuml;mardatud umbes 10 km t&auml;psusega. T&auml;pset asukohta ega Movebanki linki ei n&auml;idata." data-gps-last="Viimane asukoht:" data-gps-today="t&auml;na kell" data-gps-yday="eile kell" data-gps-at="kell" data-gps-ago="tagasi" data-gps-exact="t&auml;pne" data-gps-loc="asukoht" data-gps-approx="~10 km" data-gps-src="allikas" data-gps-id="Saatja tunnus:" data-gps-study="Uuring:" data-gps-cite="Viide:" data-gps-coords="Koordinaadid:" data-gps-open="Ava Movebankis" data-gps-data="Andmed: Movebank" data-gps-leg-fresh="Viimane asukoht alla 24 tunni" data-gps-leg-old="Viimane asukoht 1&ndash;7 p&auml;eva tagasi" data-gps-leg-sens="Tundlik liik: &uuml;mardatud ~10 km"></template>
       <div class="sb-titlebar" hidden>
         <div class="sb-brand"><img class="sb-brand-ico" src="/icons/estbirds-96.png" alt="" width="44" height="44"><div class="sb-brand-txt"><h2>EstBirds <button id="sbHelpBtn" class="sb-help hidden-in-export" type="button" data-eb-guide="eu" aria-label="Juhend" title="Juhend" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M15.6 12.6l-1.9-.6c-.5-1.2-1.7-1.9-3-1.8-1.9.2-3.3 1.8-3.4 3.7L2.4 19.6l4.3-1.4c.9 1 2.3 1.6 3.7 1.5 2.9-.2 4.9-2.9 4.6-5.9z"/><path d="M14 2.5h7a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 0 1-1.5 1.5h-3.5l-2.3 2v-2H14a1.5 1.5 0 0 1-1.5-1.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M16.2 5.1a1.3 1.3 0 1 1 1.9 1.1c-.4.2-.6.5-.6.9" stroke-width="1.6"/></svg></button></h2><div class="sb-counts" id="euCounts"></div></div></div>
         <div class="sb-title-r"><span class="sb-src">eBird &middot; 7 p</span></div>
@@ -620,6 +644,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
         <div class="sb-frow"><span>Ainult haruldased</span><button type="button" class="sb-sw" id="euSwRare" role="switch" aria-checked="false" aria-label="Ainult haruldased"></button></div>
         <div class="sb-frow"><span>Peida n&auml;htud liigid</span><button type="button" class="sb-sw" id="euSwSeen" role="switch" aria-checked="false" aria-label="Peida n&auml;htud liigid"></button></div>
         <div class="sb-gps" id="euGpsBox"><div class="sb-frow"><span>GPS-saatjaga linnud<b class="sb-gps-new">Uus</b></span><button type="button" class="sb-sw" id="euSwGps" role="switch" aria-checked="false" aria-label="GPS-saatjaga linnud"></button></div><div class="sb-gps-meta" id="euGpsMeta"></div></div>
+        <div class="sb-gps sb-bw" id="euBwBox" hidden><div class="sb-frow"><span>BirdWeather<b class="sb-gps-new">Uus</b></span><button type="button" class="sb-sw" id="euSwBw" role="switch" aria-checked="false" aria-label="BirdWeather"></button></div><div class="sb-gps-meta" id="euBwMeta"></div></div>
         <div class="elu-updated" id="euUpdated"></div>
       </div></details>
       </div>
@@ -4334,10 +4359,192 @@ if (!DEV_DEBUG) {
     if (on && cfg.url && cfg.key) { tries = 0; load(); }
   };
   window.__euGpsIsOn = function(){ return on; };
+  window.__euLayerTools = { esc: esc, capFirst: capFirst, avatarFor: avatarFor, whenText: whenText, ageText: ageText, shield: ICO_SHIELD, popupOpts: POPUP_OPTS }; // P220e: used by euBw
 
   var sw = document.getElementById("euSwGps");
   if (sw) sw.addEventListener("click", function(){ setOn(!on); });
   apply();
+})();
+
+/* ========= P220e: BirdWeather layer (rare birds heard by sound stations, admins only; skipped under html.sb-classic) ========= */
+// The parent asks the DB (BIRDWEATHER_REQUEST -> BIRDWEATHER_RESULT). No access: data is null and the switch stays hidden.
+(function euBw(){
+  var T = window.__euLayerTools;
+  if (!T) return;
+  var esc = T.esc;
+  var STR = (document.getElementById("euStr") || {}).dataset || {};
+  var LS_KEY = "bm_eu_bw_layer_v1";
+  var RELOAD_MS = 30 * 60 * 1000;
+  var RETRY_MS = 10000;
+  var FRESH_MS = 24 * 3600 * 1000;
+  var PURPLE = "#6b3fa0";
+  var CC = { EE: STR.bwEe, FI: STR.bwFi, SE: STR.bwSe, LV: STR.bwLv, LT: STR.bwLt, PL: STR.bwPl, BY: STR.bwBy, RU: STR.bwRu };
+  var ICO_SOUND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2h2.2L8 3.4v9.2L4.7 9.8H2.5z" fill="currentColor"/><path d="M10.5 6a3 3 0 0 1 0 4M12.5 4.2a5.6 5.6 0 0 1 0 7.6"/></svg>';
+  var ICO_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  var ICO_STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+  var on = false, allowed = false, tries = 0, rows = [], legend = null, reloadTimer = null, cardOpen = false, waiting = false;
+  var layer = L.layerGroup();
+  var stopSound = function(){};
+  try { on = localStorage.getItem(LS_KEY) === "1"; } catch(e){ on = false; }
+
+  function cleanRow(r){
+    if (!r || typeof r !== "object") return null;
+    var lat = Number(r.lat), lon = Number(r.lon), t = Date.parse(String(r.at || ""));
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !isFinite(t)) return null;
+    var sens = r.sensitive !== false;
+    var clip = String(r.clip || ""), st = String(r.station || "");
+    return {
+      name: String(r.name || ""), sci: String(r.sci || ""), cc: String(r.country || ""), lat: lat, lon: lon, t: t, sens: sens,
+      times: Number(r.times) || 0, pct: Math.round((Number(r.confidence) || 0) * 100), sec: Number(r.seconds) || 0,
+      station: !sens && /^\d+$/.test(st) ? st : "",
+      clip: !sens && clip.indexOf("https://media.birdweather.com/") === 0 ? clip : ""
+    };
+  }
+  function isFresh(r){ return Date.now() - r.t < FRESH_MS; }
+  function clock(s){ var n = Math.max(0, Math.round(s)); return Math.floor(n / 60) + ":" + (n % 60 < 10 ? "0" : "") + (n % 60); }
+
+  function cardHtml(r){
+    var av = T.avatarFor(r.name);
+    var avStyle = av ? "background-image:url('" + esc(av) + "');" : "";
+    var stat = function(b, s){ return '<div class="bm-sc-stat"><b>' + esc(b) + '</b><span>' + esc(s) + '</span></div>'; };
+    var player = r.clip ? '<div class="eu-bw-pl"><button type="button" aria-label="' + esc(STR.bwPlay) + '">' + ICO_PLAY + '</button>' +
+      '<div><div class="eu-bw-tr"><i></i></div><small>' + esc(STR.bwPlay) + '</small></div><span class="eu-bw-tm">' + (r.sec ? clock(r.sec) : '') + '</span></div>' : '';
+    // bm-sc--obs: this card must not reset the P107 eBird location markers on open.
+    return '<div class="bm-sc bm-sc--obs bm-sc--bw">' +
+      '<div class="bm-sc-band">' + (av ? '<div class="bm-sc-wash" style="' + avStyle + '"></div>' : '') +
+        '<span class="bm-sc-tag">BirdWeather</span><span class="bm-sc-rtag">' + esc(STR.bwUnconf) + '</span></div>' +
+      '<div class="bm-sc-body">' +
+        '<div class="bm-sc-head"><div class="bm-sc-av" style="' + avStyle + '"></div>' +
+          '<div class="bm-sc-id"><div class="bm-sc-name">' + esc(T.capFirst(r.name) || r.sci) + '</div><div class="bm-sc-sci">' + esc(r.sci) + '</div></div></div>' +
+        '<div class="bm-sc-when">' + esc(STR.bwLast) + ' <b class="bm-sc-rel">' + esc(T.whenText(r.t)) + '</b></div>' +
+        player +
+        '<div class="eu-bw-note">' + esc(r.sens ? STR.bwSensNote : STR.bwNote) + '</div>' +
+        '<div class="bm-sc-stats">' + stat(T.ageText(r.t), STR.gpsAgo) + stat(r.times + " " + (r.times === 1 ? STR.bwTime1 : STR.bwTimes), STR.bwWeek) + stat(r.pct + "%", STR.bwSure) + '</div>' +
+        '<div class="bm-sc-rows"><div class="bm-sc-row"><span><span class="bm-sc-m">' + esc(STR.bwPlace) + '</span> ' + esc(CC[r.cc] || r.cc) + ', ' + esc(r.sens ? STR.bwAcc10 : STR.bwAcc1) + '</span></div>' +
+          (!r.sens && !r.clip ? '<div class="bm-sc-row"><span class="bm-sc-m">' + esc(STR.bwNoClip) + '</span></div>' : '') + '</div>' +
+        (r.station ? '<div class="bm-sc-acts"><a class="bm-sc-btn" href="https://app.birdweather.com/stations/' + esc(r.station) + '" target="_blank" rel="noopener">' + esc(STR.bwOpen) + '</a></div>' : '') +
+        '<div class="bm-sc-ft"><span>' + esc(STR.bwData) + '</span></div>' +
+      '</div></div>';
+  }
+
+  // The recording is loaded only after a tap and stops when the card closes, the layer goes off or another tab opens.
+  function wirePlayer(root, r){
+    var btn = root && root.querySelector(".eu-bw-pl button");
+    if (!btn) return;
+    var bar = root.querySelector(".eu-bw-tr i"), label = root.querySelector(".eu-bw-pl small"), time = root.querySelector(".eu-bw-tm");
+    var audio = null, watch = null;
+    function look(playing, text){
+      btn.innerHTML = playing ? ICO_STOP : ICO_PLAY;
+      btn.setAttribute("aria-label", playing ? STR.bwStop : STR.bwPlay);
+      label.textContent = text;
+    }
+    function stop(text){
+      clearInterval(watch);
+      if (audio) { var a = audio; audio = null; a.pause(); a.removeAttribute("src"); a.load(); }
+      look(false, text || STR.bwPlay);
+      bar.style.transform = "scaleX(0)";
+      time.textContent = r.sec ? clock(r.sec) : "";
+    }
+    btn.onclick = function(){
+      if (audio) { stop(); return; }
+      var a = audio = new Audio(r.clip);
+      var mine = function(fn){ return function(){ if (audio === a) fn(); }; };
+      look(true, STR.bwLoading);
+      a.onplaying = mine(function(){ label.textContent = STR.bwPlaying; });
+      a.ontimeupdate = mine(function(){
+        var d = isFinite(a.duration) && a.duration > 0 ? a.duration : r.sec;
+        if (!d) return;
+        bar.style.transform = "scaleX(" + Math.min(1, a.currentTime / d) + ")";
+        time.textContent = clock(a.currentTime) + " / " + clock(d);
+      });
+      a.onended = mine(function(){ stop(); });
+      a.onerror = mine(function(){ stop(STR.bwClipErr); });
+      watch = setInterval(function(){
+        var away = document.hidden;
+        try { away = away || (!!window.frameElement && getComputedStyle(window.frameElement).visibility === "hidden"); } catch(e){}
+        if (away) stop();
+      }, 500);
+      var p = a.play();
+      if (p && p.catch) p.catch(mine(function(){ stop(STR.bwClipErr); }));
+    };
+    stopSound = function(){ stop(); };
+  }
+
+  function draw(){
+    waiting = false;
+    layer.clearLayers();
+    var seen = {};
+    rows.slice().sort(function(a, b){ return a.t - b.t; }).forEach(function(r){
+      var key = r.lat + "," + r.lon, dx = (seen[key] = (seen[key] || 0) + 1) * 26 - 26; // birds of one station side by side
+      if (r.sens) L.circle([r.lat, r.lon], { radius: 8000, color: PURPLE, weight: 1.5, dashArray: "5 5", fillColor: PURPLE, fillOpacity: 0.08, interactive: false }).addTo(layer);
+      var av = T.avatarFor(r.name);
+      var icon = L.divIcon({ className: "", iconSize: [34, 34], iconAnchor: [17 - dx, 17], popupAnchor: [dx, -17],
+        html: '<div class="eu-gps-mk eu-bw-mk' + (isFresh(r) ? '' : ' is-old') + '"><div class="eu-gps-av"' + (av ? ' style="background-image:url(\'' + esc(av) + '\')"' : '') + '></div>' +
+          '<span class="eu-gps-bd">' + (r.sens ? T.shield : ICO_SOUND) + '</span></div>' });
+      L.marker([r.lat, r.lon], { icon: icon, zIndexOffset: isFresh(r) ? 400 : 300, alt: r.name })
+        .bindPopup(function(){ return cardHtml(r); }, T.popupOpts)
+        .on("popupopen", function(e){ cardOpen = true; wirePlayer(e.popup.getElement(), r); })
+        .on("popupclose", function(){
+          stopSound(); stopSound = function(){};
+          cardOpen = false;
+          if (waiting) setTimeout(function(){ if (waiting && !cardOpen) draw(); }, 0);
+        })
+        .addTo(layer);
+    });
+  }
+  function legendControl(){
+    var c = L.control({ position: "bottomleft" });
+    c.onAdd = function(){
+      var div = L.DomUtil.create("div", "eu-gps-legend eu-bw-legend");
+      div.innerHTML = '<div><i></i><span>' + esc(STR.bwLegFresh) + '</span></div><div><i class="is-old"></i><span>' + esc(STR.bwLegOld) + '</span></div>' +
+        '<div><i class="is-sens"></i><span>' + esc(STR.gpsLegSens) + '</span></div>';
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    };
+    return c;
+  }
+  function paint(){
+    var box = document.getElementById("euBwBox"), sw = document.getElementById("euSwBw"), meta = document.getElementById("euBwMeta");
+    var show = allowed && on;
+    if (box) box.hidden = !allowed;
+    if (sw) { sw.classList.toggle("on", on); sw.setAttribute("aria-checked", on ? "true" : "false"); }
+    if (meta) meta.textContent = !show ? "" : rows.length
+      ? rows.length + " " + STR.bwBirds + " " + (STR.dot || "") + " " + STR.bwNewest + " " + T.whenText(rows.reduce(function(a, r){ return Math.max(a, r.t); }, 0))
+      : STR.bwNone;
+    if (show && !map.hasLayer(layer)) layer.addTo(map);
+    if (!show && map.hasLayer(layer)) map.removeLayer(layer);
+    if (show && !legend) { legend = legendControl(); legend.addTo(map); }
+    if (!show && legend) { map.removeControl(legend); legend = null; }
+  }
+  function ask(){
+    if (window.parent && window.parent !== window) window.parent.postMessage({ type: "BIRDWEATHER_REQUEST" }, window.location.origin);
+  }
+  window.addEventListener("message", function(ev){
+    if (ev.source !== window.parent || ev.origin !== window.location.origin || !ev.data || ev.data.type !== "BIRDWEATHER_RESULT") return;
+    if (ev.data.error) { // keep what is shown; at the start try again a few times
+      console.warn("[eu-bw] could not read the birds");
+      if (!allowed && tries++ < 3) setTimeout(ask, RETRY_MS);
+      return;
+    }
+    var birds = ev.data.data && ev.data.data.birds;
+    allowed = Array.isArray(birds);
+    rows = allowed ? birds.map(cleanRow).filter(Boolean) : [];
+    if (!allowed) map.removeLayer(layer); // closes an open card
+    if (cardOpen) waiting = true; else draw(); // an open card and its sound are left alone
+    paint();
+    clearInterval(reloadTimer);
+    if (allowed) reloadTimer = setInterval(function(){ if (on) ask(); }, RELOAD_MS);
+  });
+  var sw = document.getElementById("euSwBw");
+  if (sw) sw.addEventListener("click", function(){
+    on = !on;
+    try { localStorage.setItem(LS_KEY, on ? "1" : "0"); } catch(e){ console.warn("[eu-bw] save failed", e); }
+    paint(); // removing the layer closes its open card, and that stops the sound
+    if (on) ask();
+  });
+  paint();
+  ask();
 })();
 
 /* ========= P178e2: LOFK/Tarsiger rare rows (anon RPC get_ext_rare_observations; skipped under html.sb-classic) ========= */

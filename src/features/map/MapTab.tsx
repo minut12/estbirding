@@ -35,6 +35,7 @@ import { runBundledSpeciesBackfill } from '@/lib/speciesMetaBackfill';
 import { loadGbifPins, addGbifPin, removeGbifPin, type GbifPin } from '@/lib/gbifPins';
 import { loadPoiPins, upsertPoiPin, upsertManyPoiPins, removePoiPin, type PoiPin } from '@/lib/poiPins';
 import { loadEbirdPins, addEbirdPin, removeEbirdPin, type EbirdPin } from '@/lib/ebirdPins';
+import { answerBirdweatherRequest, isBirdweatherRequest } from '@/lib/birdweather';
 import { answerHotspotRequest, parseHotspotRequest } from '@/lib/hotspots';
 import { answerProtectedExact, parseProtectedExactRequest } from '@/lib/protectedExact';
 import { log } from '@/lib/eventLog';
@@ -447,6 +448,27 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
       .catch(() => sendCustomSpeciesToIframe());
     return () => clearTimeout(t0);
   }, [seedScopeMetadata, sendAvatarsToIframe, sendSpeciesMetaToIframe, sendCustomSpeciesToIframe, speciesScope]);
+
+  // P220e: BirdWeather layer on Euroopa, admins only. A changed role (loaded late, signed out) is told to the map at once.
+  const birdweatherAdminRef = useRef(isAdmin);
+  useEffect(() => {
+    let live = true;
+    const answer = () => {
+      const frame = iframeRef.current?.contentWindow;
+      if (!frame) return;
+      void answerBirdweatherRequest(isAdmin).then((reply) => {
+        if (live) frame.postMessage(reply, window.location.origin);
+      });
+    };
+    const handler = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow || ev.origin !== window.location.origin) return;
+      if (isBirdweatherRequest(ev.data)) answer();
+    };
+    window.addEventListener('message', handler);
+    if (birdweatherAdminRef.current !== isAdmin && current.id === 'europe') answer();
+    birdweatherAdminRef.current = isAdmin;
+    return () => { live = false; window.removeEventListener('message', handler); };
+  }, [isAdmin, current.id]);
 
   // Listen for AVATARS_REQUEST and INSETS_REQUEST from iframe
   useEffect(() => {

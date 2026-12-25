@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { achievement, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
-import { amount, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, T } from './pesakastTexts';
-import { BirdGrid } from './BirdGrid';
-import { RaritySheet } from './Rarities';
-import { eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
+import { amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, timesText } from './pesakastTexts';
+import { BirdGrid, ListNote } from './BirdGrid';
+import { RaritySheet, useBigPhoto } from './Rarities';
+import { BirdPhoto, eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
 export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
@@ -23,6 +23,34 @@ const kindOf = (e: unknown) => (e instanceof PesakastError ? e.kind : 'other');
 export const claimErrorText = (e: unknown) => ({ loading: T.claimLoading, changed: T.claimChanged, other: T.claimFailed })[kindOf(e)];
 
 type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void };
+
+/** The most recorded bird: its photo, how many times and in which counties. */
+function Favourite({ name, times, places }: { name: string; times: number; places: readonly { county: string | null; times: number }[] }) {
+  const { src, credit, onError } = useBigPhoto(name);
+  return (
+    <>
+      <div className="mt-6 px-2">
+        <BirdPhoto src={src} frame={LEVEL_COLORS[2]} onError={onError} />
+        <h3 className="mt-[18px] text-[24px] font-bold leading-tight">{name}</h3>
+        <p className="mt-1 text-[17px] font-bold text-[#ffd34d]">{seenTimesText(times)}</p>
+        {credit && <p className="mt-1 text-[12px] text-[#f0d8ac]">{T.photo} {credit}</p>}
+      </div>
+      {places.some((p) => p.county) && (
+        <>
+          <h3 className="pk-font mt-5 text-[19px]" style={{ color: LEVEL_COLORS[3] }}>{T.favouritePlaces}</h3>
+          <dl className="mt-3 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
+            {places.map((p) => (
+              <div key={p.county ?? ''} className="flex min-h-11 items-center justify-between gap-3 border-t border-[#5b3a21] text-[15px] first:border-t-0">
+                <dt className="text-[#f0d8ac]">{p.county ? countyName(p.county) : T.unknownCounty}</dt><dd className="font-bold tabular-nums">{timesText(p.times)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      <h3 className="pk-font mt-5 text-[19px]">{T.levels}</h3>
+    </>
+  );
+}
 
 function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achievement }) {
   const a = achievement(data, item.id, item.period);
@@ -42,6 +70,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
         </Dialog.Close>
       </div>
       {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
+      {a.id === 'lemmik' && data.notes.favourite && <Favourite name={data.notes.favourite} times={a.value} places={data.notes.favouritePlaces ?? []} />}
       {missing.length > 0 && next >= 0 && (
         <div className="mt-4 flex items-center gap-4 rounded-lg bg-[#24483b] px-4 py-3.5">
           <LevelBird level={next + 1} size={40} className="m-[5px]" />
@@ -49,10 +78,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
         </div>
       )}
       {!species.data && hasSpeciesList(data, a.id) && (
-        <p role="status" className="mt-4 flex min-h-11 flex-wrap items-center gap-3 text-[15px]">
-          {species.isLoadingError ? T.speciesFailed : T.speciesLoading}
-          {species.isLoadingError && <button type="button" onClick={() => { void species.refetch(); }} className="pk-dark h-11 px-3.5">{T.retry}</button>}
-        </p>
+        <ListNote failed={species.isLoadingError} onRetry={() => { void species.refetch(); }} />
       )}
       <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} />
       <ul className="mt-4 rounded-lg bg-[#3d2514] px-3.5 py-0.5">

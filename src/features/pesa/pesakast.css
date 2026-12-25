@@ -77,6 +77,7 @@
 .pk-level { display: grid; place-items: center; flex: none; border-radius: 50%; background: #7d9f86; box-shadow: 0 0 0 2px #0f0905, 0 0 0 5px var(--ring), 0 0 0 7px #0f0905; }
 .pk-level > span { display: block; background-image: url('./pesakast-levels.png'); background-size: 400% 100%; image-rendering: pixelated; }
 .pk-level-locked { background: #2a190d; }
+.pk-level-unknown { --ring: #7b6148; background: #1c110a; }
 .pk-level-locked > span { filter: brightness(0) opacity(.55); }
 .pk-month { width: 100%; max-width: 34px; box-shadow: 0 0 0 2px #0f0905, inset 2px 2px 0 rgba(255, 255, 255, .25); }
 .pk-moment { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; padding: 15px; }

@@ -7,6 +7,16 @@ import { BirdPhoto } from './PesakastArt';
 
 const FEW = 6;
 
+/** In place of a species list that is on its way or did not load. */
+export function ListNote({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  return (
+    <p role="status" className="mt-4 flex min-h-11 flex-wrap items-center gap-3 text-[15px]">
+      {failed ? T.speciesFailed : T.speciesLoading}
+      {failed && <button type="button" onClick={onRetry} className="pk-dark h-11 px-3.5">{T.retry}</button>}
+    </p>
+  );
+}
+
 type BirdGridProps = { title: string; text?: string; names: readonly string[]; frame: string; tone: string };
 
 export function BirdGrid({ title, text, names, frame, tone }: BirdGridProps) {

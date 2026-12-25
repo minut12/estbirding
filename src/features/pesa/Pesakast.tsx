@@ -8,7 +8,7 @@ import {
   achievement, CAREER_IDS, fetchSpecies, firstYear, GROUP_IDS, totals, waitingEggs,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
-import { eggLabel, eggsText, LEVEL_NAMES, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
+import { eggLabel, eggsText, LEVEL_NAMES, levelsText, statusNote, T, tileName, timesText, updatedText } from './pesakastTexts';
 import { Bar, eggSprite, LevelBird, Picture, ringColor } from './PesakastArt';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
 import { Rarities, useRarityCounts } from './Rarities';
@@ -71,7 +71,8 @@ function Note({ text, onRetry }: { text: string; onRetry?: () => void }) {
   );
 }
 
-function Tile({ a, onOpen }: { a: Achievement; onOpen: (next: Opened) => void }) {
+/** bird = the name of the favourite bird; it takes the place of the level name, which is a bird too. */
+function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpen: (next: Opened) => void }) {
   const target = a.levels.find((need) => need > a.value) ?? a.levels[a.levels.length - 1];
   return (
     <button type="button" onClick={() => onOpen({ kind: a.waiting ? 'egg' : 'info', item: a })} className="pk-wood pk-tile">
@@ -81,8 +82,17 @@ function Tile({ a, onOpen }: { a: Achievement; onOpen: (next: Opened) => void })
       </span>
       <span className="pk-tile-name">{tileName(a.id)}</span>
       {a.waiting && <span className="sr-only">{T.eggWaiting}</span>}
-      <span className="mt-[3px] text-[14px] tabular-nums text-[#ffe0a0]">{a.value}/{target}</span>
-      <span className="mt-1 min-h-[18px] text-[12px] font-bold" style={{ color: ringColor(a.shown) }}>{a.shown > 0 && LEVEL_NAMES[a.shown - 1]}</span>
+      {bird ? (
+        <>
+          <span className="mt-[3px] max-w-full hyphens-auto text-[14px] font-bold leading-tight">{bird}</span>
+          <span className="mt-1 min-h-[18px] text-[13px] tabular-nums text-[#ffe0a0]">{timesText(a.value)}</span>
+        </>
+      ) : (
+        <>
+          <span className="mt-[3px] text-[14px] tabular-nums text-[#ffe0a0]">{a.value}/{target}</span>
+          <span className="mt-1 min-h-[18px] text-[12px] font-bold" style={{ color: ringColor(a.shown) }}>{a.shown > 0 && LEVEL_NAMES[a.shown - 1]}</span>
+        </>
+      )}
     </button>
   );
 }
@@ -99,7 +109,7 @@ function Group({ data, title, text, ids, onOpen }: { data: PesakastData; title: 
         <span className="text-[14px] text-[#cfe0d3]">{levelsText(got, all)}</span>
       </div>
       {text && <p className="-mt-1 mb-3 text-[15px] leading-snug text-[#cfe0d3]">{text}</p>}
-      <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} onOpen={onOpen} />)}</div>
+      <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} bird={a.id === 'lemmik' ? data.notes.favourite : null} onOpen={onOpen} />)}</div>
     </section>
   );
 }

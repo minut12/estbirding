@@ -174,6 +174,7 @@ describe('Pesakast page', () => {
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
       if (fn === 'get_rarity_observer_counts') return COUNTS;
       if (fn === 'get_pesakast_species') return { data: SPECIES, error: null };
+      if (fn === 'get_pesakast_county') return { data: ['Metsvint', 'Merikotkas'], error: null };
       if (fn === 'get_my_pesakast') return { data: server, error: null };
       const add = args.p_id ? [claim(args.p_id, args.p_level, args.p_period)] : waitingEggs(server).map((a) => claim(a.id, a.earned, a.period));
       server = { ...server, claims: [...server.claims, ...add] };
@@ -502,6 +503,77 @@ describe('Pesakast page', () => {
     await back();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();
+  });
+
+  it('shows what is missing in a county, also in an undiscovered one', async () => {
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    fireEvent.click(await button(/^Tartumaa/));
+    let sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
+    await waitFor(() => expect(sheet.textContent).toMatch(/Veel n\u00e4gemata 2Teised on neid siin n\u00e4inud.*MetsvintMerikotkas.*Ainult siit 3/));
+    expect(h.rpc).toHaveBeenCalledWith('get_pesakast_county', { p_county: 'Tartumaa', p_period: 0 });
+    await back();
+    fireEvent.click(await button('2026'));
+    fireEvent.click(await button(/^\??V\u00f5rumaa/));
+    sheet = await screen.findByRole('dialog', { name: 'V\u00f5rumaa' });
+    expect(sheet.textContent).toContain('Avastamata');
+    await waitFor(() => expect(sheet.textContent).toContain('sina 2026. aastal veel mitte'));
+    expect(h.rpc).toHaveBeenCalledWith('get_pesakast_county', { p_county: 'V\u00f5rumaa', p_period: 2026 });
+    await back();
+    fireEvent.click(await button('Eelmine aasta'));
+    expect(screen.queryByRole('button', { name: /V\u00f5rumaa/ })).toBeNull(); // a past year is over
+  });
+
+  it('says so when nothing is missing in a county', async () => {
+    const known = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation(async (fn: string, args) => (fn === 'get_pesakast_county' ? { data: [], error: null } : known(fn, args)));
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    fireEvent.click(await button(/^Tartumaa/));
+    expect(await screen.findByText('Uusi liike meil siin praegu n\u00e4idata ei ole.')).toBeTruthy();
+    expect(screen.queryByText(/Veel n\u00e4gemata/)).toBeNull();
+  });
+
+  it('asks nothing about a county while the history is not whole', async () => {
+    server = sample({ partial: true });
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    expect(screen.queryByRole('button', { name: /V\u00f5rumaa/ })).toBeNull();
+    fireEvent.click(await button(/^Tartumaa/));
+    const sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
+    expect(sheet.textContent).not.toContain('Loeme liikide');
+    expect(h.rpc.mock.calls.map((c) => c[0])).not.toContain('get_pesakast_county');
+  });
+
+  it('offers a retry when the list of a county does not load', async () => {
+    let fail = true;
+    const known = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation(async (fn: string, args) => (fn === 'get_pesakast_county' && fail ? { data: null, error: { message: 'x' } } : known(fn, args)));
+    render(<Page />);
+    fireEvent.click(await button(/^Minu liigid maakonniti/));
+    fireEvent.click(await button(/^Tartumaa/));
+    const sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
+    const retry = await within(sheet).findByRole('button', { name: 'Proovi uuesti' }, { timeout: 3000 });
+    fail = false;
+    fireEvent.click(retry);
+    await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2'));
+  });
+
+  it('names the favourite bird, how many times and where', async () => {
+    const base = sample();
+    server = sample({
+      defs: [{ id: 'lemmik', yearly: false, levels: [5, 15, 30, 100] }], values: [{ id: 'lemmik', period: 0, value: 25 }], claims: [claim('lemmik', 2)],
+      notes: { ...base.notes, favouritePlaces: [{ county: 'Tartu maakond', times: 24 }, { county: null, times: 1 }] },
+    });
+    render(<Page />);
+    await openPage();
+    const tile = await button(/^Lemmiklind/);
+    expect(tile.textContent).toBe('LemmiklindHiireviu25 korda');
+    fireEvent.click(tile);
+    const sheet = await screen.findByRole('dialog', { name: 'Lemmiklind' });
+    expect(sheet.textContent).toContain('HiireviuN\u00e4htud 25 korda');
+    expect(sheet.textContent).toContain('Tartumaa24 kordaMaakond teadmata1 kord');
+    expect(sheet.textContent).toContain('Puudu 5');
   });
 
   it('a reload with an open county shows the map', async () => {

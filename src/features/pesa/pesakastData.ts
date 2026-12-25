@@ -63,7 +63,14 @@ export type PesakastData = {
   counties: { period: number; county: string; species: number }[];
   years: YearStory[];
   countyCards: CountyCard[];
-  notes: { bestDay: string | null; topCounty: string | null; flock: string | null; favourite: string | null };
+  notes: {
+    bestDay: string | null;
+    topCounty: string | null;
+    flock: string | null;
+    favourite: string | null;
+    /** Records of the favourite bird per county, most first. An older server does not send them. */
+    favouritePlaces?: { county: string | null; times: number }[];
+  };
   records: number;
   updatedAt: string | null;
   partial: boolean;
@@ -130,6 +137,13 @@ export async function fetchSpecies(): Promise<SpeciesItem[]> {
   const { data, error } = await rpc('get_pesakast_species');
   if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
   return data as SpeciesItem[];
+}
+
+/** Species others have recorded in the county and the user has not, the most recorded ones first. period 0 = ever. */
+export async function fetchCountyMissing(county: string, period: number): Promise<string[]> {
+  const { data, error } = await rpc('get_pesakast_county', { p_county: county, p_period: period });
+  if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as string[];
 }
 
 /** Groups and all of Estonia ('liigid') have a list of missing species; nothing is missing for sure while the history is not whole. */

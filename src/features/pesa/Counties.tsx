@@ -2,15 +2,17 @@
 // P218d2/P218h: Minu liigid maakonniti as a game map: every county has the bird of its level, the unvisited ones are dark.
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
-import { BirdGrid } from './BirdGrid';
+import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
+import { BirdGrid, ListNote } from './BirdGrid';
 import { COUNTY_MAP } from './countyMap';
 import levelSheet from './pesakast-levels.png';
-import { COUNTY_LEVELS, countyLevel, firstYear, isWhole, nameMissing, nearestCounty, type CountyCard, type PesakastData } from './pesakastData';
+import { COUNTY_LEVELS, countyLevel, fetchCountyMissing, firstYear, isWhole, nameMissing, nearestCounty, type CountyCard, type PesakastData } from './pesakastData';
 import { BirdPhoto, LEVEL_COLORS, LevelBird } from './PesakastArt';
 import {
-  countyList, countyName, dateText, discoveredText, LEVEL_NAMES, nextCountyText, onDaysText, onlyHereCount, onlyHereYearText,
+  countyList, countyName, countyUnseenYearText, dateText, discoveredText, LEVEL_NAMES, nextCountyText, onDaysText, onlyHereCount, onlyHereYearText,
   speciesText, statusNote, T,
 } from './pesakastTexts';
 import type { PesakastStore } from './usePesakast';
@@ -25,7 +27,8 @@ function rowsOf(d: PesakastData, period: number): Row[] {
   return countyList(d, period).map((r) => ({ ...r, level: countyLevel(r.species), card: cards.get(r.name) }));
 }
 
-function GameMap({ rows, onOpen }: { rows: readonly Row[]; onOpen: (name: string) => void }) {
+/** An undiscovered county opens too when there is something to show: the birds waiting there. */
+function GameMap({ rows, waiting, onOpen }: { rows: readonly Row[]; waiting: boolean; onOpen: (name: string) => void }) {
   const byName = new Map(rows.map((r) => [r.name, r]));
   return (
     <div className="pk-sea">
@@ -33,7 +36,7 @@ function GameMap({ rows, onOpen }: { rows: readonly Row[]; onOpen: (name: string
       <svg viewBox="-4 4 366 236" width="100%" role="img" aria-label={T.countiesMap} className="block">
         {COUNTY_MAP.map((c) => {
           const level = byName.get(c.name)?.level ?? 0;
-          return <path key={c.name} d={c.d} fill={LAND[level]} stroke="#0f1d18" strokeWidth="1.6" onClick={level ? () => onOpen(c.name) : undefined} className={level ? 'cursor-pointer' : undefined} />;
+          return <path key={c.name} d={c.d} fill={LAND[level]} stroke="#0f1d18" strokeWidth="1.6" onClick={level || waiting ? () => onOpen(c.name) : undefined} className={level || waiting ? 'cursor-pointer' : undefined} />;
         })}
         {COUNTY_MAP.map((c) => {
           const { level, species } = byName.get(c.name) ?? { level: 0, species: 0 };
@@ -60,15 +63,18 @@ function GameMap({ rows, onOpen }: { rows: readonly Row[]; onOpen: (name: string
 function CountyItem({ row, src, whole, over, onOpen }: { row: Row; src: string | undefined; whole: boolean; over: boolean; onOpen: () => void }) {
   const { name, species, level, card } = row;
   if (level === 0) {
-    return (
-      <li className="pk-wood pk-county pk-county-dark">
+    const inside = (
+      <>
         <span className="pk-photo pk-font text-[40px] text-[#a08363]" aria-hidden="true">?</span>
         <span className="min-w-0 flex-1">
           <b className="block text-[18px]">{name}</b>
           <span className="mt-1 block text-[14px] leading-snug text-[#f0d8ac]">{T.undiscovered}. {!over && T.undiscoveredText}</span>
         </span>
-      </li>
+      </>
     );
+    return whole && !over
+      ? <li><button type="button" onClick={onOpen} className="pk-wood pk-hero pk-county pk-county-dark">{inside}</button></li>
+      : <li className="pk-wood pk-county pk-county-dark">{inside}</li>;
   }
   const only = whole && card ? card.only.length : 0;
   return (
@@ -89,8 +95,15 @@ function CountyItem({ row, src, whole, over, onOpen }: { row: Row; src: string |
   );
 }
 
-function CountySheet({ row, year, whole, over }: { row: Row; year: number; whole: boolean; over: boolean }) {
+type CountySheetProps = { row: Row; data: PesakastData; year: number; whole: boolean; over: boolean };
+
+function CountySheet({ row, data, year, whole, over }: CountySheetProps) {
   const { card } = row;
+  const asks = whole && !over; // nothing is missing for sure while the history is not whole, and a past year is over
+  const missing = useQuery({
+    queryKey: ['pesakast-county', loadElurikkusObserver(), data.updatedAt, data.records, row.name, year],
+    queryFn: () => fetchCountyMissing(row.name, year), enabled: asks, staleTime: 60 * 60_000, retry: 1,
+  });
   const facts: [string, string][] = [];
   if (card && whole) facts.push([T.firstHere, dateText(card.first)]);
   if (card) facts.push([T.daysSeen, String(card.days)]);
@@ -98,10 +111,12 @@ function CountySheet({ row, year, whole, over }: { row: Row; year: number; whole
   return (
     <>
       <div className="pk-sheet-head flex items-center gap-[18px]">
-        <LevelBird level={row.level} size={56} className="m-[7px]" />
+        {row.level > 0
+          ? <LevelBird level={row.level} size={56} className="m-[7px]" />
+          : <span aria-hidden="true" className="pk-level pk-level-unknown pk-font m-[7px] h-[66px] w-[66px] text-[34px] text-[#ffd34d]">?</span>}
         <div className="min-w-0 flex-1">
           <Dialog.Title className="text-[23px] font-bold leading-tight text-[#ffd34d]">{row.name}</Dialog.Title>
-          <p className="mt-1 text-[16px] font-bold">{row.level > 0 && `${LEVEL_NAMES[row.level - 1]}, `}{speciesText(row.species)}</p>
+          <p className="mt-1 text-[16px] font-bold">{row.level > 0 ? `${LEVEL_NAMES[row.level - 1]}, ${speciesText(row.species)}` : T.undiscovered}</p>
           <p className="mt-0.5 text-[14px] text-[#f0d8ac]">{nextCountyText(row.species, over)}</p>
         </div>
         <Dialog.Close aria-label={T.close} className="-mr-1.5 -mt-2 grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-[#3d2514]"><X className="h-5 w-5" aria-hidden="true" /></Dialog.Close>
@@ -115,6 +130,9 @@ function CountySheet({ row, year, whole, over }: { row: Row; year: number; whole
           ))}
         </dl>
       )}
+      {asks && !missing.data && <ListNote failed={missing.isLoadingError} onRetry={() => { void missing.refetch(); }} />}
+      {asks && missing.data?.length === 0 && <p className="mt-4 text-[15px]">{T.countyNothing}</p>}
+      <BirdGrid title={T.unseen} text={year ? countyUnseenYearText(year) : T.countyUnseen} names={asks ? missing.data ?? [] : []} frame="#7b6148" tone={LEVEL_COLORS[3]} />
       <BirdGrid title={T.onlyHere} text={year ? onlyHereYearText(year) : T.onlyHereText} names={whole ? card?.only ?? [] : []} frame={LEVEL_COLORS[3]} tone={LEVEL_COLORS[3]} />
     </>
   );
@@ -200,7 +218,7 @@ export function Counties({ store, sheetStep, onSheet, onBack, onOpenName }: Coun
             )}
             <div className="mt-3.5 grid items-start gap-3.5 min-[901px]:grid-cols-[minmax(0,1fr)_340px]">
               <div>
-                <GameMap rows={rows} onOpen={open} />
+                <GameMap rows={rows} waiting={whole && !over} onOpen={open} />
                 <p className="mt-1.5 text-right text-[12px] text-[#cfe0d3]">
                   {T.mapSource} <a href="https://www.amcharts.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">amCharts</a>
                 </p>
@@ -245,7 +263,7 @@ export function Counties({ store, sheetStep, onSheet, onBack, onOpenName }: Coun
         <Dialog.Portal>
           <Dialog.Overlay className="pk-shade" />
           <Dialog.Content className="pk-sheet pk-sheet-headed" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
-            {openRow && <CountySheet key={openRow.name} row={openRow} year={period} whole={whole} over={over} />}
+            {openRow && data && <CountySheet key={openRow.name} row={openRow} data={data} year={period} whole={whole} over={over} />}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

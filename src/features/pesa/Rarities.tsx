@@ -27,7 +27,7 @@ export type RarityCounts = ReturnType<typeof useRarityCounts>;
 const countOf = (counts: readonly RarityCount[] | undefined, name: string) => counts?.find((c) => c.name === name)?.observers;
 
 /** The big credited photo, or the app's own small picture when there is none or it does not load. */
-function useBigPhoto(name: string | undefined) {
+export function useBigPhoto(name: string | undefined) {
   const avatars = useAvatars();
   const [failed, setFailed] = useState<string | null>(null);
   const photo = useSpeciesPhotos(name ? [name] : [])[name ?? ''];

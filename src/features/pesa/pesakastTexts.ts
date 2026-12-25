@@ -46,6 +46,11 @@ export const T = {
   speciesFailed: 'Liikide nimekirja ei saanud laadida.',
   anyCounts: 'Loeb iga liik, mida sa pole veel n\u00e4inud.',
   commonFirst: 'Eespool on need, keda Eestis k\u00f5ige rohkem n\u00e4hakse.',
+  countyUnseen: 'Teised on neid siin n\u00e4inud, sina veel mitte. Eespool on k\u00f5ige tavalisemad.',
+  countyNothing: 'Uusi liike meil siin praegu n\u00e4idata ei ole.',
+  favouritePlaces: 'Kus n\u00e4htud',
+  unknownCounty: 'Maakond teadmata',
+  levels: 'Tasemed',
   claim: 'V\u00f5ta vastu',
   claimAll: 'V\u00f5ta k\u00f5ik vastu',
   eggReady: 'Muna on valmis!',
@@ -256,6 +261,8 @@ export const yearStartText = (n: number) => `${speciesText(n)} esimesel vaatlusp
 export const showAllText = (n: number) => `N\u00e4ita k\u00f5iki ${n}`;
 export const onlyHereCount = (n: number) => `${speciesText(n)} ainult siit`;
 export const onlyHereYearText = (year: number) => `Neid liike ei n\u00e4inud sa ${year}. aastal mujal Eestis.`;
+
+export const countyUnseenYearText = (year: number) => `Teised on neid siin n\u00e4inud, sina ${year}. aastal veel mitte. Eespool on k\u00f5ige tavalisemad.`;
 
 const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ja ${names[names.length - 1]}`);
 /** "23.05.2026, L\u00e4\u00e4nemaa ja P\u00e4rnumaa" */

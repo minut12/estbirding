@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Face } from './Face';
 import { NicknameSheet } from './NicknameSheet';
 import { faceColor } from './faceColor';
+import { PANEL, SPLIT } from './panel';
 import { errorText, messageTime, openUntil } from './findText';
 import {
   blockAuthor, deleteMessage, getMessages, markRead, photoLinks, reportMessage, sendMessage, uploadPhoto,
@@ -243,10 +244,10 @@ export function FindChat({ find, info, writeTo }: FindChatProps) {
   };
 
   return (
-    <div className="flex h-full flex-col min-[901px]:grid min-[901px]:grid-cols-[minmax(0,1fr)_440px] min-[901px]:grid-rows-[minmax(0,1fr)_auto]">
+    <div className={cn('flex h-full flex-col', SPLIT)}>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain min-[901px]:contents">
         {info}
-        <section aria-labelledby="find-chat" className="flex flex-col gap-3 border-t border-border px-[18px] py-3.5 min-[901px]:overflow-y-auto min-[901px]:border-l min-[901px]:border-t-0 min-[901px]:p-5">
+        <section aria-labelledby="find-chat" className={cn('flex flex-col gap-3 border-t border-border px-[18px] py-3.5 min-[901px]:overflow-y-auto min-[901px]:rounded-t-[28px] min-[901px]:border-t-0 min-[901px]:p-5 min-[901px]:pb-3', PANEL)}>
           <div>
             <h2 id="find-chat" className="text-lg font-extrabold">Vestlus <span className="text-[13px] font-medium text-muted-foreground">{openUntil(find)}</span></h2>
             {find.nickname && !find.blocked && (
@@ -257,7 +258,7 @@ export function FindChat({ find, info, writeTo }: FindChatProps) {
             )}
           </div>
           {messages.length > 0 ? (
-            <ul role="log" aria-label="S&otilde;numid" className="flex flex-col gap-3">
+            <ul role="log" aria-label="S&otilde;numid" className="flex flex-col gap-3 min-[901px]:mt-auto">
               {messages.map((m) => (
                 <Message
                   key={m.id}
@@ -280,7 +281,7 @@ export function FindChat({ find, info, writeTo }: FindChatProps) {
         </section>
       </div>
 
-      <div className="border-border bg-background px-3.5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2.5 min-[901px]:border-l">
+      <div className={cn('bg-background px-3.5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2.5 min-[901px]:rounded-b-[28px] min-[901px]:px-5 min-[901px]:pb-5', PANEL)}>
         {find.blocked ? (
           <p className="py-2 text-center text-[15px]">{errorText({ code: 'blocked' })}</p>
         ) : !find.nickname ? (

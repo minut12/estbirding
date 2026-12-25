@@ -488,6 +488,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P219d', kind: 'patch', text: 'Vestlus on avatud 5 p\u00e4eva p\u00e4rast viimast vaatlust, kuid mitte \u00fcle kahe n\u00e4dala.' },
       { date: '2026-12-25', ref: 'P219e', kind: 'minor', text: 'N\u00e4ha on, kes on teel, kes n\u00e4gi ja kes ei leidnud lindu. Neile saab kohe vestluses kirjutada.' },
       { date: '2026-12-25', ref: 'P219f', kind: 'minor', text: 'Lugemata s\u00f5numid ja pildid on n\u00e4ha leiu kaardil ja \u00dclevaates' },
+      { date: '2026-12-25', ref: 'P219g', kind: 'minor', text: 'Arvutis on foto ja vestlus k\u00f5rvuti, suletud leiu k\u00f5rval on teised leiud' },
     ],
   },
   {

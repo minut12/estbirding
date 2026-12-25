@@ -15,7 +15,8 @@ export function FindsScreen({ route }: { route: FindsRoute }) {
   const { role, isAdmin, hasPermission, refreshRole } = useAuth();
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.focus({ preventScroll: true }); }, [route.view]);
+  const shown = route.view === 'find' ? route.id : route.view;
+  useEffect(() => { box.current?.focus({ preventScroll: true }); }, [shown]);
 
   // Keeps the message box above the phone keyboard.
   useVisibleArea(({ top, height }) => {

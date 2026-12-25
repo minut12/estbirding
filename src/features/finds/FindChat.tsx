@@ -15,7 +15,8 @@ import { NicknameSheet } from './NicknameSheet';
 import { faceColor } from './faceColor';
 import { errorText, messageTime, openUntil } from './findText';
 import {
-  blockAuthor, deleteMessage, getMessages, photoLinks, reportMessage, sendMessage, uploadPhoto, type FindDetail, type FindMessage,
+  blockAuthor, deleteMessage, getMessages, markRead, photoLinks, reportMessage, sendMessage, uploadPhoto,
+  type Find, type FindDetail, type FindMessage,
 } from './findsApi';
 import { preparePhoto } from './photo';
 import { useVisibleArea } from './useVisibleArea';
@@ -131,7 +132,7 @@ export function FindChat({ find, info, writeTo }: FindChatProps) {
   // Follow new messages only while the end of the chat is in view.
   useEffect(() => {
     if (!end.current) return;
-    const watch = new IntersectionObserver(([e]) => { atEnd.current = e.isIntersecting; });
+    const watch = new IntersectionObserver((entries) => { atEnd.current = entries[entries.length - 1].isIntersecting; });
     watch.observe(end.current);
     return () => watch.disconnect();
   }, []);
@@ -144,6 +145,24 @@ export function FindChat({ find, info, writeTo }: FindChatProps) {
     if (firstLoad.current ? wide : atEnd.current) end.current?.scrollIntoView({ block: 'end' });
     firstLoad.current = false;
   }, [lastId]);
+  // Read means: the end of the chat was on the screen, not only that the page was opened. Every new message gets a
+  // new observer, because it reports where the end is after the message was drawn.
+  const readTo = useRef(0);
+  const photoOpen = !!openPhoto; // it covers the chat
+  useEffect(() => {
+    if (lastId === undefined || photoOpen || !end.current) return;
+    const watch = new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting || lastId <= readTo.current) return;
+      const before = readTo.current;
+      readTo.current = lastId;
+      markRead(find.id, lastId).then(() => {
+        client.setQueryData<Find[]>(['finds'], (old) => old?.map((f) => (f.id === find.id ? { ...f, newTexts: 0, newPhotos: 0 } : f)));
+        void client.invalidateQueries({ queryKey: ['finds'] });
+      }).catch(() => { readTo.current = before; }); // tried again when the end comes into view again
+    });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [lastId, photoOpen, find.id, client]);
   useEffect(() => {
     if (!find.nickname || naming || !focusInput.current) return;
     focusInput.current = false;

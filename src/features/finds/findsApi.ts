@@ -28,6 +28,9 @@ export type Find = {
   readonly missed: number;
   readonly mine: readonly MarkKind[];
   readonly messages: number;
+  /** Not read yet, written by other people. Zero when the chat is closed. */
+  readonly newTexts: number;
+  readonly newPhotos: number;
   /** Admin only. */
   readonly reports: number | null;
 };
@@ -93,6 +96,8 @@ export const setMark = (id: string, kind: MarkKind, on: boolean): Promise<Find> 
   call('find_mark', { p_find: id, p_kind: kind, p_on: on });
 /** Newest first. Empty when the chat is closed. */
 export const getMarks = (id: string): Promise<FindMark[]> => call('find_marks_get', { p_find: id });
+/** This user has seen the chat up to this message. */
+export const markRead = (id: string, last: number): Promise<void> => call('find_read', { p_find: id, p_last: last });
 export const reportMessage = (message: number): Promise<null> => call('find_report', { p_message: message });
 export const deleteMessage = (message: number): Promise<boolean> => call('find_delete_message', { p_message: message });
 export const blockAuthor = (message: number, blocked: boolean): Promise<boolean> =>

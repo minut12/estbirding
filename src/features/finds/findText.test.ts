@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datesText, errorText, factsText, firstName, levelLabel, markTime, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
+import { datesText, errorText, factsText, firstName, levelLabel, markTime, messageTime, openUntil, sourceText, statusText, unreadBadge, unreadText, whereShort, whereText } from './findText';
 import { findsRoute } from './findsRoute';
 import { FindError, type Find } from './findsApi';
 
@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-24T18:30:00Z');
 const find = (over: Partial<Find> = {}): Find => ({
   id: 'x', species: 'Kirjuhahk', county: 'Harju maakond', groups: ['super'], first: '2026-12-22', last: '2026-12-24', src: 'elurikkus',
   protected: false, place: 'Laok\u00fcla', lat: 59, lon: 24, open: true, observers: 19, birds: 1, time: '2026-12-24T09:20:00+00:00',
-  like: 0, going: 0, seen: 0, missed: 0, mine: [], messages: 0, reports: null, ...over,
+  like: 0, going: 0, seen: 0, missed: 0, mine: [], messages: 0, newTexts: 0, newPhotos: 0, reports: null, ...over,
 });
 
 describe('find texts', () => {
@@ -52,6 +52,14 @@ describe('find texts', () => {
   it('dates older messages', () => {
     expect(messageTime('2026-12-24T09:42:00Z', NOW)).toBe('11.42');
     expect(messageTime('2026-12-22T09:42:00Z', NOW)).toBe('22.12 kell 11.42');
+  });
+  it('counts unread messages and photos', () => {
+    expect(unreadText(find())).toBe('');
+    expect(unreadText(find({ newTexts: 1 }))).toBe('1 uus s\u00f5num');
+    expect(unreadText(find({ newPhotos: 3 }))).toBe('3 uut pilti');
+    expect(unreadText(find({ newTexts: 2, newPhotos: 1 }))).toBe('2 uut s\u00f5numit ja 1 uus pilt');
+    expect(unreadBadge(find({ newTexts: 2, newPhotos: 1 }))).toBe('3 uut');
+    expect(unreadBadge(find({ newPhotos: 1 }))).toBe('1 uus');
   });
   it('gives the day and clock of a mark', () => {
     expect(markTime('2026-12-24T10:40:00Z', NOW)).toBe('T\u00e4na kell 12.40');

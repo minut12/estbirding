@@ -9,7 +9,7 @@ import { FeatureVersionBadge } from '@/components/FeatureVersionBadge';
 import { useAuth } from '@/features/auth/AuthContext';
 import { cn } from '@/lib/utils';
 import { BackButton } from './BackButton';
-import { datesText, errorText, levelClass, levelLabel, statusText, whereShort, whereText } from './findText';
+import { datesText, errorText, levelClass, levelLabel, statusText, unreadBadge, unreadText, whereShort, whereText } from './findText';
 import { largePhoto, listBlocked, listFinds, unblock, type Find } from './findsApi';
 import { useAvatars, useSpeciesPhotos } from './useBirdPictures';
 
@@ -30,18 +30,24 @@ function Level({ find, big = false }: { find: Find; big?: boolean }) {
 }
 
 function OpenFind({ find, src }: { find: Find; src: string | undefined }) {
+  const unread = unreadText(find);
   return (
     <li className={levelClass(find)}>
       <Link to={`/leid/${find.id}`} className={cn(TILE, 'h-[292px] rounded-3xl')}>
         <Picture src={src} />
         <span className="absolute inset-0 bg-[linear-gradient(rgba(15,27,21,0)_35%,rgba(15,27,21,.94)_86%)]" />
         <Level find={find} big />
+        {unread && (
+          <span aria-hidden="true" className="absolute right-3.5 top-3.5 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold text-[#12201a]">
+            <MessageCircle className="h-[15px] w-[15px]" />{unreadBadge(find)}
+          </span>
+        )}
         <span className="absolute inset-x-[18px] bottom-4">
           <b className="block text-balance text-[29px] font-extrabold leading-[1.05] tracking-[-.02em]">{find.species}</b>
           <span className="mt-1.5 block text-[15px]">{whereText(find)}. {datesText(find)}</span>
           <span className="mt-2.5 flex items-center gap-2 text-sm font-bold text-primary">
             <MessageCircle className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-            {statusText(find)}{!!find.reports && `. Teatatud: ${find.reports}`}
+            {unread || statusText(find)}{!!find.reports && `. Teatatud: ${find.reports}`}
           </span>
         </span>
       </Link>

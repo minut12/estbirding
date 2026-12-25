@@ -81,6 +81,14 @@ export const statusText = (f: Find): string => {
   ].filter(Boolean).join(', ') || 'Vestlus on avatud';
 };
 
+/** "2 uut s\u00f5numit ja 1 uus pilt"; empty when everything is read. */
+export const unreadText = (f: Pick<Find, 'newTexts' | 'newPhotos'>): string => [
+  f.newTexts ? count(f.newTexts, 'uus s\u00f5num', 'uut s\u00f5numit') : '',
+  f.newPhotos ? count(f.newPhotos, 'uus pilt', 'uut pilti') : '',
+].filter(Boolean).join(' ja ');
+
+export const unreadBadge = (f: Pick<Find, 'newTexts' | 'newPhotos'>): string => count(f.newTexts + f.newPhotos, 'uus', 'uut');
+
 /** Clock today, date and clock on other days. */
 export const messageTime = (iso: string, now: Date = new Date()): string => {
   const day = isoDay(new Date(iso));

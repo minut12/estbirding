@@ -10,7 +10,9 @@ import {
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { Face } from './Face';
 import { NicknameSheet } from './NicknameSheet';
+import { faceColor } from './faceColor';
 import { errorText, messageTime, openUntil } from './findText';
 import {
   blockAuthor, deleteMessage, getMessages, photoLinks, reportMessage, sendMessage, uploadPhoto, type FindDetail, type FindMessage,
@@ -23,10 +25,6 @@ type Ask = { readonly kind: AskKind; readonly message: FindMessage };
 const NO_MESSAGES: readonly FindMessage[] = [];
 const TOP = { position: 'top-center' } as const; // the message box is at the bottom
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
-
-const FACES = ['#8fd694', '#ffc76b', '#8ecbff', '#f5a3c7', '#c9b6ff', '#7fe0d0'] as const;
-/** The same nickname always gets the same colour. */
-const faceColor = (name: string): string => FACES[[...name].reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) % 9973, 7) % FACES.length];
 
 const HOUR = 3_600_000;
 
@@ -64,9 +62,7 @@ function Message({ message: m, admin, link, onOpenPhoto, onReport, onAsk, onUnbl
   return (
     <li className={cn('flex items-end', m.mine && 'flex-row-reverse')}>
       {!m.mine && (
-        <span aria-hidden="true" style={{ backgroundColor: faceColor(m.name) }} className="mr-2.5 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-[#10201a]">
-          {m.name.charAt(0).toUpperCase()}
-        </span>
+        <Face name={m.name} className="mr-2.5 h-[34px] w-[34px] text-[15px]" />
       )}
       <div className="min-w-0 max-w-[252px]">
         <div className={cn('rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug', m.mine ? 'rounded-br-[4px] bg-[#28503c]' : 'rounded-bl-[4px] bg-card', m.hidden && 'opacity-60')}>
@@ -104,7 +100,14 @@ function Message({ message: m, admin, link, onOpenPhoto, onReport, onAsk, onUnbl
   );
 }
 
-export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) {
+type FindChatProps = {
+  find: FindDetail;
+  info: ReactNode;
+  /** A new object starts a message to this person. */
+  writeTo: { readonly name: string } | null;
+};
+
+export function FindChat({ find, info, writeTo }: FindChatProps) {
   const client = useQueryClient();
   const { data, error, isPending } = useQuery({ queryKey: ['find-messages', find.id], queryFn: () => getMessages(find.id), refetchInterval: 15_000 });
   const messages = data ?? NO_MESSAGES;
@@ -146,6 +149,19 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
     focusInput.current = false;
     input.current?.focus();
   }, [find.nickname, naming]);
+  const started = useRef(''); // the last "Name, " put in the field
+  const nickname = useRef(find.nickname);
+  nickname.current = find.nickname;
+  useEffect(() => {
+    if (!writeTo) return;
+    const start = `${writeTo.name}, `;
+    const untouched = started.current;
+    started.current = start;
+    setText((old) => (!old.trim() || old === untouched ? start : old));
+    end.current?.scrollIntoView({ block: 'end' });
+    if (nickname.current) input.current?.focus();
+    else { focusInput.current = true; setNaming(true); }
+  }, [writeTo]);
   // The keyboard has come up for a message: show the end of the chat, not the bird.
   const covered = useRef(0);
   useVisibleArea((area) => {
@@ -157,6 +173,7 @@ export function FindChat({ find, info }: { find: FindDetail; info: ReactNode }) 
   const reload = () => Promise.all([
     client.invalidateQueries({ queryKey: ['find-messages', find.id] }),
     client.invalidateQueries({ queryKey: ['find', find.id] }),
+    client.invalidateQueries({ queryKey: ['find-marks', find.id] }),
   ]);
   const act = async (job: () => Promise<unknown>, done?: string) => {
     try {

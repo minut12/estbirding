@@ -484,6 +484,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P219b', kind: 'minor', text: 'Uus tume kujundus: suur linnufoto, ikoonidega nupud ja leiud piltidena.' },
       { date: '2026-12-24', ref: 'P219c', kind: 'patch', text: 'Vestluse nimeks pakutakse Elurikkuse eesnime. Klaviatuur ei kata enam nimev\u00e4lja.' },
       { date: '2026-12-25', ref: 'P219d', kind: 'patch', text: 'Vestlus on avatud 5 p\u00e4eva p\u00e4rast viimast vaatlust, kuid mitte \u00fcle kahe n\u00e4dala.' },
+      { date: '2026-12-25', ref: 'P219e', kind: 'minor', text: 'N\u00e4ha on, kes on teel, kes n\u00e4gi ja kes ei leidnud lindu. Neile saab kohe vestluses kirjutada.' },
     ],
   },
   {

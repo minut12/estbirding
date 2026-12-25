@@ -1,69 +1,133 @@
 // src/features/finds/FindPage.tsx
 // P219: one find on the whole screen: photo, place, four marks and the chat.
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bird, Car, CircleX, Eye, Heart, MapPin, Navigation, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Bird, ChevronRight, MapPin, Navigation, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { FindChat } from './FindChat';
 import { BackButton } from './BackButton';
+import { Face } from './Face';
+import { FindChat } from './FindChat';
+import { NicknameSheet } from './NicknameSheet';
+import { WhoSheet } from './WhoSheet';
 import { errorText, factsText, levelClass, levelLabel, sourceText, whereText } from './findText';
-import { getFind, largePhoto, setMark, type FindDetail, type MarkKind } from './findsApi';
+import { getFind, getMarks, largePhoto, setMark, type FindDetail, type MarkKind } from './findsApi';
+import { MARKS } from './marks';
 import { useAvatars, useSpeciesPhotos } from './useBirdPictures';
-
-const MARKS: readonly { readonly kind: MarkKind; readonly label: string; readonly icon: LucideIcon }[] = [
-  { kind: 'like', label: 'Meeldib', icon: Heart },
-  { kind: 'going', label: 'Olen teel', icon: Car },
-  { kind: 'seen', label: 'N\u00e4gin', icon: Eye },
-  { kind: 'missed', label: 'Ei leidnud', icon: CircleX },
-];
 
 const ACTION = 'flex h-[52px] items-center justify-center gap-2 rounded-2xl text-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary';
 
-function Marks({ find }: { find: FindDetail }) {
+function Marks({ find, onWrite }: { find: FindDetail; onWrite: (name: string) => void }) {
   const client = useQueryClient();
+  const [who, setWho] = useState<MarkKind | null>(null);
+  const [wanted, setWanted] = useState<MarkKind | null>(null); // the mark that waits for a name
+  const named = find.open; // closed finds and protected species keep the numbers only
+  const names = useQuery({ queryKey: ['find-marks', find.id], queryFn: () => getMarks(find.id), enabled: named, refetchInterval: 30_000 });
+  const marks = named ? names.data ?? [] : []; // the cache outlives the chat, the names must not
   const mark = useMutation({
     mutationFn: ({ kind, on }: { kind: MarkKind; on: boolean }) => setMark(find.id, kind, on),
     onSuccess: (next) => {
       client.setQueryData<FindDetail>(['find', find.id], (old) => (old ? { ...old, ...next } : old));
       void client.invalidateQueries({ queryKey: ['finds'] });
+      void client.invalidateQueries({ queryKey: ['find-marks', find.id] });
     },
     onError: (e) => toast.error(errorText(e), { position: 'top-center' }),
   });
+  const tap = (kind: MarkKind, on: boolean) => {
+    if (mark.isPending) return;
+    if (on && named && !find.nickname) setWanted(kind);
+    else mark.mutate({ kind, on });
+  };
+  const missed = marks.filter((m) => m.kind === 'missed' && !m.mine).map((m) => m.name);
   const shown = find.protected ? MARKS.slice(0, 1) : MARKS;
+
   return (
-    <div className="grid max-w-[460px] grid-cols-4">
-      {shown.map(({ kind, label, icon: Icon }) => {
-        const on = find.mine.includes(kind);
-        return (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={on}
-            disabled={find.blocked || (kind !== 'like' && !find.open)}
-            onClick={() => { if (!mark.isPending) mark.mutate({ kind, on: !on }); }}
-            className="group flex flex-col items-center gap-1.5 rounded-2xl disabled:opacity-50 focus-visible:outline-none"
-          >
-            <span className={cn(
-              'grid h-[58px] w-[58px] place-items-center rounded-full transition-[background-color,transform] duration-200 group-active:scale-95 group-focus-visible:ring-[3px] group-focus-visible:ring-foreground motion-reduce:transform-none motion-reduce:transition-none',
-              on ? 'bg-primary text-primary-foreground' : 'bg-card',
-            )}
-            >
-              <Icon className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="text-center text-[13px] leading-tight text-muted-foreground">
-              <b className="block text-[15px] font-bold tabular-nums text-foreground">{find[kind]}</b>{label}
-            </span>
-          </button>
-        );
-      })}
+    <div className="flex max-w-[460px] flex-col gap-3.5">
+      <div className="grid grid-cols-4">
+        {shown.map(({ kind, label, icon: Icon }) => {
+          const on = find.mine.includes(kind);
+          const count = <><b className="block text-[15px] font-bold tabular-nums text-foreground">{find[kind]}</b>{label}</>;
+          return (
+            <div key={kind} className="flex flex-col items-center">
+              <button
+                type="button"
+                aria-label={label}
+                aria-pressed={on}
+                disabled={find.blocked || (kind !== 'like' && !find.open)}
+                onClick={() => tap(kind, !on)}
+                className={cn(
+                  'grid h-[58px] w-[58px] place-items-center rounded-full transition-[background-color,transform] duration-200 active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-foreground motion-reduce:transform-none motion-reduce:transition-none',
+                  on ? 'bg-primary text-primary-foreground' : 'bg-card',
+                )}
+              >
+                <Icon className="h-6 w-6" aria-hidden="true" />
+              </button>
+              {named ? (
+                <button
+                  type="button"
+                  aria-label={`${label}: ${find[kind]}. Vaata nimesid`}
+                  onClick={() => setWho(kind)}
+                  className="min-h-11 w-full rounded-lg pt-1.5 text-center text-[13px] leading-tight text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                >
+                  {count}
+                </button>
+              ) : <span className="pt-1.5 text-center text-[13px] leading-tight text-muted-foreground">{count}</span>}
+            </div>
+          );
+        })}
+      </div>
+
+      {missed.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setWho('missed')}
+          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-card px-3 py-2 text-left text-sm leading-snug focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary"
+        >
+          <span className="flex">
+            {missed.slice(0, 2).map((name, i) => <Face key={name} name={name} className={cn('h-8 w-8 border-2 border-card text-sm', i > 0 && '-ml-2')} />)}
+          </span>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <b>{missed[0]}</b>
+            {missed.length > 1 && <>{missed.length === 2 ? ' ja ' : ', '}<b>{missed[1]}</b></>}
+            {missed.length > 2 && ` ja veel ${missed.length - 2}`} ei leidnud lindu
+          </span>
+          <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        </button>
+      )}
+
+      {named && who && (
+        <WhoSheet
+          find={find}
+          marks={marks}
+          note={names.data ? undefined : names.error ? errorText(names.error) : 'Laadin\u2026'}
+          kind={who}
+          onKind={setWho}
+          onClose={() => setWho(null)}
+          onWrite={(name) => { setWho(null); onWrite(name); }}
+        />
+      )}
+      {wanted && (
+        <NicknameSheet
+          current={null}
+          forMark
+          onClose={() => setWanted(null)}
+          onSaved={(nickname) => {
+            client.setQueryData<FindDetail>(['find', find.id], (old) => (old ? { ...old, nickname } : old));
+            void client.invalidateQueries({ queryKey: ['find', find.id] }); // a poll under way does not know the name yet
+            mark.mutate({ kind: wanted, on: true });
+            setWanted(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
   const navigate = useNavigate();
+  const [writeTo, setWriteTo] = useState<{ readonly name: string } | null>(null);
   const { data: find, error, isPending, refetch } = useQuery({
     queryKey: ['find', id],
     queryFn: () => getFind(id),
@@ -129,7 +193,7 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
             </button>
           </div>
         )}
-        <Marks find={find} />
+        <Marks find={find} onWrite={(name) => setWriteTo({ name })} />
         {find.protected ? (
           <div className="mt-2 flex max-w-[560px] gap-3 rounded-2xl bg-card p-4">
             <ShieldCheck className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
@@ -147,7 +211,7 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <div className={cn('h-full', levelClass(find))}>
-      {find.open ? <FindChat find={find} info={info} /> : (
+      {find.open ? <FindChat find={find} info={info} writeTo={writeTo} /> : (
         <div className="h-full overflow-y-auto overscroll-contain"><div className="mx-auto max-w-[900px]">{info}</div></div>
       )}
     </div>

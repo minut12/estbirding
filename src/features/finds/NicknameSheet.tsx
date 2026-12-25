@@ -10,11 +10,13 @@ import { useVisibleArea } from './useVisibleArea';
 
 type NicknameSheetProps = {
   current: string | null;
+  /** The name is needed for a mark, not for a message. */
+  forMark?: boolean;
   onClose: () => void;
   onSaved: (name: string) => void;
 };
 
-export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps) {
+export function NicknameSheet({ current, forMark = false, onClose, onSaved }: NicknameSheetProps) {
   const [suggested] = useState(() => (current ? '' : firstName(loadElurikkusObserver())));
   const [name, setName] = useState(current ?? suggested);
   const [saving, setSaving] = useState(false);
@@ -46,15 +48,16 @@ export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps)
   };
 
   return (
-    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Sheet open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
       <SheetContent ref={sheet} side="bottom" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} className="finds-look mx-auto max-w-2xl overflow-y-auto overscroll-contain rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
         <form onSubmit={(e) => { void save(e); }} className="flex flex-col gap-3.5">
           <div>
             <SheetTitle className="text-left text-[21px] font-bold">Sinu nimi vestluses</SheetTitle>
             <SheetDescription className="mt-1.5 text-left text-[15px] leading-normal text-foreground/80">
+              Teised n&auml;evad seda nime sinu s&otilde;numite ja m&auml;rgete juures.{' '}
               {suggested
-                ? <>V&otilde;tsime su eesnime Elurikkusest. Soovi korral muuda seda. Sinu e&#8209;posti ja perekonnanime ei n&auml;e keegi.</>
-                : <>Seda n&auml;evad teised sinu s&otilde;numite juures. Sinu e&#8209;posti ei n&auml;e keegi.</>}
+                ? <>V&otilde;tsime su eesnime Elurikkusest, soovi korral muuda seda. Sinu e&#8209;posti ja perekonnanime ei n&auml;e keegi.</>
+                : <>Sinu e&#8209;posti ei n&auml;e keegi.</>}
             </SheetDescription>
           </div>
           <input
@@ -74,9 +77,9 @@ export function NicknameSheet({ current, onClose, onSaved }: NicknameSheetProps)
             S&otilde;numid ja pildid kustuvad, kui vestlus suletakse.
           </p>
           <Button type="submit" className="h-[50px] rounded-xl text-[17px]" disabled={saving || name.trim().length < 2}>
-            {current ? 'Salvesta' : 'Salvesta ja kirjuta'}
+            {current || forMark ? 'Salvesta' : 'Salvesta ja kirjuta'}
           </Button>
-          <Button type="button" variant="ghost" className="h-11 text-base" onClick={onClose}>Loobu</Button>
+          <Button type="button" variant="ghost" className="h-11 text-base" disabled={saving} onClick={onClose}>Loobu</Button>
         </form>
       </SheetContent>
     </Sheet>

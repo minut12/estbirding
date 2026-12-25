@@ -93,8 +93,13 @@ export const firstName = (observer: string): string => {
   return first.length >= 2 && first.length <= 20 ? first : '';
 };
 
+/** "T\u00e4na kell 12.40" */
+export const markTime = (iso: string, now: Date = new Date()): string =>
+  `${capital(relDay(isoDay(new Date(iso)), now))} kell ${clock(iso)}`;
+
 const ERRORS: Readonly<Record<string, string>> = {
   nickname_invalid: 'Nimi v\u00f5ib olla 2\u201320 m\u00e4rki pikk ja sisaldada t\u00e4hti, numbreid, t\u00fchikuid, punkte ja sidekriipse.',
+  nickname_missing: 'Vali k\u00f5igepealt nimi.',
   nickname_taken: 'See nimi on juba kasutusel. Vali m\u00f5ni teine.',
   blocked: 'Sinu kirjutamis\u00f5igus on peatatud.',
   chat_closed: 'Vestlus on suletud.',

@@ -52,6 +52,14 @@ export type FindMessage = {
   readonly blocked: boolean | null;
 };
 
+/** Who set a mark; only for an open find of an unprotected species. */
+export type FindMark = {
+  readonly kind: MarkKind;
+  readonly name: string;
+  readonly mine: boolean;
+  readonly at: string;
+};
+
 export type SpeciesPhoto = { readonly url: string; readonly credit: string };
 
 /** The database's own error word, e.g. 'chat_closed', or 'network'. */
@@ -83,6 +91,8 @@ export const getMessages = (id: string): Promise<FindMessage[]> => call('find_me
 export const setNickname = (name: string): Promise<string> => call('find_set_nickname', { p_name: name });
 export const setMark = (id: string, kind: MarkKind, on: boolean): Promise<Find> =>
   call('find_mark', { p_find: id, p_kind: kind, p_on: on });
+/** Newest first. Empty when the chat is closed. */
+export const getMarks = (id: string): Promise<FindMark[]> => call('find_marks_get', { p_find: id });
 export const reportMessage = (message: number): Promise<null> => call('find_report', { p_message: message });
 export const deleteMessage = (message: number): Promise<boolean> => call('find_delete_message', { p_message: message });
 export const blockAuthor = (message: number, blocked: boolean): Promise<boolean> =>

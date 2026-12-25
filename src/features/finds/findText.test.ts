@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datesText, errorText, factsText, firstName, levelLabel, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
+import { datesText, errorText, factsText, firstName, levelLabel, markTime, messageTime, openUntil, sourceText, statusText, whereShort, whereText } from './findText';
 import { findsRoute } from './findsRoute';
 import { FindError, type Find } from './findsApi';
 
@@ -52,6 +52,12 @@ describe('find texts', () => {
   it('dates older messages', () => {
     expect(messageTime('2026-12-24T09:42:00Z', NOW)).toBe('11.42');
     expect(messageTime('2026-12-22T09:42:00Z', NOW)).toBe('22.12 kell 11.42');
+  });
+  it('gives the day and clock of a mark', () => {
+    expect(markTime('2026-12-24T10:40:00Z', NOW)).toBe('T\u00e4na kell 12.40');
+    expect(markTime('2026-12-23T22:30:00Z', NOW)).toBe('T\u00e4na kell 00.30');
+    expect(markTime('2026-12-23T10:40:00Z', NOW)).toBe('Eile kell 12.40');
+    expect(markTime('2026-12-20T10:40:00Z', NOW)).toBe('20.12 kell 12.40');
   });
   it('explains known errors and falls back to the connection', () => {
     expect(errorText(new FindError('chat_closed'))).toBe('Vestlus on suletud.');

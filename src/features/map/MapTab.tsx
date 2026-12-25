@@ -20,7 +20,10 @@ import { broadcastSupabaseConfigToMapIframes, getSupabaseAnonKey, getSupabaseUrl
 import { useAuth } from '@/features/auth/AuthContext';
 import { PERMISSIONS } from '@/features/auth/permissions';
 import { isPredictionRating, loadMyPredictionRatings, upsertPredictionRating } from '@/lib/predictionRatings';
-import { type MapScope, loadSpeciesVisibility, saveSpeciesVisibility, loadLocalHidden } from '@/lib/speciesVisibility';
+import {
+  AUTO_CROSSOUT_SCOPES, type MapScope, effectiveHidden, loadSpeciesVisibility, saveSpeciesVisibility, loadLocalBroughtBack, loadLocalHidden,
+} from '@/lib/speciesVisibility';
+import { AUTO_CROSSOUT_LIST_EVENT, getAutoCrossoutNames, refreshAutoCrossout, watchAutoCrossout } from '@/lib/autoCrossout';
 import { getSpeciesScopeByMapId, SPECIES_PREDICTION_EVENT_TYPES, type SpeciesPredictionRequestPayload } from '@/lib/speciesPrediction';
 import { loadSpeciesPredictionSettings } from '@/lib/speciesPredictionSettings';
 import { runSpeciesPredictionRequest } from '@/lib/speciesPredictionRunner';
@@ -140,6 +143,13 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
   const mapScope = MAP_ID_TO_SCOPE[current.id] as MapScope | undefined;
   const speciesScope = SCOPE_BY_MAP_ID[current.id] ?? LINNULIIGID_SCOPE;
   const canEditKevadranne = isAdmin || hasPermission(PERMISSIONS.kevadranneEdit);
+  // P221: own Elurikkus species are crossed out automatically (Premium). The refs give late answers the current state.
+  const autoAllowed = !!user?.id && hasPermission(PERMISSIONS.autoCrossout);
+  const autoAllowedRef = useRef(autoAllowed);
+  autoAllowedRef.current = autoAllowed;
+  const visibilityTarget = `${mapScope}|${user?.id}`;
+  const visibilityTargetRef = useRef(visibilityTarget);
+  visibilityTargetRef.current = visibilityTarget;
   const speciesPredictionRuntimeMarker = `${APP_VERSION}|panel-runtime-fix001`;
   const iframeSrc = useMemo(() => {
     const proxyBase = resolveProxyBase();
@@ -368,12 +378,46 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     });
   }, [sendToIframe, mapScope]);
 
+  // P221: the manual list, plus the automatic names minus the species brought back by hand
+  const withAutoCrossouts = useCallback((scope: MapScope, userId: string, manual: Set<string>): Set<string> => {
+    if (!autoAllowedRef.current || !AUTO_CROSSOUT_SCOPES.has(scope)) return manual;
+    return effectiveHidden({ scope, manual, auto: getAutoCrossoutNames(userId), broughtBack: loadLocalBroughtBack(scope, userId) });
+  }, []);
+  const sendCloudVisibility = useCallback((scope: MapScope, userId: string, manual: Set<string>) => {
+    // A late answer for the previous map or user must not put automatic names on this one.
+    const late = visibilityTargetRef.current !== `${scope}|${userId}`;
+    if (late && autoAllowedRef.current && AUTO_CROSSOUT_SCOPES.has(scope)) return;
+    sendSpeciesVisibilityToIframe(withAutoCrossouts(scope, userId, manual));
+  }, [sendSpeciesVisibilityToIframe, withAutoCrossouts]);
+
+  // P221: the automatic list or the permission changed: send again from the device caches, also an empty list
+  const resendVisibility = useCallback(() => {
+    if (!user?.id || !mapScope || !AUTO_CROSSOUT_SCOPES.has(mapScope) || !iframeReadyRef.current) return;
+    sendSpeciesVisibilityToIframe(withAutoCrossouts(mapScope, user.id, loadLocalHidden(mapScope, user.id)));
+  }, [user?.id, mapScope, sendSpeciesVisibilityToIframe, withAutoCrossouts]);
+  const sentAutoAllowedRef = useRef(autoAllowed);
+  useEffect(() => {
+    if (sentAutoAllowedRef.current === autoAllowed) return;
+    sentAutoAllowedRef.current = autoAllowed;
+    resendVisibility();
+  }, [autoAllowed, resendVisibility]);
+  useEffect(() => {
+    if (!autoAllowed || !user?.id || !mapScope || !AUTO_CROSSOUT_SCOPES.has(mapScope)) return;
+    window.addEventListener(AUTO_CROSSOUT_LIST_EVENT, resendVisibility);
+    const stopWatching = watchAutoCrossout(user.id);
+    void refreshAutoCrossout(user.id);
+    return () => {
+      window.removeEventListener(AUTO_CROSSOUT_LIST_EVENT, resendVisibility);
+      stopWatching();
+    };
+  }, [autoAllowed, user?.id, mapScope, resendVisibility]);
+
   // On map load or user change, restore species visibility
   useEffect(() => {
     if (!user?.id || !mapScope || !iframeReadyRef.current) return;
     console.log(`[prefs] scope=${mapScope} user=${user.id.slice(0,8)} restoring visibility...`);
     // Immediately send local cache for fast render
-    const localHidden = loadLocalHidden(mapScope, user.id);
+    const localHidden = withAutoCrossouts(mapScope, user.id, loadLocalHidden(mapScope, user.id));
     if (localHidden.size > 0) {
       console.log(`[prefs] scope=${mapScope} local cache has ${localHidden.size} hidden species`);
       sendSpeciesVisibilityToIframe(localHidden);
@@ -381,9 +425,9 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     // Then load from cloud and reconcile
     loadSpeciesVisibility(mapScope, user.id).then((cloudHidden) => {
       console.log(`[prefs] scope=${mapScope} cloud has ${cloudHidden.size} hidden species`);
-      sendSpeciesVisibilityToIframe(cloudHidden);
+      sendCloudVisibility(mapScope, user.id, cloudHidden);
     });
-  }, [user?.id, mapScope, sendSpeciesVisibilityToIframe]);
+  }, [user?.id, mapScope, sendSpeciesVisibilityToIframe, sendCloudVisibility, withAutoCrossouts]);
 
   // Fetch shared avatars on mount, cache locally, then send to iframe
   useEffect(() => {
@@ -952,9 +996,9 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     if (user?.id && mapScope) {
       setTimeout(() => {
         const localHidden = loadLocalHidden(mapScope, user.id);
-        sendSpeciesVisibilityToIframe(localHidden);
+        sendSpeciesVisibilityToIframe(withAutoCrossouts(mapScope, user.id, localHidden));
         loadSpeciesVisibility(mapScope, user.id).then((cloudHidden) => {
-          sendSpeciesVisibilityToIframe(cloudHidden);
+          sendCloudVisibility(mapScope, user.id, cloudHidden);
         });
       }, 450);
     }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-type Row = { species_key: string; updated_at: string | null };
+type Row = { species_key: string; is_hidden: boolean; updated_at: string | null };
 const mockState: { rows: Row[] } = { rows: [] };
 
 vi.mock('@/integrations/supabase/client', () => {
@@ -49,8 +49,8 @@ describe('loadCloudHidden year reset', () => {
     vi.setSystemTime(new Date('2026-09-23T12:00:00Z'));
     localStorage.clear();
     mockState.rows = [
-      { species_key: 'Rasvatihane', updated_at: '2025-12-31T21:00:00Z' },
-      { species_key: 'Sinitihane', updated_at: '2026-09-23T10:00:00Z' },
+      { species_key: 'Rasvatihane', is_hidden: true, updated_at: '2025-12-31T21:00:00Z' },
+      { species_key: 'Sinitihane', is_hidden: true, updated_at: '2026-09-23T10:00:00Z' },
     ];
   });
 

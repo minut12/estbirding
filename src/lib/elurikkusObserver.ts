@@ -34,6 +34,12 @@ function readMeta(): ObserverMeta | null {
   }
 }
 
+/** P221: the device has a newer name than the account, so the server still answers about the old one. */
+export function isObserverNamePending(userId: string): boolean {
+  const meta = readMeta();
+  return meta?.userId === userId && meta.pending;
+}
+
 function writeDevice(name: string, meta: ObserverMeta | null): void {
   try {
     if (name) localStorage.setItem(ELURIKKUS_OBSERVER_KEY, name);

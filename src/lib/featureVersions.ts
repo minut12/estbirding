@@ -161,6 +161,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P209c2', kind: 'minor', text: 'Administraator n\u00e4eb peidetud asukohaga liike valla v\u00f5i maakonna keskpunktis' },
       { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb ka liikide nimekirja' },
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
+      { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
     ],
   },
   {
@@ -212,6 +213,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-16', ref: 'P205', kind: 'patch', text: 'L\u00fcliti \u201ePeida n\u00e4htud liigid\u201c kehtib n\u00fc\u00fcd ka kaardi pinnidele' },
       { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liikide nimekirja ja juhendi' },
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
+      { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
     ],
   },
   {
@@ -657,6 +659,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-23', ref: 'P211c', kind: 'patch', text: 'Vaatleja nimel salvestamise nupp ja kinnitus' },
       { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Uus jaotis Harulduste teated' },
       { date: '2026-12-24', ref: 'P218c', kind: 'minor', text: 'Seaded avanevad n\u00fc\u00fcd Pesast ja telefoni tagasinupp liigub samm-sammult tagasi.' },
+      { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Kriipsuta n\u00e4htud liigid automaatselt l\u00e4bi: sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks (Premium).' },
     ],
   },
   {

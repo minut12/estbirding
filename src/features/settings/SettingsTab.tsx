@@ -24,6 +24,7 @@ import NewsSourcesSettings from './NewsSourcesSettings';
 import EventLog from './EventLog';
 import NotificationSettingsCard from './NotificationSettingsCard';
 import { RarityAlertsSection } from './RarityAlertsSection';
+import { AutoCrossoutRow } from './AutoCrossoutRow';
 import { type SubscriptionState } from './useNotificationSubscription';
 import { LlmStatusCard } from './LlmStatusCard';
 import { FeatureVersionsPage, formatShortDate, latestFeatureChangeDate } from './FeatureVersionsPage';
@@ -445,9 +446,10 @@ export default function SettingsTab({ page, onPageChange: setSettingsPage, onBac
         <RarityAlertsSection locked={isFree} deviceOn={pushStatus === 'subscribed'} unsupported={pushStatus === 'unsupported'} />
       )}
 
-      {!isFree && (
+      {role !== null && (
         <SettingsSection label="Kaart">
           <div className={SETTINGS_GROUP_CLASS}>
+            {!isFree && (<>
             <div className={SETTINGS_ROW_CLASS}>
               <IconTile icon={MapPin} variant="accent" />
               <RowText title={<>N&auml;ita minu asukohta</>} sub={<>GPS Linnuliigid (EE) kaardil</>} />
@@ -491,6 +493,8 @@ export default function SettingsTab({ page, onPageChange: setSettingsPage, onBac
                 </p>
               </div>
             </div>
+            </>)}
+            <AutoCrossoutRow locked={isFree} userId={user?.id ?? null} icon={<IconTile icon={Bird} variant="accent" />} />
           </div>
         </SettingsSection>
       )}

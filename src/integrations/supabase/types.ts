@@ -1210,6 +1210,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          auto_crossout: boolean
           created_at: string
           display_name: string | null
           elurikkus_observer: string | null
@@ -1219,6 +1220,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          auto_crossout?: boolean
           created_at?: string
           display_name?: string | null
           elurikkus_observer?: string | null
@@ -1228,6 +1230,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          auto_crossout?: boolean
           created_at?: string
           display_name?: string | null
           elurikkus_observer?: string | null
@@ -1770,6 +1773,7 @@ export type Database = {
         Returns: Json
       }
       get_hotspots: { Args: { p_months?: number[] }; Returns: Json }
+      get_my_seen_species: { Args: never; Returns: Json }
       get_prediction_track_record: {
         Args: { p_species?: string | null; p_min_n?: number }
         Returns: {

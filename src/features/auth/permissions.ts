@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   overviewPremium: "overview.premium",
   newsAll: "news.all",
   alertGroups: "alerts.groups",
+  autoCrossout: "maps.auto_crossout",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

@@ -3,7 +3,13 @@
 // the observer name, and the server saves only levels it counts itself.
 import { supabase } from '@/integrations/supabase/client';
 
-export const GROUP_IDS = ['rahnid', 'kakud', 'roov', 'hanelised', 'kahlajad', 'rastad', 'kaitse'] as const;
+/** Bird groups in the order of a field guide; the server decides which genus belongs where. */
+export const GROUP_IDS = [
+  'hanelised', 'kanalised', 'putid', 'merelinnud', 'haigrud', 'roov', 'ruiklased', 'kahlajad',
+  'kajakad', 'tiirud', 'tuvid', 'kakud', 'paasud', 'jaalind', 'rahnid', 'lookesed',
+  'vastrikud', 'kablik', 'karbsenaplased', 'rastad', 'roolinnud', 'lehelinnud', 'tihased', 'ogijad',
+  'vareslased', 'kuldnokad', 'vindid', 'tsiitsitajad', 'kaitse',
+] as const;
 export const CAREER_IDS = [
   'liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv', 'lemmik',
 ] as const;
@@ -21,7 +27,9 @@ export type Claim = { id: string; period: number; level: number };
 export type Rarity = { name: string; date: string; county?: string | null; times?: number; days?: number };
 /** How many people have recorded a rarity in Estonia. */
 export type RarityCount = { name: string; observers: number; protected: boolean };
-/** One day of a year. bird = the picture: never a protected species, because the counties stand next to it. */
+/** A species of Estonia and its group, the most recorded ones first. */
+export type SpeciesItem = { name: string; group: string; protected: boolean };
+/** One day of a year. bird = the picture. */
 export type YearDay = { date: string; species: number; counties: string[]; bird: string | null };
 /** One year of sightings: species per month (12 numbers) and the species seen for the first time ever, newest first. */
 export type YearStory = {
@@ -32,17 +40,14 @@ export type YearStory = {
   bird: { name: string; days: number } | null;
   fresh: { name: string; date: string; rare: boolean }[];
 };
-/** One visited county. only = species seen in no other county; the protected ones are only counted (onlyHidden). */
+/** One visited county. only = species seen in no other county. */
 export type CountyCard = {
   period: number;
   county: string;
   first: string;
   days: number;
   top: { name: string; days: number } | null;
-  /** A protected species was seen on more days than top. */
-  topHidden?: boolean;
   only: string[];
-  onlyHidden: number;
 };
 type Def = { id: string; yearly: boolean; levels: number[] };
 
@@ -85,6 +90,9 @@ export class PesakastError extends Error {
   }
 }
 
+/** A newer server may count groups this app has no name or picture for yet. */
+const KNOWN: readonly string[] = [...CAREER_IDS, ...GROUP_IDS, ...YEAR_IDS, 'haruldused'];
+
 type Rpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
 const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc).call(supabase, fn, args);
 
@@ -97,7 +105,7 @@ export async function fetchPesakast(): Promise<PesakastData> {
     state: d.state,
     year: d.year,
     claimFrom: d.claimFrom ?? 2026,
-    defs: d.defs,
+    defs: d.defs.filter((def) => KNOWN.includes(def.id)),
     values: d.values ?? [],
     seen: d.seen ?? {},
     rarities: d.rarities ?? [],
@@ -118,6 +126,22 @@ export async function fetchRarityCounts(): Promise<RarityCount[]> {
   return data as RarityCount[];
 }
 
+export async function fetchSpecies(): Promise<SpeciesItem[]> {
+  const { data, error } = await rpc('get_pesakast_species');
+  if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as SpeciesItem[];
+}
+
+/** Groups and all of Estonia ('liigid') have a list of missing species; nothing is missing for sure while the history is not whole. */
+export const hasSpeciesList = (d: PesakastData, id: AchievementId) => isWhole(d) && (id === 'liigid' || (GROUP_IDS as readonly string[]).includes(id));
+export function missingSpecies(d: PesakastData, id: AchievementId, pool: readonly SpeciesItem[] | undefined): string[] {
+  const all = id === 'liigid';
+  if (!pool || !hasSpeciesList(d, id)) return [];
+  const names = all ? Object.values(d.seen).flat() : d.seen[id] ?? [];
+  const seen = new Set(names.map((n) => n.toLowerCase()));
+  return pool.filter((s) => (all || (id === 'kaitse' ? s.protected : s.group === id)) && !seen.has(s.name.toLowerCase())).map((s) => s.name);
+}
+
 /** A find without a count goes last: nothing says how rare it is. */
 export function rarestFirst(finds: readonly Rarity[], counts: readonly RarityCount[]): Rarity[] {
   const observers = new Map(counts.map((c) => [c.name, c.observers]));
@@ -127,10 +151,10 @@ export function rarestFirst(finds: readonly Rarity[], counts: readonly RarityCou
 export const isRarest = (finds: readonly Rarity[], counts: readonly RarityCount[], name: string) =>
   rarestFirst(finds, counts)[0]?.name === name && counts.some((c) => c.name === name);
 
-/** Rarities the user lacks, the most seen first. Never a protected species: the app must not send people after those. */
+/** Rarities the user lacks, the most seen first. */
 export function missingRarities(finds: readonly Rarity[], counts: readonly RarityCount[]): RarityCount[] {
   const found = new Set(finds.map((r) => r.name));
-  return counts.filter((c) => !c.protected && !found.has(c.name)).sort((a, b) => b.observers - a.observers);
+  return counts.filter((c) => !found.has(c.name)).sort((a, b) => b.observers - a.observers);
 }
 
 /** Without an achievement: everything that waits. Returns all claimed levels. */

@@ -11,7 +11,10 @@ const SPRITES = [
   'saared', 'parv', 'lemmik', 'rahnid', 'kakud', 'roov', 'hanelised', 'kahlajad',
   'rastad', 'kaitse', 'aastaliigid', 'aastapaevad', 'uued', 'mai', 'kuud', 'haruldused',
   'harulaastas', 'e1', 'e1x', 'e2', 'e2x', 'e3', 'e3x', 'e4',
-  'e4x', 'nest', 'lock', 'shell',
+  'e4x', 'nest', 'lock', 'shell', 'kanalised', 'putid', 'kajakad', 'tiirud',
+  'merelinnud', 'haigrud', 'ruiklased', 'tuvid', 'paasud', 'tihased', 'vareslased', 'vindid',
+  'tsiitsitajad', 'lehelinnud', 'roolinnud', 'karbsenaplased', 'vastrikud', 'lookesed', 'jaalind', 'kablik',
+  'ogijad', 'kuldnokad',
 ] as const;
 export type Sprite = AchievementId | 'nest' | 'lock' | `e${1 | 2 | 3 | 4}` | `e${1 | 2 | 3 | 4}x`;
 
@@ -29,7 +32,7 @@ export function Picture({ name, size, className, delay }: { name: Sprite; size?:
       style={{
         width: size,
         height: size,
-        backgroundPosition: `${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / 4) * 100}%`,
+        backgroundPosition: `${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / 7) * 100}%`,
         animationDelay: delay ? `${delay}s` : undefined,
       }}
     />

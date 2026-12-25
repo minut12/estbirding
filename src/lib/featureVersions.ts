@@ -737,6 +737,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P218f', kind: 'minor', text: 'Pesakasti haruldused piltidega: sinu k\u00f5ige haruldasem leid, kogu haruldasemate j\u00e4rgi ja mis on veel leidmata.' },
       { date: '2026-12-24', ref: 'P218g', kind: 'patch', text: 'Pesakasti haruldustel on n\u00e4ha, mitu korda oled lindu kokku n\u00e4inud.' },
       { date: '2026-12-25', ref: 'P218h', kind: 'major', text: 'Pesakasti tasemed on n\u00fc\u00fcd linnud p\u00f6ialpoisist merikotkani, aasta vaates on sinu linnuaasta piltidega ja maakonnad on m\u00e4ngukaart.' },
+      { date: '2026-12-25', ref: 'P218i', kind: 'minor', text: 'Pesakastis on 28 linnur\u00fchma, iga r\u00fchm n\u00e4itab piltidega, keda sul veel n\u00e4ha on, ja maakonnas on ka kaitsealused liigid nimega.' },
     ],
   },
   {

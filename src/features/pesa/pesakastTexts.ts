@@ -16,6 +16,7 @@ export const T = {
   rarities: 'Haruldused',
   collecting: 'Kogumine',
   groups: 'Linnur\u00fchmad',
+  groupsText: 'Iga Eesti linnuliik kuulub \u00fchte r\u00fchma.',
   yearly: 'Aasta saavutused',
   foundRarities: 'Leitud haruldused',
   rarest: 'Sinu k\u00f5ige haruldasem leid',
@@ -40,6 +41,11 @@ export const T = {
   nextYear: 'J\u00e4rgmine aasta',
   seen: 'N\u00e4htud',
   missing: 'Veel leidmata',
+  unseen: 'Veel n\u00e4gemata',
+  speciesLoading: 'Loeme liikide nimekirja \u2026',
+  speciesFailed: 'Liikide nimekirja ei saanud laadida.',
+  anyCounts: 'Loeb iga liik, mida sa pole veel n\u00e4inud.',
+  commonFirst: 'Eespool on need, keda Eestis k\u00f5ige rohkem n\u00e4hakse.',
   claim: 'V\u00f5ta vastu',
   claimAll: 'V\u00f5ta k\u00f5ik vastu',
   eggReady: 'Muna on valmis!',
@@ -105,7 +111,6 @@ export const T = {
   undiscoveredText: 'Esimene lind toob siia p\u00f6ialpoisi.',
   firstHere: 'Esimest korda siin',
   topHere: 'K\u00f5ige sagedasem lind',
-  topHidden: 'Kaitsealused linnud on siit v\u00e4lja j\u00e4etud.',
   onlyHere: 'Ainult siit',
   onlyHereText: 'Neid liike pole sa mujal Eestis n\u00e4inud.',
 } as const;
@@ -133,6 +138,28 @@ const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = 
   hanelised: { name: 'Hanelised', unit: SPECIES, text: 'Haned, lagled, luiged, pardid ja kosklad.' },
   kahlajad: { name: 'Kahlajad', unit: SPECIES, text: 'Tildrid, r\u00fcdid, t\u00fcllid, koovitajad ja teised.' },
   rastad: { name: 'R\u00e4stad', unit: SPECIES, text: 'Eestis pesitseb kuus r\u00e4staliiki.' },
+  kanalised: { name: 'Kanalised', unit: SPECIES, text: 'Metsis, teder, laanep\u00fc\u00fc ja teised.' },
+  putid: { name: 'P\u00fctid ja kaurid', unit: SPECIES, text: 'Tuttp\u00fctt, j\u00e4rvekaur ja teised.' },
+  merelinnud: { name: 'Merelinnud', unit: SPECIES, text: 'Kormoran, alk, tirk, \u00e4nnid ja teised.' },
+  haigrud: { name: 'Haigrud ja kured', unit: SPECIES, text: 'Haigrud, h\u00fc\u00fcp, toonekured ja sookurg.' },
+  ruiklased: { name: 'Ruiklased', unit: SPECIES, text: 'Rukkir\u00e4\u00e4k, rooruik, lauk, tait ja huigud.' },
+  kajakad: { name: 'Kajakad', unit: SPECIES, text: 'Naerukajakas, kalakajakas ja teised.' },
+  tiirud: { name: 'Tiirud', unit: SPECIES, text: 'Tiirud ja viired.' },
+  tuvid: { name: 'Tuvid ja k\u00e4gu', unit: SPECIES, text: 'Tuvid, turteltuvid ja k\u00e4gu.' },
+  paasud: { name: 'P\u00e4\u00e4sud ja piiritajad', unit: SPECIES, text: 'P\u00e4\u00e4sukesed, piiritaja ja \u00f6\u00f6sorr.' },
+  jaalind: { name: 'J\u00e4\u00e4lind, vaenuk\u00e4gu jt', unit: SPECIES, text: 'J\u00e4\u00e4lind, vaenuk\u00e4gu, siniraag ja mesilasen\u00e4pp.' },
+  lookesed: { name: 'L\u00f5okesed', unit: SPECIES, text: 'P\u00f5ldl\u00f5oke, n\u00f5mmel\u00f5oke ja teised l\u00f5okesed.' },
+  vastrikud: { name: 'V\u00e4strikud ja kiurud', unit: SPECIES, text: 'Linav\u00e4strik, h\u00e4nilane, metskiur ja teised.' },
+  kablik: { name: 'K\u00e4blik, porr jt', unit: SPECIES, text: 'K\u00e4blik, porr, puukoristaja, vesipapp ja raadid.' },
+  karbsenaplased: { name: 'K\u00e4rbse\u00adn\u00e4plased', unit: SPECIES, text: 'K\u00e4rbsen\u00e4pid, punarind, \u00f6\u00f6bik, t\u00e4ksid ja lepalinnud.' },
+  roolinnud: { name: 'Roolinnud', unit: SPECIES, text: 'Roolinnud, ritsiklinnud ja k\u00e4osulane.' },
+  lehelinnud: { name: 'Lehe- ja p\u00f5\u00f5sa\u00adlinnud', unit: SPECIES, text: 'Lehelinnud, p\u00f5\u00f5salinnud ja p\u00f6ialpoisid.' },
+  tihased: { name: 'Tihased', unit: SPECIES, text: 'Tihased, sabatihane, kukkurtihane ja roohabekas.' },
+  ogijad: { name: '\u00d5gijad', unit: SPECIES, text: 'Hall\u00f5gija, punaselg-\u00f5gija ja teised.' },
+  vareslased: { name: 'Vareslased', unit: SPECIES, text: 'Varesed, hakk, harakas, paskn\u00e4\u00e4r ja m\u00e4nsak.' },
+  kuldnokad: { name: 'Kuldnokad ja peoleo', unit: SPECIES, text: 'Kuldnokk, roosa-kuldnokk, peoleo ja siidisaba.' },
+  vindid: { name: 'Vindid ja varblased', unit: SPECIES, text: 'Vindid, leevikesed, k\u00e4bilinnud ja varblased.' },
+  tsiitsitajad: { name: 'Tsiitsitajad', unit: SPECIES, text: 'Talvike, rootsiitsitaja, hangelind ja teised.' },
   kaitse: { name: 'Kaitsealused liigid', unit: SPECIES, text: 'Vaatluskohti me siin ei n\u00e4ita.' },
   aastaliigid: { name: 'Aasta liigid', unit: SPECIES, text: 'Sel aastal n\u00e4htud liigid.' },
   aastapaevad: { name: 'P\u00e4evad aastas', unit: DAYS, text: 'Mitmel p\u00e4eval sel aastal vaatlusi tegid.' },
@@ -144,21 +171,13 @@ const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = 
 };
 
 const DAY_OF = ['jaanuarist', 'veebruarist', 'm\u00e4rtsist', 'aprillist', 'maist', 'juunist', 'juulist', 'augustist', 'septembrist', 'oktoobrist', 'novembrist', 'detsembrist'];
-// The groups with a short full list; the other groups only show what was seen.
-const FULL_GROUPS: Partial<Record<AchievementId, string[]>> = {
-  rahnid: ['Suur-kirjur\u00e4hn', 'Tamme-kirjur\u00e4hn', 'V\u00e4ike-kirjur\u00e4hn', 'Valgeselg-kirjur\u00e4hn', 'Mustr\u00e4hn', 'Hallpea-r\u00e4hn', 'Roher\u00e4hn', 'Laaner\u00e4hn', 'V\u00e4\u00e4nkael'],
-  kakud: ['Kodukakk', 'H\u00e4ndkakk', 'K\u00f5rvukr\u00e4ts', 'V\u00e4rbkakk', 'Karvasjalg-kakk', 'Soor\u00e4ts', 'Kassikakk', 'Habekakk', 'V\u00f6\u00f6tkakk'],
-  rastad: ['Hallr\u00e4stas', 'Mustr\u00e4stas', 'Hobur\u00e4stas', 'Laulur\u00e4stas', 'Vainur\u00e4stas', 'Kaelusr\u00e4stas'],
-};
-
 export const countyName = (county: string) => county.replace(/ maakond$/, 'maa');
 /** Inside a sentence. Two-word names start with a place name ("Kanada lagle") and keep the capital. */
 const inSentence = (name: string) => (name.includes(' ') ? name : name.charAt(0).toLowerCase() + name.slice(1));
-/** "K\u00f5rvukr\u00e4ts, v\u00e4rbkakk, h\u00e4ndkakk" */
-export const nameList = (names: string[]) => names.map((n, i) => (i ? inSentence(n) : n)).join(', ');
-
 export const tileName = (id: AchievementId) => INFO[id].name;
-export const fullName = (a: Achievement) => INFO[a.id].name.replace('\u00ad', '') + (a.period ? ` ${a.period}` : '');
+/** Without the soft break. */
+export const plainName = (id: AchievementId) => INFO[id].name.replace('\u00ad', '');
+export const fullName = (a: Achievement) => plainName(a.id) + (a.period ? ` ${a.period}` : '');
 export const amount = (n: number, id: AchievementId) => `${n} ${INFO[id].unit[n === 1 ? 0 : 1]}`;
 export const levelsText = (got: number, all: number) => `${got}/${all} taset`;
 export const eggsText = (n: number) =>
@@ -173,11 +192,6 @@ export function levelStatus(a: Achievement, level: number, year: number): { text
   if (level <= a.earned) return a.waiting ? { text: T.eggWaiting, tone: 'egg' } : { text: 'T\u00e4is', tone: 'got' };
   if (a.period && a.period < year) return { text: 'J\u00e4i saamata', tone: 'left' };
   return { text: `Puudu ${a.levels[level - 1] - a.value}`, tone: 'left' };
-}
-
-export function missingOf(d: PesakastData, id: AchievementId): string[] {
-  const seen = new Set((d.seen[id] ?? []).map((n) => n.toLowerCase()));
-  return (FULL_GROUPS[id] ?? []).filter((n) => !seen.has(n.toLowerCase()));
 }
 
 export function describe(d: PesakastData, a: Achievement): string {
@@ -242,7 +256,6 @@ export const yearStartText = (n: number) => `${speciesText(n)} esimesel vaatlusp
 export const showAllText = (n: number) => `N\u00e4ita k\u00f5iki ${n}`;
 export const onlyHereCount = (n: number) => `${speciesText(n)} ainult siit`;
 export const onlyHereYearText = (year: number) => `Neid liike ei n\u00e4inud sa ${year}. aastal mujal Eestis.`;
-export const hiddenText = (n: number) => `Lisaks ${n} ${n === 1 ? 'kaitsealune liik' : 'kaitsealust liiki'}, mida me siin ei nimeta.`;
 
 const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ja ${names[names.length - 1]}`);
 /** "23.05.2026, L\u00e4\u00e4nemaa ja P\u00e4rnumaa" */

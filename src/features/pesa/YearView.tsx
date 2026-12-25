@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { AchievementRow } from './AchievementRow';
 import { achievement, isWhole, YEAR_IDS, type Achievement, type PesakastData, type YearStory } from './pesakastData';
-import { bestDayText, dateText, dayWhere, levelsText, monthsLabel, monthsText, MONTH_LETTERS, seenOnDaysText, showAllText, speciesText, T, tileName, yearStartText, yearText } from './pesakastTexts';
+import { bestDayText, dateText, dayWhere, levelsText, monthsLabel, monthsText, MONTH_LETTERS, plainName, seenOnDaysText, showAllText, speciesText, T, yearStartText, yearText } from './pesakastTexts';
 import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
 
 const WOOD_FRAME = '#c79a5f';
@@ -100,7 +100,7 @@ export function YearView({ data, year, onOpen }: YearViewProps) {
           <span className="text-[14px] text-[#cfe0d3]">{levelsText(got, all)}</span>
         </div>
         <div className="grid gap-2.5 min-[720px]:grid-cols-2">
-          {items.map((a) => <AchievementRow key={a.id} a={a} title={tileName(a.id).replace('\u00ad', '')} over={year < data.year} onOpen={onOpen} />)}
+          {items.map((a) => <AchievementRow key={a.id} a={a} title={plainName(a.id)} over={year < data.year} onOpen={onOpen} />)}
         </div>
       </section>
     </>

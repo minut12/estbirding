@@ -4,19 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
+import { BirdGrid } from './BirdGrid';
 import { COUNTY_MAP } from './countyMap';
 import levelSheet from './pesakast-levels.png';
 import { COUNTY_LEVELS, countyLevel, firstYear, isWhole, nameMissing, nearestCounty, type CountyCard, type PesakastData } from './pesakastData';
 import { BirdPhoto, LEVEL_COLORS, LevelBird } from './PesakastArt';
 import {
-  countyList, countyName, dateText, discoveredText, hiddenText, LEVEL_NAMES, nextCountyText, onDaysText, onlyHereCount, onlyHereYearText,
-  showAllText, speciesText, statusNote, T,
+  countyList, countyName, dateText, discoveredText, LEVEL_NAMES, nextCountyText, onDaysText, onlyHereCount, onlyHereYearText,
+  speciesText, statusNote, T,
 } from './pesakastTexts';
 import type { PesakastStore } from './usePesakast';
 
 const LAND = ['#1f2f33', '#6f8f57', '#86b06a', '#b6c95f', '#7fe6cd'] as const;
 const BIRD = 23; // size of a level bird on the map, in map units
-const FEW = 6;
 
 type Row = { name: string; species: number; level: number; card?: CountyCard };
 
@@ -70,7 +70,7 @@ function CountyItem({ row, src, whole, over, onOpen }: { row: Row; src: string |
       </li>
     );
   }
-  const only = whole && card ? card.only.length + card.onlyHidden : 0;
+  const only = whole && card ? card.only.length : 0;
   return (
     <li>
       <button type="button" onClick={onOpen} className="pk-wood pk-hero pk-county">
@@ -89,18 +89,15 @@ function CountyItem({ row, src, whole, over, onOpen }: { row: Row; src: string |
   );
 }
 
-function CountySheet({ row, year, whole, over, avatars }: { row: Row; year: number; whole: boolean; over: boolean; avatars: Record<string, string | undefined> }) {
-  const [all, setAll] = useState(false);
+function CountySheet({ row, year, whole, over }: { row: Row; year: number; whole: boolean; over: boolean }) {
   const { card } = row;
-  const only = whole ? card?.only ?? [] : [];
-  const hidden = whole ? card?.onlyHidden ?? 0 : 0;
   const facts: [string, string][] = [];
   if (card && whole) facts.push([T.firstHere, dateText(card.first)]);
   if (card) facts.push([T.daysSeen, String(card.days)]);
   if (card?.top) facts.push([T.topHere, `${card.top.name}, ${onDaysText(card.top.days)}`]);
   return (
     <>
-      <div className="flex items-center gap-[18px]">
+      <div className="pk-sheet-head flex items-center gap-[18px]">
         <LevelBird level={row.level} size={56} className="m-[7px]" />
         <div className="min-w-0 flex-1">
           <Dialog.Title className="text-[23px] font-bold leading-tight text-[#ffd34d]">{row.name}</Dialog.Title>
@@ -118,20 +115,7 @@ function CountySheet({ row, year, whole, over, avatars }: { row: Row; year: numb
           ))}
         </dl>
       )}
-      {card?.topHidden && <p className="mt-2 text-[13px] leading-snug text-[#f0d8ac]">{T.topHidden}</p>}
-      {only.length + hidden > 0 && (
-        <>
-          <h3 className="pk-font mt-5 text-[19px] text-[#7fe6cd]">{T.onlyHere} <span className="text-[#ffd34d]">{only.length + hidden}</span></h3>
-          {only.length > 0 && <p className="mt-1 text-[14px] text-[#f0d8ac]">{year ? onlyHereYearText(year) : T.onlyHereText}</p>}
-          <ul className="mt-4 grid grid-cols-3 gap-x-5 gap-y-4 px-2">
-            {(all ? only : only.slice(0, FEW)).map((name) => (
-              <li key={name}><BirdPhoto src={avatars[name]} frame={LEVEL_COLORS[3]} /><span className="mt-3 block hyphens-auto text-[13px] font-bold leading-tight">{name}</span></li>
-            ))}
-          </ul>
-          {only.length > FEW && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="pk-dark mt-4 h-[46px] w-full text-[15px]">{all ? T.showLess : showAllText(only.length)}</button>}
-          {hidden > 0 && <p className="mt-3 text-[14px] leading-snug text-[#f0d8ac]">{hiddenText(hidden)}</p>}
-        </>
-      )}
+      <BirdGrid title={T.onlyHere} text={year ? onlyHereYearText(year) : T.onlyHereText} names={whole ? card?.only ?? [] : []} frame={LEVEL_COLORS[3]} tone={LEVEL_COLORS[3]} />
     </>
   );
 }
@@ -260,8 +244,8 @@ export function Counties({ store, sheetStep, onSheet, onBack, onOpenName }: Coun
       <Dialog.Root open={!!openRow} onOpenChange={(isOpen) => { if (!isOpen) onSheet(false); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="pk-shade" />
-          <Dialog.Content className="pk-sheet" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
-            {openRow && <CountySheet key={openRow.name} row={openRow} year={period} whole={whole} over={over} avatars={avatars} />}
+          <Dialog.Content className="pk-sheet pk-sheet-headed" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
+            {openRow && <CountySheet key={openRow.name} row={openRow} year={period} whole={whole} over={over} />}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

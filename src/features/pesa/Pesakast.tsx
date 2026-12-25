@@ -1,10 +1,11 @@
 // src/features/pesa/Pesakast.tsx
 // P218d: Pesakast, the user's achievements: eggs to claim, career, one year at a time and rarities.
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 import {
-  achievement, CAREER_IDS, firstYear, GROUP_IDS, totals, waitingEggs,
+  achievement, CAREER_IDS, fetchSpecies, firstYear, GROUP_IDS, totals, waitingEggs,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
 import { eggLabel, eggsText, LEVEL_NAMES, levelsText, statusNote, T, tileName, updatedText } from './pesakastTexts';
@@ -26,6 +27,7 @@ type PesakastProps = {
   onOpenMap: () => void;
   onOpenCounties: () => void;
 };
+const DAY_MS = 24 * 60 * 60_000;
 type TabId = 'career' | 'year' | 'rarities';
 
 function NameCard({ state, userId, onSaved }: { state: PesakastData['state']; userId: string; onSaved: () => void }) {
@@ -85,8 +87,9 @@ function Tile({ a, onOpen }: { a: Achievement; onOpen: (next: Opened) => void })
   );
 }
 
-function Group({ data, title, ids, onOpen }: { data: PesakastData; title: string; ids: readonly AchievementId[]; onOpen: (next: Opened) => void }) {
-  const items = ids.map((id) => achievement(data, id));
+function Group({ data, title, text, ids, onOpen }: { data: PesakastData; title: string; text?: string; ids: readonly AchievementId[]; onOpen: (next: Opened) => void }) {
+  // An older server does not know every group yet.
+  const items = ids.map((id) => achievement(data, id)).filter((a) => a.levels.length > 0);
   const got = items.reduce((n, a) => n + a.shown, 0);
   const all = items.reduce((n, a) => n + a.levels.length, 0);
   return (
@@ -95,6 +98,7 @@ function Group({ data, title, ids, onOpen }: { data: PesakastData; title: string
         <h2 className="pk-font text-[22px]">{title}</h2>
         <span className="text-[14px] text-[#cfe0d3]">{levelsText(got, all)}</span>
       </div>
+      {text && <p className="-mt-1 mb-3 text-[15px] leading-snug text-[#cfe0d3]">{text}</p>}
       <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} onOpen={onOpen} />)}</div>
     </section>
   );
@@ -136,6 +140,7 @@ function EggBox({ eggs, onOpen, onClaimAll }: { eggs: Achievement[]; onOpen: (ne
 export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onOpenMap, onOpenCounties }: PesakastProps) {
   const { data, problem, reload, claim } = store;
   const counts = useRarityCounts(userId); // asked for at once, so the Haruldused tab opens ready
+  const species = useQuery({ queryKey: ['pesakast-species', userId], queryFn: fetchSpecies, staleTime: DAY_MS, gcTime: DAY_MS, retry: 1 });
   const [tab, setTab] = useState<TabId>('career');
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -210,7 +215,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
             {tab === 'career' && (
               <>
                 <Group data={data} title={T.collecting} ids={CAREER_IDS} onOpen={open} />
-                <Group data={data} title={T.groups} ids={GROUP_IDS} onOpen={open} />
+                <Group data={data} title={T.groups} text={T.groupsText} ids={GROUP_IDS} onOpen={open} />
                 <button ref={countiesButton} type="button" onClick={onOpenCounties} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
                   <Picture name="maakonnas" size={44} /><span className="flex-1">{T.counties}</span><ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -238,7 +243,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
         )}
       </div>
       {data && (
-        <PesakastSheets counts={counts.data} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
+        <PesakastSheets counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
       )}
     </div>
   );

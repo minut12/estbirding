@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { achievement, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount } from './pesakastData';
-import { amount, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, missingOf, nameList, T } from './pesakastTexts';
+import { achievement, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
+import { amount, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, T } from './pesakastTexts';
+import { BirdGrid } from './BirdGrid';
 import { RaritySheet } from './Rarities';
 import { eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
 export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
+
+/** The species list as it is being asked for. */
+export type SpeciesQuery = { data: readonly SpeciesItem[] | undefined; isLoadingError: boolean; refetch: () => unknown };
 
 const HATCH_MS = 700;
 const ring = (level: number) => ({ '--ring': ringColor(level) }) as CSSProperties;
@@ -18,15 +22,16 @@ const TONES = { got: 'text-[#a8e6bd]', egg: 'text-[#ffd34d]', left: 'text-[#f0d8
 const kindOf = (e: unknown) => (e instanceof PesakastError ? e.kind : 'other');
 export const claimErrorText = (e: unknown) => ({ loading: T.claimLoading, changed: T.claimChanged, other: T.claimFailed })[kindOf(e)];
 
-type SheetProps = { data: PesakastData; onOpen: (next: Opened) => void; onClose: () => void };
+type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void };
 
-function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
+function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achievement }) {
   const a = achievement(data, item.id, item.period);
   const seen = data.seen[a.id] ?? [];
-  const missing = missingOf(data, a.id);
+  const missing = missingSpecies(data, a.id, species.data);
+  const next = a.levels.findIndex((need, i) => need > a.value && i >= a.shown);
   return (
     <>
-      <div className="flex items-center gap-[18px]">
+      <div className="pk-sheet-head flex items-center gap-[18px]">
         <span className="pk-hole pk-ring m-[9px] h-[72px] w-[72px]" style={ring(a.shown)}><Picture name={a.id} size={58} /></span>
         <div className="min-w-0 flex-1">
           <Dialog.Title className="text-[21px] font-bold leading-tight text-[#ffd34d]">{fullName(a)}</Dialog.Title>
@@ -36,7 +41,21 @@ function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
           <X className="h-5 w-5" aria-hidden="true" />
         </Dialog.Close>
       </div>
-      <ul className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
+      {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
+      {missing.length > 0 && next >= 0 && (
+        <div className="mt-4 flex items-center gap-4 rounded-lg bg-[#24483b] px-4 py-3.5">
+          <LevelBird level={next + 1} size={40} className="m-[5px]" />
+          <p className="min-w-0 text-[14px] leading-snug"><b className="mb-0.5 block text-[17px]" style={{ color: LEVEL_COLORS[next] }}>{nextLevelText(a)}</b>{T.anyCounts} {missing.length > 1 && T.commonFirst}</p>
+        </div>
+      )}
+      {!species.data && hasSpeciesList(data, a.id) && (
+        <p role="status" className="mt-4 flex min-h-11 flex-wrap items-center gap-3 text-[15px]">
+          {species.isLoadingError ? T.speciesFailed : T.speciesLoading}
+          {species.isLoadingError && <button type="button" onClick={() => { void species.refetch(); }} className="pk-dark h-11 px-3.5">{T.retry}</button>}
+        </p>
+      )}
+      <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} />
+      <ul className="mt-4 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
         {a.levels.map((need, i) => {
           const status = levelStatus(a, i + 1, data.year);
           const open = a.earned > i || a.shown > i;
@@ -55,13 +74,7 @@ function InfoSheet({ data, item, onOpen }: SheetProps & { item: Achievement }) {
           );
         })}
       </ul>
-      {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
-      {[[T.seen, seen], [T.missing, missing]].map(([title, names]) => names.length > 0 && (
-        <div key={title as string}>
-          <h3 className="mb-1.5 mt-4 text-[15px] font-bold">{title}</h3>
-          <p className="text-[15px] leading-relaxed text-[#f0d8ac]">{nameList(names as string[])}</p>
-        </div>
-      ))}
+      <BirdGrid title={T.seen} names={seen} frame="#c79a5f" tone="#ffeec9" />
     </>
   );
 }
@@ -147,7 +160,7 @@ export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsPro
         {opened?.kind === 'info' && (
           <>
             <Dialog.Overlay className="pk-shade" />
-            <Dialog.Content className="pk-sheet" onCloseAutoFocus={returnFocus}><InfoSheet {...props} item={opened.item} /></Dialog.Content>
+            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} item={opened.item} /></Dialog.Content>
           </>
         )}
         {opened?.kind === 'rarity' && (

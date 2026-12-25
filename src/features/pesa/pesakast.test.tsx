@@ -1,12 +1,12 @@
 // src/features/pesa/pesakast.test.tsx
 // P218d: how Pesakast counts eggs and levels, and the page itself with a stand-in server.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, countyLevel, missingRarities, nearestCounty, rarestFirst, totals, waitingEggs, type Claim, type PesakastData } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, missingOf, monthsText, nextLevelText, yearText } from './pesakastTexts';
+import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem } from './pesakastData';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, monthsText, nextLevelText, plainName, yearText } from './pesakastTexts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -45,14 +45,19 @@ const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
     fresh: ['Urvalind', 'Kodukakk', 'Sinirind', 'Suurr\u00fcdi', 'Randtiir', 'Metskiur', 'Randkiur'].map((name, i) => ({ name, date: `2026-11-2${8 - i}`, rare: name === 'Randkiur' })),
   }],
   countyCards: [
-    { period: 0, county: 'Tartu maakond', first: '2020-05-19', days: 108, top: { name: 'Rasvatihane', days: 13 }, only: ['Harakas', '\u00d6\u00f6bik'], onlyHidden: 8, topHidden: true },
-    { period: 0, county: 'L\u00e4\u00e4ne-Viru maakond', first: '2022-09-02', days: 1, top: null, only: [], onlyHidden: 1 },
+    { period: 0, county: 'Tartu maakond', first: '2020-05-19', days: 108, top: { name: 'Rasvatihane', days: 13 }, only: ['Harakas', '\u00d6\u00f6bik', 'V\u00e4ike-konnakotkas'] },
+    { period: 0, county: 'L\u00e4\u00e4ne-Viru maakond', first: '2022-09-02', days: 1, top: null, only: [] },
   ],
   notes: { bestDay: '2022-04-09', topCounty: 'Tartu maakond', flock: 'Sookurg', favourite: 'Hiireviu' },
   records: 986, updatedAt: '2026-12-24T18:00:00Z', partial: false, claims: [], ...over,
 });
 const claim = (id: string, level: number, period = 0): Claim => ({ id, level, period });
 const eggs = (d: PesakastData) => waitingEggs(d).map((a) => `${a.id}:${a.period}:${a.earned}`);
+
+const SPECIES: SpeciesItem[] = [
+  { name: 'Mustr\u00e4hn', group: 'rahnid', protected: false }, { name: 'Must-toonekurg', group: 'haigrud', protected: true },
+  { name: 'V\u00e4\u00e4nkael', group: 'rahnid', protected: false }, { name: 'Laaner\u00e4hn', group: 'rahnid', protected: true },
+];
 
 describe('counting', () => {
   it('gives one egg per achievement, only when a level is not claimed yet', () => {
@@ -86,10 +91,23 @@ describe('counting', () => {
     expect(rows.slice(0, 2)).toEqual([{ name: 'Tartumaa', species: 146 }, { name: 'L\u00e4\u00e4ne-Virumaa', species: 1 }]);
     expect(countyList(sample(), 2026).every((r) => r.species === 0)).toBe(true);
   });
-  it('ranks rarities by the number of observers and never sends people after a protected species', () => {
+  it('ranks rarities by the number of observers and lists what is missing, protected species too', () => {
     const finds = [{ name: 'Veetallaja', date: '2026-05-23' }, { name: 'Tundmatu', date: '2026-01-01' }, { name: 'Halltsiitsitaja', date: '2025-06-06' }];
     expect(rarestFirst(finds, COUNTS.data).map((r) => r.name)).toEqual(['Halltsiitsitaja', 'Veetallaja', 'Tundmatu']);
-    expect(missingRarities(finds, COUNTS.data).map((r) => r.name)).toEqual(['Punakurk-kaur']);
+    expect(missingRarities(finds, COUNTS.data).map((r) => r.name)).toEqual(['Punakurk-kaur', 'Must-toonekurg']);
+  });
+  it('lists the missing species of a group, the most recorded ones first', () => {
+    const d = sample();
+    expect(missingSpecies(d, 'rahnid', SPECIES)).toEqual(['Mustr\u00e4hn', 'Laaner\u00e4hn']);
+    expect(missingSpecies(d, 'kaitse', SPECIES)).toEqual(['Must-toonekurg', 'Laaner\u00e4hn']);
+    expect(missingSpecies(d, 'liigid', SPECIES)).toEqual(['Mustr\u00e4hn', 'Must-toonekurg', 'Laaner\u00e4hn']);
+    expect(missingSpecies(d, 'talv', SPECIES)).toEqual([]);
+    expect(missingSpecies(d, 'rahnid', undefined)).toEqual([]);
+    for (const over of [{ partial: true }, { state: 'loading' }, { state: 'not_found' }] as const) expect(missingSpecies(sample(over), 'rahnid', SPECIES)).toEqual([]);
+  });
+  it('has a name and a picture for every group', () => {
+    expect(GROUP_IDS).toHaveLength(29);
+    expect(new Set(GROUP_IDS.map(plainName)).size).toBe(29);
   });
   it('says what the next level needs', () => {
     expect(nextLevelText(achievement(sample(), 'rahnid'))).toBe('Merikotkani on puudu 1 liik');
@@ -116,8 +134,6 @@ describe('counting', () => {
     const d = sample();
     expect(describeAchievement(d, { ...achievement(d, 'liigid'), id: 'yhelpaeval' })).toContain('Sinu rekord on 9. aprillist 2022.');
     expect(describeAchievement(d, { ...achievement(d, 'liigid'), id: 'maakonnas' })).toContain('on Tartumaa.');
-    expect(missingOf(d, 'rahnid')).toHaveLength(8);
-    expect(missingOf(d, 'liigid')).toEqual([]);
   });
 });
 
@@ -157,6 +173,7 @@ describe('Pesakast page', () => {
     h.save.mockReset().mockResolvedValue('account');
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
       if (fn === 'get_rarity_observer_counts') return COUNTS;
+      if (fn === 'get_pesakast_species') return { data: SPECIES, error: null };
       if (fn === 'get_my_pesakast') return { data: server, error: null };
       const add = args.p_id ? [claim(args.p_id, args.p_level, args.p_period)] : waitingEggs(server).map((a) => claim(a.id, a.earned, a.period));
       server = { ...server, claims: [...server.claims, ...add] };
@@ -337,7 +354,7 @@ describe('Pesakast page', () => {
     render(<Page />);
     fireEvent.click(await button(/^Minu liigid maakonniti\s*213 liiki, 2 maakonda/));
     expect(await screen.findByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();
-    expect(counties()[0]).toBe('Tartumaa146Rasvatihane, 13 p\u00e4eval10 liiki ainult siitMerikotkani on puudu 4 liiki');
+    expect(counties()[0]).toBe('Tartumaa146Rasvatihane, 13 p\u00e4eval3 liiki ainult siitMerikotkani on puudu 4 liiki');
     expect(counties()).toHaveLength(2);
     fireEvent.click(await button('2026'));
     fireEvent.click(await button('Eelmine aasta'));
@@ -405,7 +422,7 @@ describe('Pesakast page', () => {
     fireEvent.click(await button('Uuemad ees'));
     expect(cards()[0]).toContain('Veetallaja');
     expect(screen.getByText('Punakurk-kaur')).toBeTruthy();
-    expect(screen.queryByText('Must-toonekurg')).toBeNull();
+    expect(screen.getByText('Must-toonekurg')).toBeTruthy();
     fireEvent.click(await button(/^Veetallaja/));
     const sheet = await screen.findByRole('dialog', { name: 'Veetallaja' });
     expect(sheet.textContent).toContain('P\u00e4rnumaa');
@@ -433,6 +450,45 @@ describe('Pesakast page', () => {
     expect(screen.getByText('Veetallaja')).toBeTruthy();
   });
 
+  it('shows which species of a group are missing and which were seen', async () => {
+    server = sample({ claims: [claim('rahnid', 3)] });
+    render(<Page />);
+    await openPage();
+    expect(screen.queryByRole('button', { name: /^Kanalised/ })).toBeNull(); // this server does not know the group
+    fireEvent.click(await button(/^R\u00e4hnid/));
+    const sheet = await screen.findByRole('dialog', { name: 'R\u00e4hnid' });
+    await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2'));
+    expect(sheet.textContent).toContain('Merikotkani on puudu 1 liik');
+    expect(sheet.textContent).toMatch(/Mustr\u00e4hn.*Laaner\u00e4hn.*N\u00e4htud 1.*V\u00e4\u00e4nkael/);
+  });
+
+  it('says so when the species list does not load, and asks again', async () => {
+    let fail = true;
+    const known = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation(async (fn: string, args) => (fn === 'get_pesakast_species' && fail ? { data: null, error: { message: 'x' } } : known(fn, args)));
+    server = sample({ claims: [claim('rahnid', 3)] });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/^R\u00e4hnid/));
+    const sheet = await screen.findByRole('dialog', { name: 'R\u00e4hnid' });
+    expect(sheet.textContent).toContain('Puudu 1');
+    expect(sheet.textContent).not.toContain('Veel n\u00e4gemata');
+    const retry = await within(sheet).findByRole('button', { name: 'Proovi uuesti' }, { timeout: 3000 });
+    expect(sheet.textContent).toContain('Liikide nimekirja ei saanud laadida.');
+    fail = false;
+    fireEvent.click(retry);
+    await waitFor(() => expect(sheet.textContent).toContain('Veel n\u00e4gemata 2'));
+  });
+
+  it('leaves out achievements it does not know', async () => {
+    const base = sample();
+    server = sample({ defs: [...base.defs, { id: 'tulevik', yearly: false, levels: [1, 2, 3, 4] }], values: [...base.values, { id: 'tulevik', period: 0, value: 4 }] });
+    render(<Page />);
+    expect(await screen.findByText('4 muna on valmis kooruma')).toBeTruthy();
+    await openPage();
+    expect(screen.getByText('0/20 taset')).toBeTruthy();
+  });
+
   it('opens one county, and the phone Back closes only that', async () => {
     render(<Page />);
     fireEvent.click(await button(/^Minu liigid maakonniti/));
@@ -441,9 +497,8 @@ describe('Pesakast page', () => {
     expect(readPesaView()).toBe('maakonnad/leht');
     expect(sheet.textContent).toContain('Ronk, 146 liiki');
     expect(sheet.textContent).toContain('19.05.2020');
-    expect(sheet.textContent).toContain('Ainult siit 10');
-    expect(sheet.textContent).toContain('Kaitsealused linnud on siit v\u00e4lja j\u00e4etud.');
-    expect(sheet.textContent).toContain('Lisaks 8 kaitsealust liiki, mida me siin ei nimeta.');
+    expect(sheet.textContent).toContain('Ainult siit 3');
+    expect(sheet.textContent).toContain('V\u00e4ike-konnakotkas');
     await back();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Minu liigid maakonniti' })).toBeTruthy();

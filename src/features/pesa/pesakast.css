@@ -1,6 +1,6 @@
 /* src/features/pesa/pesakast.css
    P218d: the look of Pesakast (wood, nest box, pixel pictures). Class names start with pk-.
-   pesakast.png: 8 x 5 pictures of 32 px, in the order of SPRITES in PesakastArt.tsx. */
+   pesakast.png: 8 x 8 pictures of 32 px, in the order of SPRITES in PesakastArt.tsx. */
 @font-face {
   font-family: 'Pixelify Sans';
   font-weight: 700;
@@ -8,7 +8,7 @@
   src: url('./pixelify-sans-700.woff2') format('woff2');
 }
 .pk-font { font-family: 'Pixelify Sans', system-ui, sans-serif; font-weight: 700; }
-.pk-ic { display: block; flex: none; background-image: url('./pesakast.png'); background-size: 800% 500%; image-rendering: pixelated; }
+.pk-ic { display: block; flex: none; background-image: url('./pesakast.png'); background-size: 800% 800%; image-rendering: pixelated; }
 .pk-page { background: #17332a; color: #ffeec9; }
 .pk-page button:focus-visible, .pk-sheet button:focus-visible, .pk-claim button:focus-visible,
 .pk-hero:focus-visible, .pk-page input:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
@@ -88,4 +88,13 @@
 .pk-county-photo, .pk-county-dark .pk-photo { width: 112px; }
 @media (max-width: 359px) {
   .pk-county-photo, .pk-county-dark .pk-photo { width: 84px; }
+}
+
+/* P218i: the name and the X stay in sight while a sheet scrolls. */
+/* The sheet has no top padding then: the header would stick below it. */
+.pk-sheet-headed { padding-top: 0; }
+.pk-sheet-head { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 20px 16px 12px; border-bottom: 2px solid #3d2514; border-radius: 13px 13px 0 0; background: #5b3a21; box-shadow: inset 0 3px 0 #8a5f38; }
+@media (min-width: 901px) {
+  .pk-sheet-headed { padding-top: 0; }
+  .pk-sheet-head { margin: 0 -22px; padding: 24px 22px 14px; border-radius: 0; box-shadow: inset 3px 0 0 #8a5f38; }
 }

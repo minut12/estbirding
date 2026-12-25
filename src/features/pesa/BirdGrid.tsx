@@ -1,22 +1,11 @@
 // src/features/pesa/BirdGrid.tsx
 // P218i: the photos inside a sheet: six species, the rest after a tap.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
-import { loadSpeciesMeta, type SpeciesMetaMap } from '@/lib/speciesMeta';
-import { normalizeSpeciesName } from '@/lib/textNormalize';
 import { showAllText, T } from './pesakastTexts';
-import { BirdPhoto, RARITY_MARKS, RarityMark, type RarityMarkLevel } from './PesakastArt';
+import { levelsIn, MarkedPhoto, RarityMark, RarityText, useRarityLevels } from './RarityMark';
 
 const FEW = 6;
-const LEVELS = Object.keys(RARITY_MARKS) as RarityMarkLevel[];
-
-/** The rarity level the maps show for a species; none for a common one. The whole list is read once per grid. */
-function useRarityLevels(): (name: string) => RarityMarkLevel | undefined {
-  const meta = useMemo((): SpeciesMetaMap => {
-    try { return loadSpeciesMeta(); } catch { return {}; } // it also writes, which fails when the storage is full
-  }, []);
-  return (name) => LEVELS.find((level) => level === meta[normalizeSpeciesName(name)]?.rarityLevel);
-}
 
 /** In place of a species list that is on its way or did not load. */
 export function ListNote({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
@@ -36,7 +25,7 @@ export function BirdGrid({ title, text, names, frame, tone, explain = false }: B
   const [all, setAll] = useState(false);
   if (names.length === 0) return null;
   const birds = (all ? names : names.slice(0, FEW)).map((name) => ({ name, level: levelOf(name) }));
-  const levels = explain ? LEVELS.filter((level) => birds.some((b) => b.level === level)) : [];
+  const levels = explain ? levelsIn(birds.map((b) => b.level)) : [];
   return (
     <section>
       <h3 className="pk-font mt-5 text-[19px]" style={{ color: tone }}>{title} <span className="text-[#ffd34d]">{names.length}</span></h3>
@@ -50,7 +39,7 @@ export function BirdGrid({ title, text, names, frame, tone, explain = false }: B
       )}
       <ul className={`${levels.length > 0 ? 'mt-6' : 'mt-4'} grid grid-cols-3 gap-x-5 gap-y-5 px-2`}>
         {birds.map(({ name, level }) => (
-          <li key={name}><span className="relative block"><BirdPhoto src={avatars[name]} frame={frame} />{level && <RarityMark level={level} className="absolute -right-2 -top-2.5" />}</span><span className="mt-3 block hyphens-auto text-[13px] font-bold leading-tight">{name}{level && <span className="sr-only">, {T.rarityLevel[level]}</span>}</span></li>
+          <li key={name}><MarkedPhoto level={level} src={avatars[name]} frame={frame} /><span className="mt-3 block hyphens-auto text-[13px] font-bold leading-tight">{name}<RarityText level={level} /></span></li>
         ))}
       </ul>
       {names.length > FEW && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="pk-dark mt-4 h-[46px] w-full text-[15px]">{all ? T.showLess : showAllText(names.length)}</button>}

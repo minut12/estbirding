@@ -435,6 +435,22 @@ describe('Pesakast page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('marks the rarities like the maps do, on the page and in the sheet of one', async () => {
+    server = sample({ rarities: [{ name: 'V\u00e4\u00e4nkael', date: '2026-05-23', times: 1 }, { name: 'Veetallaja', date: '2026-05-22', times: 1 }] });
+    COUNTS.data.push({ name: 'Laaner\u00e4hn', observers: 900, protected: false });
+    try {
+      render(<Page />);
+      await openPage();
+      fireEvent.click(await button('Haruldused'));
+      const legend = await screen.findByText('M\u00e4rgid:');
+      expect(legend.parentElement?.textContent).toBe('M\u00e4rgid:RHaruldaneMRPeaaegu v\u00f5imatu leida'); // no SR on this page
+      expect(screen.getByText('Laaner\u00e4hn').closest('li')?.textContent).toBe('MRLaaner\u00e4hn, Peaaegu v\u00f5imatu leida');
+      expect((await button(/^Veetallaja/)).textContent).toBe('VeetallajaN\u00e4htud 1 kord22.05.2026');
+      fireEvent.click(await button(/^V\u00e4\u00e4nkael/));
+      expect((await screen.findByRole('dialog', { name: 'V\u00e4\u00e4nkael' })).textContent).toContain('V\u00e4\u00e4nkaelRHaruldane');
+    } finally { COUNTS.data.pop(); }
+  });
+
   it('lists nothing as missing while the history is being read', async () => {
     server = sample({ state: 'loading' });
     render(<Page />);

@@ -60,14 +60,6 @@ export function BirdPhoto({ src, frame, onError, className }: { src: string | un
   );
 }
 
-/** The rarity levels of the maps, with the same letters and colours. */
-export const RARITY_MARKS = { rare: 'R', super: 'SR', mega: 'MR' } as const;
-export type RarityMarkLevel = keyof typeof RARITY_MARKS;
-
-export function RarityMark({ level, className }: { level: RarityMarkLevel; className?: string }) {
-  return <span aria-hidden="true" className={cn('pk-rarity', `pk-rarity-${level}`, className)}>{RARITY_MARKS[level]}</span>;
-}
-
 export function Bar({ got, all, className }: { got: number; all: number; className?: string }) {
   return (
     <span className={cn('block h-4 flex-1 rounded-[3px] p-[3px]', className)} aria-hidden="true">

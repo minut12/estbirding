@@ -156,8 +156,6 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-15', ref: 'P202', kind: 'patch', text: 'Elurikkuse 7 p\u00e4eva vaatluste arv ei ole enam 50 juures piiratud' },
       { date: '2026-12-15', ref: 'P204a', kind: 'minor', text: 'Aasta linnu vaatlused on kaardil kuldse kuma ja sildiga.' },
       { date: '2026-12-16', ref: 'P204a2', kind: 'minor', text: 'Aasta lind on liikide nimekirjas esimene ja K\u00f5ik liigid vaates kuldne, liigikaardil on EO\u00dc uudised.' },
-      { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
-      { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liigiinfo, k\u00f5igi liikide akna ja suure foto' },
       { date: '2026-12-24', ref: 'P209c2', kind: 'minor', text: 'Administraator n\u00e4eb peidetud asukohaga liike valla v\u00f5i maakonna keskpunktis' },
@@ -726,6 +724,8 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-09-23', ref: 'P72', kind: 'patch', text: 'Rakenduse nimi EstBirds' },
       { date: '2026-12-15', ref: 'P203', kind: 'minor', text: 'Rakenduse ikoon vahetub 1. jaanuaril: 2027. aasta lind on peoleo.' },
       { date: '2026-12-15', ref: 'P203b', kind: 'patch', text: 'Brauseri vahekaardi ikoon on \u00fcmmargune.' },
+      { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
+      { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
     ],
   },
   {
@@ -779,6 +779,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-11-14', ref: 'P183g', kind: 'minor', text: 'Uudised, \u00dcritused ja \u00dclevaade n\u00e4itavad v\u00f5rguta viimati laaditud andmeid' },
       { date: '2026-11-14', ref: 'P183h', kind: 'minor', text: 'V\u00f5rguta suurendades n\u00e4itab kaart halli ala asemel udusemat aluskaarti' },
       { date: '2026-11-14', ref: 'P183i', kind: 'patch', text: 'Naabermaade rarid on n\u00e4ha ka v\u00f5rguta' },
+      { date: '2026-12-25', ref: 'P215', kind: 'patch', text: 'Rakendus avaneb kiiremini; uus versioon ilmub j\u00e4rgmisel avamisel' },
     ],
   },
 ];

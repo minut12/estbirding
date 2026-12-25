@@ -110,6 +110,44 @@ function networkFirst(event, key, cacheName) {
   });
 }
 
+// P215: Netlify answers unknown paths with index.html and status 200, so an HTML answer is never a usable bundle file.
+const isRealAsset = (res) => !!res && res.ok && !/text\/html/i.test(res.headers.get('Content-Type') || '');
+const shellAssets = (html) => Array.from(new Set(html.match(/\/assets\/[^"'\s)]+/g) || []));
+
+// P215: fetch the newest shell in the background. Its /assets/ files are stored first, so the saved shell never points
+// at a bundle that is not saved too; if any of them fails, the old shell stays.
+async function refreshShell(cache) {
+  try {
+    const res = await fetch('/', { cache: 'no-cache' });
+    if (!res.ok || res.redirected) return;
+    const html = await res.text();
+    const assets = shellAssets(html);
+    if (!assets.length) return;
+    await Promise.all(assets.map(async (u) => {
+      if (isRealAsset(await cache.match(u))) return;
+      const asset = await fetch(u);
+      if (!isRealAsset(asset)) throw new Error('not a bundle file: ' + u);
+      await cache.put(u, asset);
+    }));
+    await cache.put('/', new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  } catch (e) {}
+}
+
+// P215: open the app from the saved shell at once, so the start screen does not wait for the network.
+// Only when every file it names is saved and usable; ?v= (Varskenda, hard reset) and ?reset= still ask the network first.
+function shellFirst(event) {
+  const q = new URL(event.request.url).searchParams;
+  if (q.has('v') || q.has('reset')) return networkFirst(event, '/');
+  return caches.open(CACHE_NAME).then(async (cache) => {
+    const hit = await cache.match('/');
+    const assets = hit ? shellAssets(await hit.clone().text()) : [];
+    const saved = await Promise.all(assets.map((u) => cache.match(u)));
+    if (!assets.length || !saved.every(isRealAsset)) return networkFirst(event, '/');
+    event.waitUntil(refreshShell(cache));
+    return hit;
+  });
+}
+
 // Cache first; on a miss fetch, keep a copy, trim to `max` entries.
 // Cross-origin files are re-requested in CORS mode so the cached copy is a real
 // response, not an opaque one (Chrome counts each opaque entry as ~7 MB of quota).
@@ -185,7 +223,7 @@ self.addEventListener('fetch', (event) => {
     }
     // P21: only top-level documents are the shell; iframe navigations never overwrite '/'.
     if (req.mode === 'navigate' && req.destination === 'document') {
-      event.respondWith(networkFirst(event, '/'));
+      event.respondWith(shellFirst(event));
     }
     return; // /api/, /.netlify/, /sw.js and anything else: browser default
   }

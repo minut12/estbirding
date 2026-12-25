@@ -215,6 +215,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
       { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
       { date: '2026-12-25', ref: 'P220e', kind: 'minor', text: 'Administraator n\u00e4eb BirdWeatheri jaamades kuuldud haruldasi linde ja saab salvestust kuulata' },
+      { date: '2026-12-25', ref: 'P220f', kind: 'minor', text: 'Administraator n\u00e4eb ka tundlike liikide asukohta ja saab kuulata nende salvestust' },
     ],
   },
   {

@@ -34,9 +34,10 @@ export const levelClass = (f: Pick<Find, 'groups'>): string =>
 
 const MONTHS_UNTIL = ['jaanuarini', 'veebruarini', 'm\u00e4rtsini', 'aprillini', 'maini', 'juunini', 'juulini', 'augustini', 'septembrini', 'oktoobrini', 'novembrini', 'detsembrini'];
 
-/** The chat is open through the third day after the last sighting: "avatud 27. detsembrini". */
-export const openUntil = (f: Pick<Find, 'last'>): string => {
-  const day = shiftDay(f.last, 3);
+/** Same rule as find_chat_open in the database: 5 days after the last sighting, at most 14 after the first. */
+export const openUntil = (f: Pick<Find, 'first' | 'last'>): string => {
+  const [quiet, long] = [shiftDay(f.last, 5), shiftDay(f.first, 14)];
+  const day = quiet < long ? quiet : long;
   return `avatud ${Number(day.slice(8))}. ${MONTHS_UNTIL[Number(day.slice(5, 7)) - 1]}`;
 };
 

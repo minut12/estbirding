@@ -483,6 +483,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P219', kind: 'major', text: 'Iga harulduse leiul on oma leht: pilt, asukoht, m\u00e4rkimine ja vestlus piltidega (Premium). K\u00f5ik leiud on \u00dclevaate alguses.' },
       { date: '2026-12-24', ref: 'P219b', kind: 'minor', text: 'Uus tume kujundus: suur linnufoto, ikoonidega nupud ja leiud piltidena.' },
       { date: '2026-12-24', ref: 'P219c', kind: 'patch', text: 'Vestluse nimeks pakutakse Elurikkuse eesnime. Klaviatuur ei kata enam nimev\u00e4lja.' },
+      { date: '2026-12-25', ref: 'P219d', kind: 'patch', text: 'Vestlus on avatud 5 p\u00e4eva p\u00e4rast viimast vaatlust, kuid mitte \u00fcle kahe n\u00e4dala.' },
     ],
   },
   {

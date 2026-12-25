@@ -35,8 +35,9 @@ describe('find texts', () => {
   it('says where it comes from and how long the chat is open', () => {
     expect(sourceText(find())).toBe('Allikas: Elurikkus');
     expect(sourceText(find({ src: 'ebird' }))).toBe('Kinnitamata. Allikas: eBird');
-    expect(openUntil(find())).toBe('avatud 27. detsembrini');
-    expect(openUntil(find({ last: '2026-12-30' }))).toBe('avatud 2. jaanuarini');
+    expect(openUntil(find())).toBe('avatud 29. detsembrini');
+    expect(openUntil(find({ last: '2026-12-30' }))).toBe('avatud 4. jaanuarini');
+    expect(openUntil(find({ first: '2026-12-12' }))).toBe('avatud 26. detsembrini');
     expect(whereShort(find({ county: 'L\u00e4\u00e4ne-Viru maakond' }))).toBe('Laok\u00fcla, L\u00e4\u00e4ne-Virumaa');
   });
   it('gives list dates and status', () => {

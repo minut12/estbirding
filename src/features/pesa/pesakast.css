@@ -141,3 +141,8 @@
   .pk-shelf-birds { gap: 9px; }
   .pk-shelf-year { font-size: 14px; }
 }
+
+/* P218o: the path of the year, flags without photos */
+.pk-flag { grid-template-columns: 62px minmax(0, 1fr); }
+.pk-flag:not(:last-child)::before { left: 29px; }
+.pk-flag .pk-step-n { width: 62px; height: 38px; font-size: 18px; }

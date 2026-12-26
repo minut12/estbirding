@@ -1,123 +1,29 @@
 // src/features/pesa/Stories.tsx
 // P218m: the Kogumine sheets tell a story besides the levels: the record day, the path of species, the calendar,
 // the passport, the flock, winter, the islands, the best counties and years. Only the user's own records.
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { useAvatars } from '@/features/finds/useBirdPictures';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { BirdGrid, ListNote } from './BirdGrid';
 import { Numbers } from './Numbers';
 import { achievement, fetchStory, isReading, isWhole, rarestBirds, type Achievement, type AchievementId, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
-import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
+import { LEVEL_COLORS } from './PesakastArt';
 import {
-  amount, countyList, countyName, dateLines, dateText, flockText, longDate, missingText, monthName, monthText, monthYear, MONTH_LETTERS, newSpeciesUnit,
-  newThisYearUnit, placeDate, placesText, rangeText, seenUnit, T, unitText, weekdayText, whoInCounty, winterDaysText, yearFirstMore,
+  amount, countyList, countyName, dateLines, dateText, flockText, longDate, missingText, monthName, monthText, monthYear, MONTH_LETTERS,
+  newSpeciesUnit, newThisYearUnit, placeDate, placesText, rangeText, seenUnit, T, unitText, weekdayText, whoInCounty, winterDaysText, yearFirstMore,
 } from './pesakastTexts';
-import { useBigPhoto } from './Rarities';
-import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
+import { Bars, BigBird, Facts, GOLD, GREEN, Path, Ranked, Sub, Title, toNext, type Step } from './StoryParts';
 
 const IDS = ['liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv'] as const;
 type StoryId = (typeof IDS)[number];
 export const hasStory = (id: AchievementId): id is StoryId => (IDS as readonly string[]).includes(id);
 
-const GOLD = '#ffd34d';
-const GREEN = '#57b277';
 const WOOD_FRAME = '#c79a5f';
 const TEAL = LEVEL_COLORS[3];
 
 type StoryProps = { data: PesakastData; a: Achievement; pool: readonly SpeciesItem[] | undefined; onOpenCounties: (county?: string) => void };
 type LoadedProps = StoryProps & { story: Story; /** The whole history is known, so "first" and "only" are true. */ whole: boolean };
-
-function Title({ children, more }: { children: ReactNode; more?: string }) {
-  return <h3 className="pk-font mt-6 text-[19px]">{children}{more && <span className="font-sans tabular-nums text-[#ffd34d]"> {more}</span>}</h3>;
-}
-const Sub = ({ children }: { children: ReactNode }) => <p className="mt-1 text-[14px] leading-snug text-[#f0d8ac]">{children}</p>;
-
-/** The number still missing for the next level, when there is one. */
-function toNext(a: Achievement): readonly [number, string] | null {
-  const need = a.levels.find((n) => n > a.value);
-  return need ? [need - a.value, T.toNext] : null;
-}
-
-type BarItem = { key: string; n: number; label: readonly string[] };
-function Bars({ items, height }: { items: readonly BarItem[]; height: number }) {
-  const most = Math.max(1, ...items.map((x) => x.n));
-  return (
-    <ul className="mt-3.5 flex items-end gap-1.5 rounded-lg bg-[#3d2514] px-2.5 pb-2.5 pt-3.5">
-      {items.map(({ key, n, label }) => (
-        <li key={key} className="flex min-w-0 flex-1 flex-col-reverse items-center text-center">
-          <span className="mt-2 text-[12px] leading-tight text-[#f0d8ac]">{label.map((line) => <span key={line} className="block">{line} </span>)}</span>
-          <span aria-hidden="true" className="pk-month mt-1 !max-w-[44px]" style={{ height: Math.max(5, (n / most) * height), background: n === most ? GOLD : GREEN }} />
-          <b className={`text-[14px] tabular-nums ${n === most ? 'text-[#ffd34d]' : ''}`}>{n}</b>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Ranked({ items }: { items: readonly { name: string; more: string; n: number }[] }) {
-  const most = Math.max(1, ...items.map((x) => x.n));
-  return (
-    <ul className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-1">
-      {items.map(({ name, more, n }) => (
-        <li key={name} className="border-t border-[#5b3a21] py-2.5 first:border-t-0">
-          <span className="flex justify-between gap-3 text-[15px] font-bold"><span>{name}</span><span className="tabular-nums text-[#ffd34d]">{n}</span></span>
-          <span aria-hidden="true" className="mt-1.5 block h-2 bg-[#1c110a]"><span className="block h-2" style={{ width: `${(n / most) * 100}%`, background: n === most ? GOLD : GREEN }} /></span>
-          {more && <span className="mt-1.5 block text-[13px] text-[#f0d8ac]">{more}</span>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Facts({ rows }: { rows: readonly (readonly [string, string])[] }) {
-  return (
-    <dl className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex min-h-11 items-center justify-between gap-3 border-t border-[#5b3a21] py-1.5 text-[15px] first:border-t-0">
-          <dt className="text-[#f0d8ac]">{label}</dt><dd className="text-right font-bold tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** One bird with a bigger photo. */
-function BigBird({ bird, title, head = bird, text }: { bird: string; title: string; head?: string; text: string }) {
-  const { src, credit, onError } = useBigPhoto(bird);
-  const level = useRarityLevels()(bird);
-  return (
-    <div className="mt-[18px] grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-5 rounded-lg bg-[#3d2514] p-[18px]">
-      <MarkedPhoto level={level} src={src} frame={GOLD} onError={onError} />
-      <div className="min-w-0">
-        <p className="text-[14px] leading-snug text-[#f0d8ac]">{title}</p>
-        <p className="mt-0.5 hyphens-auto break-words text-[20px] font-bold leading-tight">{head}<RarityText level={level} /></p>
-        <p className="mt-1.5 text-[14px] leading-snug text-[#f0d8ac]">{text}</p>
-        {credit && <p className="mt-1.5 text-[12px] leading-snug text-[#f0d8ac]">{T.photo} {credit}</p>}
-      </div>
-    </div>
-  );
-}
-
-type Step = { key: string; label: string; color: string; bird: string | null; name: string; text: string };
-/** Birds one after another on a line. bird null = the one that is still to come. */
-function Path({ steps }: { steps: readonly Step[] }) {
-  const avatars = useAvatars();
-  return (
-    <ol className="mt-3">
-      {steps.map(({ key, label, color, bird, name, text }) => (
-        <li key={key} className="pk-step">
-          <span className={`pk-step-n ${bird ? '' : 'text-[#f0d8ac]'}`} style={{ background: color }}>{label}</span>
-          {bird
-            ? <BirdPhoto src={avatars[bird]} frame={color} />
-            : <span aria-hidden="true" className="pk-photo pk-font text-[30px] text-[#7b6148]" style={{ '--frame': '#7b6148' } as CSSProperties}>?</span>}
-          <span className="min-w-0"><b className="block hyphens-auto break-words text-[16px] leading-tight">{name}</b><span className="mt-0.5 block text-[14px] leading-snug text-[#f0d8ac]">{text}</span></span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 function CountiesButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return <button type="button" onClick={onClick} className="pk-dark mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 px-3 text-[15px]">{children}<ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" /></button>;

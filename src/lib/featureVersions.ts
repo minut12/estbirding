@@ -756,6 +756,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P218l', kind: 'patch', text: 'M\u00e4rgid R, SR ja MR on n\u00fc\u00fcd ka Pesakasti haruldustel.' },
       { date: '2026-12-26', ref: 'P218m', kind: 'minor', text: 'Pesakasti Kogumise saavutused r\u00e4\u00e4givad n\u00fc\u00fcd sinu lugu: rekordp\u00e4ev, liikide teekond, vaatlusp\u00e4evade kalender, matkapass, suurim parv ja muud.' },
       { date: '2026-12-26', ref: 'P218n', kind: 'minor', text: 'Pesakasti aastaleht n\u00e4itab vaatlusp\u00e4evi maastikul, v\u00f5idujooksu eelmise aastaga ja nelja aastaaega; Haruldused \u00fctleb, keda praegu otsida, ja paneb leiud riiulile.' },
+      { date: '2026-12-26', ref: 'P218o', kind: 'minor', text: 'Pesakasti aasta saavutused r\u00e4\u00e4givad n\u00fc\u00fcd lugu: p\u00e4evade kalender, kuud \u00f6\u00f6taevas, aasta teekond, uued liigid, maikuu ja harulduste aasta.' },
     ],
   },
   {

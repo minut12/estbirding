@@ -95,6 +95,35 @@ export const T = {
   perDay: '\u00fchel p\u00e4eval keskmiselt',
   byYear: 'Aastate kaupa',
   busyDays: 'K\u00f5ige tihedamad p\u00e4evad',
+  mostInRow: 'p\u00e4eva j\u00e4rjest, k\u00f5ige rohkem',
+  yearCalendar: 'Sinu aasta kalender',
+  yearCalendarText: 'Iga ruut on \u00fcks p\u00e4ev. Number n\u00e4itab vaatlusp\u00e4evi.',
+  few: '1\u20133 liiki',
+  some: '4\u20137',
+  many: '8 ja rohkem',
+  longestBreak: 'Pikim vaheaeg',
+  yourMonths: 'Sinu kuud',
+  moonText: 'Mida t\u00e4iem kuu, seda rohkem liike.',
+  dark: 'pime',
+  ahead: 'ees',
+  missedMonths: 'Vahele j\u00e4\u00e4nud kuud',
+  missedMonthsText: 'Nii palju liike oled neis kuudes varem n\u00e4inud.',
+  yearPath: 'Aasta teekond',
+  youAreHere: 'Siin oled praegu',
+  yearEnded: 'Selle arvuga aasta l\u00f5ppes',
+  mostAdded: 'K\u00f5ige rohkem lisa \u00fche p\u00e4evaga',
+  mostAddedText: 'Liigid, mida sa polnud sel aastal veel n\u00e4inud.',
+  yearFirstDay: 'Aasta esimene vaatlusp\u00e4ev',
+  yearBestDay: 'Aasta parim p\u00e4ev',
+  newestBird: 'K\u00f5ige uuem',
+  newThisYear: 'Sel aastal uued',
+  whenNew: 'Millal uued tulid',
+  yourMay: 'Sinu mai',
+  mayText: 'Kuup\u00e4eva all on liikide arv.',
+  mayFirst: 'Mais esimest korda elus',
+  mayByYear: 'Mai aastate kaupa',
+  yearRarest: 'Aasta k\u00f5ige haruldasem',
+  rarityYear: 'Sinu harulduste aasta',
   claim: 'V\u00f5ta vastu',
   claimAll: 'V\u00f5ta k\u00f5ik vastu',
   eggReady: 'Muna on valmis!',
@@ -229,7 +258,7 @@ const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = 
   aastapaevad: { name: 'P\u00e4evad aastas', unit: DAYS, text: 'Mitmel p\u00e4eval sel aastal vaatlusi tegid.' },
   uued: { name: 'Uued liigid', unit: SPECIES, text: 'Liigid, mida n\u00e4gid sel aastal elus esimest korda.' },
   mai: { name: 'Mai liigid', unit: SPECIES, text: 'Maikuus n\u00e4htud liigid.' },
-  kuud: { name: 'Vaatluskuud', unit: ['kuu', 'kuud'], text: 'Mitmes kuus sel aastal linde vaatlesid.' },
+  kuud: { name: 'Vaatlus\u00adkuud', unit: ['kuu', 'kuud'], text: 'Mitmes kuus sel aastal linde vaatlesid.' },
   haruldused: { name: 'Leitud haruldused', unit: SPECIES, text: 'Haruldased liigid, mida oled n\u00e4inud.' },
   harulaastas: { name: 'Haruldused aastas', unit: SPECIES, text: 'Sel aastal n\u00e4htud haruldased liigid.' },
 };
@@ -401,3 +430,25 @@ export const observersText = (n: number) => `${n} ${n === 1 ? 'vaatleja' : 'vaat
 export const timesText = (n: number) => amount(n, 'lemmik');
 export const seenTimesText = (n: number) => `N\u00e4htud ${timesText(n)}`;
 export const whenWhere = (r: Rarity) => [dateText(r.date), r.county && countyName(r.county)].filter(Boolean).join(', ');
+/** A short name under a bar. */
+const SHORT_MONTHS = ['jaan', 'veebr', 'm\u00e4rts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'];
+export const shortMonth = (month: number) => SHORT_MONTHS[month - 1];
+export const WEEKDAY_LETTERS = ['E', 'T', 'K', 'N', 'R', 'L', 'P'] as const;
+/** "8. m\u00e4rts" */
+export const dayMonth = (iso: string) => `${Number(parts(iso)[2])}. ${MONTHS[Number(parts(iso)[1]) - 1]}`;
+export const breakText = (b: { from: string; to: string; days: number }) =>
+  `${amount(b.days, 'paevad')}, ${b.days === 1 ? dateLines(b.from)[0] : `${dateLines(b.from)[0]}\u2013${dateLines(b.to)[0]}`}`;
+/** After "Rongani on puudu 31 p\u00e4eva": there are not enough days left. */
+export const tooLateText = (left: number) => `${left > 0 ? `aga aasta l\u00f5puni on ainult ${left}.` : 'aga t\u00e4na on aasta viimane p\u00e4ev.'} Uus aasta algab j\u00e4lle nullist.`;
+export const missedMonthsUnit = (n: number) => (n === 1 ? 'kuu j\u00e4i vahele' : 'kuud j\u00e4i vahele');
+/** "2022. ja 2025. aastal" */
+export const inYearsText = (years: readonly number[]) => `${listed(years.map((y) => `${y}.`))} aastal`;
+export const newInLifeUnit = (n: number) => (n === 1 ? 'uus elus' : 'uut elus');
+export const rarityUnit = (n: number) => (n === 1 ? 'haruldus' : 'haruldust');
+export const onDayOfYear = (n: number) => `Aasta ${n}. p\u00e4eval`;
+export const daysLaterText = (n: number) => (n === 0 ? 'Samal p\u00e4eval' : `${amount(n, 'paevad')} hiljem`);
+export const levelLeftText = (n: number, over: boolean) => (over ? `J\u00e4i puudu ${speciesText(n)}` : missingText(n));
+export const totalSpeciesUnit = (n: number, over: boolean) => `${amount(n, 'liigid').split(' ')[1]} ${over ? 'aasta l\u00f5puks' : 'kokku'}`;
+export const newestText = (n: number | undefined, date: string) => [n && `${lifeNumberText(n)}.`, `${dateText(date)}.`].filter(Boolean).join(' ');
+export const rarityStepText = (county: string | null | undefined, first: boolean) => [county && `${countyName(county)}.`, first && `${T.firstEver}.`].filter(Boolean).join(' ');
+export const dayLabel = (iso: string, n: number) => `${dayMonth(iso)}: ${speciesText(n)}`;

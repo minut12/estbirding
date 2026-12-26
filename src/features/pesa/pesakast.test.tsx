@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
 import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
 import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, plainName, rangeText, missedText, raceText, raceTitle, tileName } from './pesakastTexts';
-import { dayOfYear, daysLeft, raceOf, todayIso } from './yearMath';
+import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, raceOf, todayIso, weekdayOf } from './yearMath';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -212,6 +212,34 @@ let story: Story | null = null;
 let details: YearDetails | null = null;
 let targets: Target[] = [];
 let user = 0;
+
+describe('the yearly sheets', () => {
+  it('counts days in a row, the longest break and the calendar', () => {
+    const days = ['2026-01-01', '2026-03-23', '2026-03-24', '2026-03-25', '2026-06-24', '2026-11-01'];
+    expect(longestStreak(days)).toBe(3);
+    expect(longestStreak([])).toBe(0);
+    expect(longestBreak(days)).toEqual({ from: '2026-06-25', to: '2026-10-31', days: 129 });
+    expect(longestBreak(['2026-01-01', '2026-01-02'])).toBeNull();
+    expect([weekdayOf('2026-05-01'), weekdayOf('2026-12-26'), weekdayOf('2026-06-01')]).toEqual([4, 5, 0]);
+    expect([daysInMonth(2024, 2), daysInMonth(2026, 2), daysInMonth(2026, 12)]).toEqual([29, 28, 31]);
+    expect([lastDay(2025, true, '2026-12-26'), lastDay(2026, false, '2026-12-26'), lastDay(2027, false, '2026-12-31')]).toEqual(['2025-12-31', '2026-12-26', '2027-01-01']);
+  });
+  it('finds the milestones and the biggest days of the year', () => {
+    const race = [{ date: '2026-01-01', n: 11 }, { date: '2026-03-08', n: 27 }, { date: '2026-04-03', n: 55 }];
+    expect(milestones(race, 55)).toEqual([{ date: '2026-03-08', n: 25 }, { date: '2026-04-03', n: 50 }]);
+    expect(milestones(race, 50)).toEqual([{ date: '2026-03-08', n: 25 }]);
+    expect(biggestDays(race).map((d) => d.n)).toEqual([28, 16, 11]);
+  });
+  it('calls a month missed only when it is over', () => {
+    const months = [1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const earlier = [{ year: 2024, months: [0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, { year: 2025, months: [0, 7, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0] }, { year: 2027, months: Array(12).fill(50) }];
+    expect(missedMonths(2026, months, earlier, '2026-04-20', false)).toEqual([{ month: 2, best: 7, years: [2024, 2025] }]);
+    expect(missedMonths(2026, months, earlier, '2026-12-31', true)).toHaveLength(10);
+    expect(missedMonths(2026, months, earlier, '2026-12-31', false)).toHaveLength(9); // December is still open
+    expect(missedMonths(2020, [0, 0, 3, 0, ...Array(8).fill(1)], earlier, '2020-12-31', true).map((m) => m.month)).toEqual([4]);
+    expect(missedMonths(2026, months, earlier, '2026-12-31', true)[0]).toEqual({ month: 4, best: 9, years: [2025] });
+  });
+});
 
 describe('Pesakast page', () => {
   beforeEach(() => {
@@ -801,6 +829,56 @@ describe('Pesakast page', () => {
       'Suurr\u00fcdi, 30.05.2026, Saaremaa', 'Talv', 'N\u00e4htud 4 p\u00e4eval', '3 p\u00e4eva, 2 uut', 'Sinu 213. liik', 'Tuuletallaja', '2025. aastal 8 p\u00e4eval', 'N\u00e4gid uut liiki']) expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.getByRole('img', { name: /^jaanuar 15, veebruar 7/ })).toBeTruthy();
     expect(h.rpc).toHaveBeenCalledWith('get_pesakast_year', { p_year: 2026 });
+  });
+  it('tells a story in each yearly sheet', async () => {
+    const now = sample();
+    server = { ...now, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)], years: [...now.years, { ...now.years[0], year: 2025, months: [0, 0, 0, 0, 0, 0, 5, 22, 13, 36, 0, 0], fresh: [] }] };
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    const texts: [RegExp, string[]][] = [
+      [/^Aasta liigid/, ['Aasta teekond', 'K\u00f5ige rohkem lisa \u00fche p\u00e4evaga']], [/^P\u00e4evad aastas/, ['Sinu aasta kalender', 'K\u00f5ige usinam n\u00e4dalap\u00e4ev']],
+      [/^Uued liigid/, ['K\u00f5ige uuem', 'Sinu 213. liik. 28.11.2026.']], [/^Mai liigid/, ['Sinu mai']],
+      [/^Vaatluskuud/, ['Sinu kuud', 'Vahele j\u00e4\u00e4nud kuud']], [/^Haruldused aastas/, ['Sinu harulduste aasta', 'Halltsiitsitaja', 'Esimest korda elus.']],
+    ];
+    for (const [name, expected] of texts) {
+      fireEvent.click(await button(name));
+      const sheet = await screen.findByRole('dialog');
+      for (const text of [...expected, 'Tasemed']) expect((await within(sheet).findAllByText(text, { exact: false })).length).toBeGreaterThan(0);
+      await back();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+  it('tells a past year as finished', async () => {
+    const past = sample();
+    server = { ...past, defs: [...past.defs, { id: 'aastaliigid', yearly: true, levels: [50, 100, 150, 200] }], values: [...past.values, { id: 'aastaliigid', period: 2025, value: 40 }], years: [...past.years, { ...past.years[0], year: 2025, best: null, first: null, fresh: [] }] };
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    fireEvent.click(await button('Eelmine aasta'));
+    for (const [name, text] of [[/^Aasta liigid/, 'Selle arvuga aasta l\u00f5ppes'], [/^Vaatluskuud/, 'Sinu kuud']] as const) {
+      fireEvent.click(await button(name));
+      const sheet = await screen.findByRole('dialog');
+      await within(sheet).findByText(text);
+      expect(within(sheet).queryByText('j\u00e4rgmise tasemeni')).toBeNull();
+      expect(within(sheet).queryByText('ees')).toBeNull();
+      await back();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+  it('the yearly sheets claim nothing as new or missed from a part of the history', async () => {
+    server = sample({ partial: true, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)] });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    for (const name of [/^Aasta liigid/, /^P\u00e4evad aastas/, /^Uued liigid/, /^Mai liigid/, /^Vaatluskuud/, /^Haruldused aastas/]) {
+      fireEvent.click(await button(name));
+      const sheet = await screen.findByRole('dialog');
+      await within(sheet).findByText('Tasemed');
+      expect(sheet.textContent).not.toMatch(/K\u00f5ige uuem|esimest korda elus\.|Mais esimest|Pikim vaheaeg|K\u00f5ige rohkem lisa|Vahele j\u00e4\u00e4nud|uut elus/i);
+      await back();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
   });
   it('claims no first or missing birds from a part of the history', async () => {
     server = sample({ partial: true });

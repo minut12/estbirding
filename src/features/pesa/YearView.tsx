@@ -2,14 +2,12 @@
 // P218h/P218n: one year of Pesakast: the landscape of its days, the race against the year before, the best moments,
 // the four seasons, first-ever species, what is not seen yet and the yearly achievements.
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useAvatars } from '@/features/finds/useBirdPictures';
-import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { AchievementRow } from './AchievementRow';
 import { ListNote } from './BirdGrid';
 import { Numbers } from './Numbers';
 import {
-  achievement, fetchYear, isReading, isWhole, rarestFirst, SEASON_IDS, YEAR_IDS,
+  achievement, isWhole, rarestFirst, SEASON_IDS, YEAR_IDS,
   type Achievement, type PesakastData, type RarityCount, type SeasonId, type YearDetails, type YearStory,
 } from './pesakastData';
 import {
@@ -18,7 +16,8 @@ import {
 } from './pesakastTexts';
 import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
 import { MarkedPhoto, RarityText, useRarityLevels, type RarityLevel } from './RarityMark';
-import { daysLeft, todayIso } from './yearMath';
+import { useYearDetails } from './useYearDetails';
+import { daysLeft, lastDay, todayIso } from './yearMath';
 import { YearRace } from './YearRace';
 import { BEST, BirdKey, FRESH, PLAIN, SeasonStrip, YearHalf } from './YearScene';
 
@@ -143,15 +142,11 @@ function Story({ data, story, counts }: { data: PesakastData; story: YearStory; 
   const avatars = useAvatars();
   const levelOf = useRarityLevels();
   const { best, bird, year } = story;
-  const asks = !isReading(data); // the numbers still grow while the history is being read
-  const { data: details, isLoadingError, refetch } = useQuery({
-    queryKey: ['pesakast-year', loadElurikkusObserver(), data.updatedAt, data.records, year], queryFn: () => fetchYear(year), enabled: asks, staleTime: 60 * 60_000, retry: 1,
-  });
+  const { asks, details, isLoadingError, refetch } = useYearDetails(data, year);
   const whole = isWhole(data);
   const over = year < data.year;
   const today = todayIso();
-  // The device can still be in the old year when Estonia is in the new one.
-  const end = today < `${year}-01-01` ? `${year}-01-01` : over || today > `${year}-12-31` ? `${year}-12-31` : today;
+  const end = lastDay(year, over, today);
   const species = achievement(data, 'aastaliigid', year).value;
   const days = achievement(data, 'aastapaevad', year).value;
   const fresh = whole ? story.fresh : [];

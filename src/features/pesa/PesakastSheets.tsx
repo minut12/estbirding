@@ -7,6 +7,7 @@ import { achievement, CAREER_IDS, hasSpeciesList, missingSpecies, PesakastError,
 import { aboutText, amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, tileName, timesText } from './pesakastTexts';
 import { BirdGrid, ListNote } from './BirdGrid';
 import { hasStory, StoryView } from './Stories';
+import { hasYearStory, YearStoryView } from './YearStories';
 import { RaritySheet, useBigPhoto } from './Rarities';
 import { BirdPhoto, eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
@@ -52,7 +53,7 @@ function Favourite({ name, times, places }: { name: string; times: number; place
   );
 }
 
-function InfoSheet({ data, species, item, onOpen, onOpenCounties }: SheetProps & { item: Achievement }) {
+function InfoSheet({ data, species, item, counts, onOpen, onOpenCounties }: SheetProps & { item: Achievement; counts: readonly RarityCount[] | undefined }) {
   const a = achievement(data, item.id, item.period);
   const seen = data.seen[a.id] ?? [];
   const missing = missingSpecies(data, a.id, species.data);
@@ -72,6 +73,7 @@ function InfoSheet({ data, species, item, onOpen, onOpenCounties }: SheetProps &
       {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
       {a.id === 'lemmik' && data.notes.favourite && <Favourite name={data.notes.favourite} times={a.value} places={data.notes.favouritePlaces ?? []} />}
       {hasStory(a.id) && <StoryView data={data} a={a} pool={species.data} onOpenCounties={onOpenCounties} />}
+      {hasYearStory(a.id) && <YearStoryView data={data} a={a} counts={counts} />}
       {missing.length > 0 && next >= 0 && (
         <div className="mt-4 flex items-center gap-4 rounded-lg bg-[#24483b] px-4 py-3.5">
           <LevelBird level={next + 1} size={40} className="m-[5px]" />
@@ -82,7 +84,7 @@ function InfoSheet({ data, species, item, onOpen, onOpenCounties }: SheetProps &
         <ListNote failed={species.isLoadingError} onRetry={() => { void species.refetch(); }} />
       )}
       <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} explain />
-      {(CAREER_IDS as readonly string[]).includes(a.id) && <h3 className="pk-font mt-6 text-[19px]">{T.levels}</h3>}
+      {((CAREER_IDS as readonly string[]).includes(a.id) || hasYearStory(a.id)) && <h3 className="pk-font mt-6 text-[19px]">{T.levels}</h3>}
       <ul className="mt-4 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
         {a.levels.map((need, i) => {
           const status = levelStatus(a, i + 1, data.year);
@@ -188,7 +190,7 @@ export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsPro
         {opened?.kind === 'info' && (
           <>
             <Dialog.Overlay className="pk-shade" />
-            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} item={opened.item} /></Dialog.Content>
+            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} counts={counts} item={opened.item} /></Dialog.Content>
           </>
         )}
         {opened?.kind === 'rarity' && (

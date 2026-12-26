@@ -13821,20 +13821,20 @@ window.toggleNotification = async function(speciesName) {
     setBody('<div class="hs-sec">Raamatum&auml;rkmed<small>L&uuml;hikesed m&auml;rkmed linnuraamatust</small></div><div class="hs-ls">' + books.map(function(b, i){
       var sp = [];
       b.notes.forEach(function(n){ (n.species || []).forEach(function(x){ if(sp.indexOf(x) < 0) sp.push(x); }); });
-      return '<button type="button" class="hs-r" data-bk="' + i + '"><span class="hs-n bk">' + BOOKI + '</span><span class="hs-nm">' + esc(b.name) + (b.admin ? ADM : '') + '<span class="hs-mt">' + esc(sp.join(', ') || b.county) + '</span></span>' + CHEV + '</button>';
+      return '<button type="button" class="hs-r" data-bk="' + i + '"><span class="hs-n bk">' + BOOKI + '</span><span class="hs-nm">' + esc(b.name) + (b.admin ? ADM : '') + '<span class="hs-mt">' + esc(sp.slice(0, 4).join(', ') || b.county) + (sp.length > 4 ? ' +' + (sp.length - 4) : '') + '</span></span>' + CHEV + '</button>';
     }).join('') + '</div>');
   }
   function bookHtml(){
     return booksAt(place).map(function(b){
-      var src = [], rec = '', txt = '', pts = pointsOf(b).map(function(n){ return esc(n.body); });
+      var src = [], rec = ['', ''], txt = '', pts = pointsOf(b).map(function(n){ return esc(n.body); });
       b.notes.forEach(function(n){
         var a = n.admin ? ADM : '';
         if(src.indexOf(n.source) < 0) src.push(n.source);
         if(n.kind === 'note') txt += '<p>' + esc(n.body) + a + '</p>';
-        if(n.kind === 'record') rec += '<dt>' + esc(n.body) + a + '</dt><dd><b>' + String(num(n.amount)).replace(/\B(?=(\d{3})+$)/g, num(n.amount) > 9999 ? '&nbsp;' : '') + '</b></dd><dd>' + fullDate(n.date) + '</dd>';
+        if(n.kind === 'record') rec[n.admin ? 1 : 0] += '<dt>' + esc(n.body) + '</dt><dd><b>' + String(num(n.amount)).replace(/\B(?=(\d{3})+$)/g, num(n.amount) > 9999 ? '&nbsp;' : '') + '</b></dd><dd>' + fullDate(n.date) + '</dd>';
       });
       return '<div class="hs-bn"><h4>' + BOOKI + 'Raamatum&auml;rkmed' + (b.name === place.name ? '' : ': ' + esc(b.name)) + '</h4>' + txt
-        + (rec ? '<p><b>P&auml;evarekordid</b></p><dl>' + rec + '</dl>' : '')
+        + rec.map(function(x, i){ return x ? '<p><b>P&auml;evarekordid</b>' + (i ? ADM : '') + '</p><dl>' + x + '</dl>' : ''; }).join('')
         + (pts.length ? '<p>Vaatluskohad kaardil: ' + pts.join(', ') + '.</p>' : '')
         + '<small>Allikas: ' + src.map(esc).join('; ') + '</small></div>';
     }).join('');

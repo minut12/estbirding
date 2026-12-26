@@ -442,6 +442,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P212m', kind: 'patch', text: 'Risti on lihtsam vajutada' },
       { date: '2026-12-26', ref: 'P224b', kind: 'minor', text: 'Raamatum\u00e4rkmed: pruunid m\u00e4rgid kaardil ja l\u00fchikesed m\u00e4rkmed linnuraamatust' },
       { date: '2026-12-26', ref: 'P225', kind: 'minor', text: 'Koha ja ringi juures on n\u00e4ha, mitu vaatlejat seal aastas k\u00e4ib' },
+      { date: '2026-12-26', ref: 'P224d', kind: 'patch', text: 'Raamatum\u00e4rkmetes on ka Kihnu Pitk\u00e4n\u00e4 nina p\u00e4evarekordid' },
     ],
   },
   {

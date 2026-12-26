@@ -1042,6 +1042,11 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 .hs-num{color:var(--eb-white);font:700 11px/22px system-ui,sans-serif;text-align:center;pointer-events:none!important}
 .leaflet-tooltip.hs-tip{padding:5px 9px;border:0;border-radius:8px;background:var(--eb-moss-900);color:var(--eb-white);font:600 12.5px system-ui,sans-serif}
 .leaflet-tooltip.hs-tip::before{display:none}
+/* P225: how many observers a place has in a year */
+#hsPanel .hs-r.pop{grid-template-columns:42px minmax(0,1fr) auto auto}
+#hsPanel .hs-py{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--eb-moss-650);font-variant-numeric:tabular-nums}
+#hsPanel .hs-pop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0 0;font-size:13.5px;font-weight:600;color:var(--eb-moss-900)}
+#hsPanel .hs-pop span{padding:1px 9px;border-radius:999px;background:#e3f1e8;font-size:12px}
 /* P224b: notes from a printed bird guide */
 .hs-bkp{display:grid;place-items:center;border-radius:50%;background:#8a4b08;border:1.5px solid var(--eb-white);box-shadow:0 1px 3px rgba(0,0,0,.35);color:var(--eb-white)}
 .hs-bkp::after{content:"";position:absolute;inset:-9px;border-radius:50%}
@@ -13678,6 +13683,13 @@ window.toggleNotification = async function(speciesName) {
   /* P212j: exact spots of the open place. cur = its data, spots = spotData(cur), sel = { i: spot } or { name: species }, view0 = the map before zooming in. */
   var cur = null, spots = null, sel = null, view0 = null, placeTop = 0, placeSize = 1;
   var last = null, again = null; // P212l: where the user was when it closed; opening within an hour goes back there
+  /* P225: different observers per year, the average of 3 years. The DB marks the busiest 3% (2) and 10% (1) of places and of circles. */
+  var MAN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>';
+  function popHtml(n, lv){
+    n = num(n);
+    if(!n) return '';
+    return '<p class="hs-pop">' + MAN + 'Tavaliselt umbes ' + n + (n === 1 ? ' vaatleja' : ' vaatlejat') + ' aastas' + (num(lv) ? '<span>' + (num(lv) === 2 ? 'V&auml;ga populaarne' : 'Populaarne') + '</span>' : '') + '</p>';
+  }
   /* P224b: notes from a printed bird guide (get_book_notes). The DB leaves protected species out for everyone but admins. */
   var books = [], bookList = false;
   var BOOK = '<path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/>';
@@ -13831,7 +13843,7 @@ window.toggleNotification = async function(speciesName) {
   function spotData(d){
     var s = d && d.spots;
     if(!s || !Array.isArray(s.spots) || !Array.isArray(s.species)) return null;
-    var list = s.spots.map(function(x){ return { lat: num(x[0]), lon: num(x[1]), v: num(x[2]), sp: [] }; }), by = {}, prot = {};
+    var list = s.spots.map(function(x){ return { lat: num(x[0]), lon: num(x[1]), v: num(x[2]), py: x[3], pop: x[4], sp: [] }; }), by = {}, prot = {};
     s.species.forEach(function(x){
       by[x.name] = x.at.map(function(q){
         list[q[0]].sp.push({ name: x.name, k: num(q[1]), h: x.h });
@@ -13966,11 +13978,11 @@ window.toggleNotification = async function(speciesName) {
     var rows = data.places.filter(function(p){ return p.rank != null; });
     if(!rows.length){ setBody('<div class="hs-msg">Nendel kuudel on vaatlusp&auml;evi liiga v&auml;he. Vali rohkem kuid.</div>'); return; }
     var part = more ? rows : rows.slice(0, 30);
-    setBody('<div class="hs-sec">Liigirikkamad kohad<small>Mitu liiki v&otilde;id n&auml;ha ' + num(data.n) + ' vaatlusp&auml;evaga</small></div><div class="hs-ls">'
+    setBody('<div class="hs-sec">Liigirikkamad kohad<small>Mitu liiki v&otilde;id n&auml;ha ' + num(data.n) + ' vaatlusp&auml;evaga' + (part.some(function(p){ return p.per_year; }) ? '<br>Paremal: vaatlejaid aastas' : '') + '</small></div><div class="hs-ls">'
       + part.map(function(p){
         var lv = level(p.score);
-        return '<button type="button" class="hs-r" data-gi="' + num(p.gi) + '" data-gj="' + num(p.gj) + '"><span class="hs-n" style="background:' + COL[lv] + ';color:' + INK[lv] + '">' + num(p.score) + '</span>'
-          + '<span class="hs-nm">' + esc(p.name) + '<span class="hs-mt">' + (p.county ? esc(p.county) + ' &middot; ' : '') + num(p.visits) + ' vaatlusp&auml;eva</span></span>' + CHEV + '</button>';
+        return '<button type="button" class="hs-r' + (p.per_year ? ' pop' : '') + '" data-gi="' + num(p.gi) + '" data-gj="' + num(p.gj) + '"><span class="hs-n" style="background:' + COL[lv] + ';color:' + INK[lv] + '">' + num(p.score) + '</span>'
+          + '<span class="hs-nm">' + esc(p.name) + '<span class="hs-mt">' + (p.county ? esc(p.county) + ' &middot; ' : '') + num(p.visits) + ' vaatlusp&auml;eva</span></span>' + (p.per_year ? '<span class="hs-py" title="Vaatlejaid aastas">' + MAN + num(p.per_year) + '</span>' : '') + CHEV + '</button>';
       }).join('') + '</div>'
       + (part.length < rows.length ? '<button type="button" class="hs-more" data-hs="more">N&auml;ita k&otilde;iki (' + rows.length + ')</button>' : ''));
   }
@@ -14082,7 +14094,7 @@ window.toggleNotification = async function(speciesName) {
   function backTo(){ return '<button type="button" class="hs-bk" data-hs="place">' + BACK + esc(place.name) + '</button>'; }
   function paintPlace(top){
     var d = cur, adm = spots ? Object.keys(spots.prot) : [];
-    el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(place.name) + '</h3><p class="hs-sub">' + (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat</p>')
+    el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(place.name) + '</h3><p class="hs-sub">' + (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat</p>' + (Array.isArray(d.popularity) ? popHtml(d.popularity[0], d.popularity[1]) : ''))
       + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div><div class="hs-key">' + key() + '</div>' : '') + bookHtml() + placeHtml(d)
       + (adm.length ? '<div class="hs-sec">Kaitsealuste liikide t&auml;psed kohad<small>N&auml;evad ainult administraatorid. ' + monthText() + '.</small></div><div class="hs-pro">' + adm.map(function(n){ return '<button type="button" class="hs-pb" data-sp="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
       + '</div>';
@@ -14099,7 +14111,7 @@ window.toggleNotification = async function(speciesName) {
   function openSpot(i){
     into({ i: i });
     var s = spots.list[i];
-    el('.hs-body').innerHTML = head(backTo() + '<h3>Linnud selles ringis</h3><p class="hs-sub">' + (s.h ? HAB[s.h][1] + ' &middot; ' : '') + num(s.v) + (num(s.v) === 1 ? ' vaatlusp&auml;ev' : ' vaatlusp&auml;eva') + '</p>')
+    el('.hs-body').innerHTML = head(backTo() + '<h3>Linnud selles ringis</h3><p class="hs-sub">' + (s.h ? HAB[s.h][1] + ' &middot; ' : '') + num(s.v) + (num(s.v) === 1 ? ' vaatlusp&auml;ev' : ' vaatlusp&auml;eva') + '</p>' + popHtml(s.py, s.pop))
       + '<div class="hs-sc" aria-live="polite">' + (s.sp.length ? '<div class="hs-ls" style="padding-top:8px">' + s.sp.slice(0, 30).map(function(x){
         return '<button type="button" data-sp="' + esc(x.name) + '" class="hs-r sp"><img class="hs-av" loading="lazy" decoding="async" alt="" src="' + esc(avatar(x.name)) + '"><span class="hs-nm">' + esc(x.name) + '</span><span class="hs-mt">' + x.k + ' vaatlusp&auml;eval</span></button>';
       }).join('') + '</div>' : '<div class="hs-msg">Selles ringis ei ole liiki, mida oleks n&auml;inud v&auml;hemalt kaks vaatlejat.</div>')

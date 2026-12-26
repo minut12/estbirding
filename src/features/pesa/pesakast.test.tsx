@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, monthsText, nextLevelText, plainName, yearText } from './pesakastTexts';
+import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, monthsText, flockText, nextLevelText, plainName, rangeText, tileName, yearText } from './pesakastTexts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -61,7 +61,33 @@ const SPECIES: SpeciesItem[] = [
   { name: 'V\u00e4\u00e4nkael', group: 'rahnid', protected: false }, { name: 'Laaner\u00e4hn', group: 'rahnid', protected: true },
 ];
 
+const STORY: Story = {
+  day: { date: '2022-04-09', species: 3, records: 5, counties: ['Saare maakond'], birds: ['Mustr\u00e4hn', 'Tundmatu', 'V\u00e4\u00e4nkael'], fresh: ['V\u00e4\u00e4nkael'] },
+  dayRecords: [{ date: '2020-05-19', n: 2 }, { date: '2022-04-09', n: 3 }],
+  nextDays: [{ date: '2024-04-06', n: 2, counties: ['Tartu maakond'] }],
+  busyDays: [{ date: '2022-04-09', n: 5, counties: ['Saare maakond'] }],
+  path: [{ n: 1, name: 'Ohakalind', date: '2020-05-19' }, { n: 50, name: 'Tutkas', date: '2021-04-13' }, { n: 213, name: 'Urvalind', date: '2026-11-28' }],
+  years: [{ year: 2025, records: 600, days: 100, species: 112, bird: 'Hall\u00f5gija', date: '2025-01-04' }, { year: 2026, records: 386, days: 98, species: 119, bird: 'Hiireviu', date: '2026-01-01' }],
+  months: [{ year: 2025, month: 4, days: 9 }, { year: 2026, month: 4, days: 10 }, { year: 2026, month: 5, days: 8 }],
+  weekdays: [8, 17, 14, 17, 25, 67, 51], streak: { from: '2025-10-11', to: '2025-10-15', days: 5 },
+  winter: { months: [24, 34, 31], bird: { name: 'Merikotkas', days: 6 }, only: ['Kirjuhahk'] },
+  islands: { saare: 54, hiiu: 20, both: 5, only: ['V\u00e4iketiir'] },
+  flocks: [{ name: 'Vares', n: 500, date: '2021-01-30', county: 'Tartu maakond' }, { name: 'Sookurg', n: 275, date: '2024-09-14', county: null }],
+};
+const EMPTY: Story = { day: null, dayRecords: [], nextDays: [], busyDays: [], path: [], years: [], months: [], weekdays: [0, 0, 0, 0, 0, 0, 0], streak: null, winter: { months: [0, 0, 0], bird: null, only: [] }, islands: { saare: 0, hiiu: 0, both: 0, only: [] }, flocks: [] };
+
 describe('counting', () => {
+  it('finds the rarest bird of a day: rarities first, never a name the list does not know', () => {
+    expect(rarestBirds(['Mustr\u00e4hn', 'Tundmatu', 'Laaner\u00e4hn', 'V\u00e4\u00e4nkael'], SPECIES, [])).toEqual({ names: ['Laaner\u00e4hn', 'V\u00e4\u00e4nkael', 'Mustr\u00e4hn', 'Tundmatu'], rarest: 'Laaner\u00e4hn' });
+    expect(rarestBirds(['Mustr\u00e4hn', 'Laaner\u00e4hn'], SPECIES, [{ name: 'Mustr\u00e4hn', date: '2026-01-01' }]).rarest).toBe('Mustr\u00e4hn');
+    expect(rarestBirds(['Tundmatu'], SPECIES, []).rarest).toBeUndefined();
+  });
+  it('writes a streak and a flock', () => {
+    expect(rangeText('2025-10-11', '2025-10-15')).toBe('11.\u201315.10.2025');
+    expect(rangeText('2025-09-30', '2025-10-02')).toBe('30.09.2025 \u2013 02.10.2025');
+    expect(flockText(500, 1)).toBe('Siin on 500 lindu, just nii palju neid oli.');
+    expect(flockText(4800, 5)).toContain('umbes 5 lindu');
+  });
   it('gives one egg per achievement, only when a level is not claimed yet', () => {
     expect(eggs(sample())).toEqual(['liigid:0:3', 'rahnid:0:3', 'uued:2026:3', 'kuud:2026:2']);
     expect(eggs(sample({ claims: [claim('liigid', 2), claim('rahnid', 3)] }))).toEqual(['liigid:0:3', 'uued:2026:3', 'kuud:2026:2']);
@@ -162,6 +188,7 @@ const back = () => act(async () => { window.history.back(); await new Promise((r
 const counties = () => screen.getAllByRole('button', { name: /maa\s*\d+/ }).map((b) => b.textContent);
 const openPage = async () => { fireEvent.click(await button(/^Pesakast/)); await screen.findByRole('heading', { name: 'Pesakast', level: 1 }); };
 let server: PesakastData;
+let story: Story | null = null;
 let user = 0;
 
 describe('Pesakast page', () => {
@@ -171,11 +198,13 @@ describe('Pesakast page', () => {
     h.auth = { role: 'user_level_2', permissions: ['pesakast.view'], user: { id: `user${user}` }, loading: false };
     h.name = 'Mari Mets';
     server = sample();
+    story = STORY;
     openMap.mockReset();
     h.save.mockReset().mockResolvedValue('account');
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
       if (fn === 'get_rarity_observer_counts') return COUNTS;
       if (fn === 'get_pesakast_species') return { data: SPECIES, error: null };
+      if (fn === 'get_pesakast_story') { if (!story) throw new Error('offline'); return { data: story, error: null }; }
       if (fn === 'get_pesakast_county') return { data: ['Metsvint', 'Merikotkas'], error: null };
       if (fn === 'get_my_pesakast') return { data: server, error: null };
       const add = args.p_id ? [claim(args.p_id, args.p_level, args.p_period)] : waitingEggs(server).map((a) => claim(a.id, a.earned, a.period));
@@ -184,6 +213,84 @@ describe('Pesakast page', () => {
     });
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  const LEVELS = [1, 5, 100000, 200000];
+  const STORY_IDS = ['liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv'] as const;
+  const collected = (over: Partial<PesakastData> = {}) => sample({
+    defs: STORY_IDS.map((id) => ({ id, yearly: false, levels: LEVELS })), values: STORY_IDS.map((id) => ({ id, period: 0, value: 14 })),
+    claims: STORY_IDS.map((id) => claim(id, 2)), ...over,
+  });
+  const openTile = async (id: (typeof STORY_IDS)[number]) => {
+    fireEvent.click(await button(new RegExp(`^${tileName(id)}\\s*14/`)));
+    return screen.findByRole('dialog');
+  };
+  const TOLD: Record<(typeof STORY_IDS)[number], string[]> = {
+    liigid: ['Sinu teekond', 'Ohakalind', 'Kes see on?', '28.11.2026, k\u00f5ige uuem'], vaatlused: ['Aastate kaupa', 'K\u00f5ige tihedamad p\u00e4evad', '600'],
+    paevad: ['Sinu kalender', 'Laup\u00e4ev, 67 p\u00e4eval', 'Aprill, 19 p\u00e4eval', '11.\u201315.10.2025'],
+    yhelpaeval: ['9. aprill 2022', 'P\u00e4eva haruldasem lind', 'N\u00e4gid seda siis esimest korda.', 'Rekordi teekond', 'Tundmatu', '06.04.2024'],
+    maakonnas: ['Tartumaa', '146', 'Rasvatihane'], ringreis: ['Sinu matkapass', '05.2020', 'Tartumaa, 19.05.2020', 'L\u00e4\u00e4ne-Virumaa, 02.09.2022'],
+    aastad: ['Aasta esimene lind', 'Hall\u00f5gija', '01.01, aasta jooksul 119 liiki'], talv: ['Jaanuar', '34', 'N\u00e4htud 6 talvisel p\u00e4eval.', 'Kirjuhahk'],
+    saared: ['Saaremaal', '54', 'V\u00e4iketiir'], parv: ['Siin on 500 lindu, just nii palju neid oli.', '500 isendit. 30.01.2021, Tartumaa', 'Sookurg'],
+  };
+  it.each(STORY_IDS)('tells the story of %s above the levels', async (id) => {
+    server = collected();
+    render(<Page />);
+    await openPage();
+    const sheet = await openTile(id);
+    for (const text of TOLD[id]) expect((await within(sheet).findAllByText(text)).length).toBeGreaterThan(0);
+    expect(within(sheet).getByText('Tasemed')).toBeTruthy();
+  });
+  it.each(STORY_IDS)('shows the levels of %s when the story is empty or part of the history is missing', async (id) => {
+    server = collected({ partial: true, counties: [], countyCards: [] });
+    story = EMPTY;
+    render(<Page />);
+    await openPage();
+    const sheet = await openTile(id);
+    await waitFor(() => expect(within(sheet).queryByText(/Loeme/)).toBeNull());
+    expect(within(sheet).getByText('Tasemed')).toBeTruthy();
+    for (const text of ['Sinu teekond', 'Aasta esimene lind', 'Rekordi teekond', 'Ainult talvel n\u00e4htud', 'Ainult saartelt']) expect(within(sheet).queryByText(text)).toBeNull();
+  });
+  it('offers a retry when the story does not load, and asks nothing while the history is being read', async () => {
+    server = collected();
+    story = null;
+    render(<Page />);
+    await openPage();
+    const sheet = await openTile('talv');
+    const again = await within(sheet).findByRole('button', { name: 'Proovi uuesti' }, { timeout: 4000 });
+    expect(within(sheet).getByText('Tasemed')).toBeTruthy();
+    story = STORY;
+    fireEvent.click(again);
+    expect(await within(sheet).findByText('Kirjuhahk')).toBeTruthy();
+    cleanup();
+    h.rpc.mockClear();
+    act(() => { goToPesaView('hub'); });
+    await waitFor(() => expect(readPesaView()).toBe('hub'));
+    server = collected({ state: 'loading' });
+    render(<Page />);
+    await openPage();
+    await openTile('talv');
+    await waitFor(() => expect(h.rpc.mock.calls.map((c) => c[0])).toContain('get_my_pesakast'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(h.rpc.mock.calls.map((c) => c[0])).not.toContain('get_pesakast_story');
+  });
+  it('opens an unvisited county from the passport, and Back returns to the tile', async () => {
+    server = collected();
+    render(<Page />);
+    await openPage();
+    act(() => { screen.getByRole('button', { name: /^Ringreis/ }).focus(); }); // a real click does this too
+    const sheet = await openTile('ringreis');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'V\u00f5rumaa ootab' }));
+    await waitFor(() => expect(readPesaView()).toBe('pesakast/maakonnad/leht'));
+    const county = await screen.findByRole('dialog');
+    expect(within(county).getByRole('heading', { name: 'V\u00f5rumaa' })).toBeTruthy();
+    expect(await within(county).findByText('Metsvint')).toBeTruthy();
+    act(() => { window.history.back(); });
+    await waitFor(() => expect(readPesaView()).toBe('pesakast/maakonnad'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(await button('Tagasi'));
+    await waitFor(() => expect(readPesaView()).toBe('pesakast'));
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('Ringreis Eestis'));
+  });
 
   it('hatches an egg, saves the level and goes on to the next egg', async () => {
     render(<Page />);

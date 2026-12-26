@@ -53,6 +53,47 @@ export const T = {
   favouritePlaces: 'Kus n\u00e4htud',
   unknownCounty: 'Maakond teadmata',
   levels: 'Tasemed',
+  toNext: 'j\u00e4rgmise tasemeni',
+  recordDay: 'Sinu rekordp\u00e4ev',
+  dayRarest: 'P\u00e4eva haruldasem lind',
+  firstThen: 'N\u00e4gid seda siis esimest korda.',
+  recordPath: 'Rekordi teekond',
+  dayBirds: 'Selle p\u00e4eva linnud',
+  dayBirdsText: 'Eespool on need, keda Eestis k\u00f5ige harvem n\u00e4hakse.',
+  otherDays: 'Teised head p\u00e4evad',
+  yourPath: 'Sinu teekond',
+  newest: 'k\u00f5ige uuem',
+  whoNext: 'Kes see on?',
+  calendar: 'Sinu kalender',
+  calendarText: 'Vaatlusp\u00e4evad aastate ja kuude kaupa.',
+  yearHead: 'Aasta',
+  busyWeekday: 'K\u00f5ige usinam n\u00e4dalap\u00e4ev',
+  busyMonth: 'K\u00f5ige usinam kuu',
+  streak: 'Pikim seeria',
+  passport: 'Sinu matkapass',
+  firstStamp: 'Esimene tempel',
+  lastStamp: 'Viimane tempel',
+  stampWaits: 'ootab',
+  openCounties: 'Ava maakondade kaart',
+  podiumText: 'Nime all on lind, keda oled seal k\u00f5ige rohkematel p\u00e4evadel n\u00e4inud.',
+  largestFlock: 'Sinu suurim parv',
+  largerFlocks: 'Suuremad parved',
+  byMonth: 'Kuude kaupa',
+  winterBird: 'K\u00f5ige truum talvelind',
+  winterOnly: 'Ainult talvel n\u00e4htud',
+  winterOnlyText: 'Neid pole sa muul ajal kohanud.',
+  onSaaremaa: 'Saaremaal',
+  onBoth: 'm\u00f5lemal saarel',
+  onHiiumaa: 'Hiiumaal',
+  islandOnly: 'Ainult saartelt',
+  islandOnlyText: 'Neid liike pole sa mandril n\u00e4inud.',
+  inRow: 'j\u00e4rjest',
+  bestYear: 'parimal aastal',
+  yearFirst: 'Aasta esimene lind',
+  yearFirstText: 'Kui n\u00e4gid esimesel p\u00e4eval mitut liiki, on siin neist \u00fcks.',
+  perDay: '\u00fchel p\u00e4eval keskmiselt',
+  byYear: 'Aastate kaupa',
+  busyDays: 'K\u00f5ige tihedamad p\u00e4evad',
   claim: 'V\u00f5ta vastu',
   claimAll: 'V\u00f5ta k\u00f5ik vastu',
   eggReady: 'Muna on valmis!',
@@ -194,6 +235,10 @@ export const dateText = (iso: string) => iso.slice(0, 10).split('-').reverse().j
 export const updatedText = (iso: string) =>
   `Vaatlused on loetud Elurikkusest ${new Date(iso).toLocaleString('et-EE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. Tulemusi n\u00e4ed ainult sina.`;
 
+/** What the achievement counts, without the user's own numbers. */
+export const aboutText = (id: AchievementId) => INFO[id].text;
+export const unitText = (n: number, id: AchievementId) => INFO[id].unit[n === 1 ? 0 : 1];
+
 export function levelStatus(a: Achievement, level: number, year: number): { text: string; tone: 'got' | 'egg' | 'left' } {
   if (level <= a.shown) return { text: 'K\u00e4es', tone: 'got' };
   if (level <= a.earned) return a.waiting ? { text: T.eggWaiting, tone: 'egg' } : { text: 'T\u00e4is', tone: 'got' };
@@ -292,6 +337,33 @@ export function discoveredText(left: readonly string[]): string {
   if (left.length <= 4) return `Sinu esimest lindu ootavad veel ${listed(left)}.`;
   return `Avastada on veel ${amount(left.length, 'ringreis')}.`;
 }
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const WEEKDAYS = ['Esmasp\u00e4ev', 'Teisip\u00e4ev', 'Kolmap\u00e4ev', 'Neljap\u00e4ev', 'Reede', 'Laup\u00e4ev', 'P\u00fchap\u00e4ev'];
+const parts = (iso: string) => iso.slice(0, 10).split('-');
+/** "9. aprill 2022" */
+export const longDate = (iso: string) => `${Number(parts(iso)[2])}. ${MONTHS[Number(parts(iso)[1]) - 1]} ${parts(iso)[0]}`;
+/** Two lines under a bar: "09.04" and "2022" */
+export const dateLines = (iso: string) => [`${parts(iso)[2]}.${parts(iso)[1]}`, parts(iso)[0]] as const;
+/** "04.2022" */
+export const monthYear = (iso: string) => `${parts(iso)[1]}.${parts(iso)[0]}`;
+export const monthName = (month: number) => upper(MONTHS[month - 1]);
+export const placesText = (counties: readonly string[]) => listed(counties.map(countyName));
+export const placeDate = (iso: string, county: string | null) => [dateText(iso), county && countyName(county)].filter(Boolean).join(', ');
+export const weekdayText = (weekday: number, days: number) => `${WEEKDAYS[weekday]}, ${onDaysText(days)}`;
+export const monthText = (month: number, days: number) => `${monthName(month)}, ${onDaysText(days)}`;
+/** "11.\u201315.10.2025", or both dates in full when the month changes. */
+export const rangeText = (from: string, to: string) =>
+  from.slice(0, 7) === to.slice(0, 7) ? `${Number(parts(from)[2])}.\u2013${dateText(to)}` : `${dateText(from)} \u2013 ${dateText(to)}`;
+export const newSpeciesUnit = (n: number) => (n === 1 ? 'uus liik' : 'uut liiki');
+export const newThisYearUnit = (n: number) => (n === 1 ? 'uus sel aastal' : 'uut sel aastal');
+export const seenUnit = (n: number) => (n === 1 ? 'liik n\u00e4htud' : 'liiki n\u00e4htud');
+export const missingText = (n: number) => `Puudu ${speciesText(n)}`;
+export const flockText = (n: number, each: number) =>
+  each > 1 ? `\u00dcks linnuke pildil on umbes ${each} lindu.` : n === 1 ? 'Siin on \u00fcks lind.' : `Siin on ${n} lindu, just nii palju neid oli.`;
+export const winterDaysText = (n: number) => (n === 1 ? 'N\u00e4htud \u00fchel talvisel p\u00e4eval.' : `N\u00e4htud ${n} talvisel p\u00e4eval.`);
+export const yearFirstMore = (date: string, species: number) => `${dateLines(date)[0]}, aasta jooksul ${speciesText(species)}`;
+/** "Vaata, keda V\u00f5rumaal n\u00e4ha" */
+export const whoInCounty = (county: string) => `Vaata, keda ${county}l n\u00e4ha`;
 export const observersText = (n: number) => `${n} ${n === 1 ? 'vaatleja' : 'vaatlejat'}`;
 export const timesText = (n: number) => amount(n, 'lemmik');
 export const seenTimesText = (n: number) => `N\u00e4htud ${timesText(n)}`;

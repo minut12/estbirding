@@ -138,9 +138,9 @@ function CountySheet({ row, data, year, whole, over }: CountySheetProps) {
   );
 }
 
-type CountiesProps = { store: PesakastStore; sheetStep: boolean; onSheet: (open: boolean) => void; onBack: () => void; onOpenName: () => void };
+type CountiesProps = { store: PesakastStore; sheetStep: boolean; onSheet: (open: boolean) => void; onBack: () => void; onOpenName: () => void; /** The county to open at once. */ start?: string };
 
-export function Counties({ store, sheetStep, onSheet, onBack, onOpenName }: CountiesProps) {
+export function Counties({ store, sheetStep, onSheet, onBack, onOpenName, start }: CountiesProps) {
   const { data, problem, reload } = store;
   const avatars = useAvatars();
   const [yearly, setYearly] = useState(false);
@@ -160,6 +160,10 @@ export function Counties({ store, sheetStep, onSheet, onBack, onOpenName }: Coun
     setOpened(name);
     onSheet(true);
   };
+  useEffect(() => {
+    if (start) open(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens, after the effect above
+  }, []);
   const returnFocus = (e: Event) => {
     e.preventDefault();
     const el = opener.current;

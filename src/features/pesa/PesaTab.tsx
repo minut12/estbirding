@@ -38,6 +38,7 @@ function countiesLineOf(d: PesakastData | null): string {
 export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
   const { role, permissions, user, loading } = useAuth();
   const [lockOpen, setLockOpen] = useState(false);
+  const [county, setCounty] = useState<string>(); // the one a Pesakast sheet asked to open
   const settingsPage = settingsPageOf(view);
   const allowed = !!user && permissions.includes('pesakast.view');
   const store = usePesakast(allowed && !settingsPage ? user.id : null);
@@ -67,12 +68,13 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
         <div className={counties ? 'invisible' : undefined}>
           <Pesakast
             store={store} userId={user.id} covered={counties} view={view === 'pesakast/leht' ? view : 'pesakast'} onNavigate={onNavigate}
-            onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} onOpenCounties={() => onNavigate('pesakast/maakonnad')}
+            onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} onOpenCounties={(county) => { setCounty(county); onNavigate('pesakast/maakonnad'); }}
           />
         </div>
         {counties && (
           <Counties
-            store={store} sheetStep={view === 'pesakast/maakonnad/leht'} onSheet={(open) => onNavigate(open ? 'pesakast/maakonnad/leht' : 'pesakast/maakonnad')}
+            start={county} store={store} sheetStep={view === 'pesakast/maakonnad/leht'}
+            onSheet={(open) => { setCounty(undefined); onNavigate(open ? 'pesakast/maakonnad/leht' : 'pesakast/maakonnad'); }}
             onBack={() => onNavigate('pesakast')} onOpenName={() => onNavigate('pesakast')}
           />
         )}

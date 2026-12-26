@@ -25,7 +25,7 @@ type PesakastProps = {
   onNavigate: (view: PesakastView) => void;
   onBack: () => void;
   onOpenMap: () => void;
-  onOpenCounties: () => void;
+  onOpenCounties: (county?: string) => void;
 };
 const DAY_MS = 24 * 60 * 60_000;
 type TabId = 'career' | 'year' | 'rarities';
@@ -165,8 +165,11 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
 
   // The button that opened the sheet gets the focus back, or the title when that button is gone.
   const opener = useRef<Element | null>(null);
+  const fromSheet = useRef(false); // a sheet opened the county page
+  const free = useRef(false); // still on this page with nothing open
   const title = useRef<HTMLHeadingElement>(null);
   const returnFocus = () => {
+    if (!free.current && fromSheet.current) return; // the county page is on top now
     const el = opener.current;
     (el instanceof HTMLButtonElement && el.isConnected ? el : title.current)?.focus({ preventScroll: true });
   };
@@ -175,13 +178,15 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
     setOpened(next);
     onNavigate('pesakast/leht');
   };
-  const free = useRef(false); // still on this page with nothing open
   useEffect(() => { free.current = opened === null && !covered; return () => { free.current = false; }; }, [opened, covered]);
   const countiesButton = useRef<HTMLButtonElement>(null);
   const wasCovered = useRef(covered);
   useEffect(() => {
-    if (wasCovered.current && !covered) countiesButton.current?.focus({ preventScroll: true });
+    if (wasCovered.current && !covered) {
+      if (fromSheet.current) { fromSheet.current = false; returnFocus(); } else countiesButton.current?.focus({ preventScroll: true });
+    }
     wasCovered.current = covered;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the county page opens or closes
   }, [covered]);
   const claimAll = async () => {
     await claim();
@@ -226,7 +231,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
               <>
                 <Group data={data} title={T.collecting} ids={CAREER_IDS} onOpen={open} />
                 <Group data={data} title={T.groups} text={T.groupsText} ids={GROUP_IDS} onOpen={open} />
-                <button ref={countiesButton} type="button" onClick={onOpenCounties} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
+                <button ref={countiesButton} type="button" onClick={() => { fromSheet.current = false; onOpenCounties(); }} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
                   <Picture name="maakonnas" size={44} /><span className="flex-1">{T.counties}</span><ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               </>
@@ -253,7 +258,9 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
         )}
       </div>
       {data && (
-        <PesakastSheets counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap} />
+        <PesakastSheets counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap}
+          onOpenCounties={(county) => { fromSheet.current = true; onOpenCounties(county); }}
+        />
       )}
     </div>
   );

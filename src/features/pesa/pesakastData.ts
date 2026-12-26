@@ -146,6 +146,46 @@ export async function fetchCountyMissing(county: string, period: number): Promis
   return data as string[];
 }
 
+/** A day and its number of species or records. */
+export type DayCount = { date: string; n: number; counties: string[] };
+/** What the Kogumine sheets tell besides the levels: all from the user's own records. */
+export type Story = {
+  /** The day with the most species; fresh = species seen for the first time ever. */
+  day: { date: string; species: number; records: number; counties: string[]; birds: string[]; fresh: string[] } | null;
+  /** Every time the daily record grew, oldest first. */
+  dayRecords: { date: string; n: number }[];
+  nextDays: DayCount[];
+  busyDays: DayCount[];
+  /** The 1st, 50th, 100th ... and the newest species. */
+  path: { n: number; name: string; date: string }[];
+  years: { year: number; records: number; days: number; species: number; bird: string | null; date: string | null }[];
+  months: { year: number; month: number; days: number }[];
+  /** Days with sightings from Monday to Sunday. */
+  weekdays: number[];
+  streak: { from: string; to: string; days: number } | null;
+  /** months = species in December, January and February. */
+  winter: { months: number[]; bird: { name: string; days: number } | null; only: string[] };
+  islands: { saare: number; hiiu: number; both: number; only: string[] };
+  /** The largest flock of each species, the five largest. */
+  flocks: { name: string; n: number; date: string; county: string | null }[];
+};
+
+export async function fetchStory(): Promise<Story> {
+  const { data, error } = await rpc('get_pesakast_story');
+  if (error || !data) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as Story;
+}
+
+/** The rarest bird first: rarities, then by the pool, which has the most recorded ones first. A name the pool does not know goes last. */
+export function rarestBirds(names: readonly string[], pool: readonly SpeciesItem[], rarities: readonly Rarity[]): { names: string[]; rarest: string | undefined } {
+  const place = new Map(pool.map((s, i) => [s.name.toLowerCase(), i]));
+  const rare = new Set(rarities.map((r) => r.name.toLowerCase()));
+  // The server puts a common species it has no count for in the middle, so a rarity always comes before it.
+  const of = (name: string) => (place.get(name.toLowerCase()) ?? -1) + (rare.has(name.toLowerCase()) ? pool.length + 1 : 0);
+  const sorted = [...names].sort((a, b) => of(b) - of(a) || a.localeCompare(b, 'et'));
+  return { names: sorted, rarest: sorted[0] && of(sorted[0]) >= 0 ? sorted[0] : undefined };
+}
+
 /** Groups and all of Estonia ('liigid') have a list of missing species; nothing is missing for sure while the history is not whole. */
 export const hasSpeciesList = (d: PesakastData, id: AchievementId) => isWhole(d) && (id === 'liigid' || (GROUP_IDS as readonly string[]).includes(id));
 export function missingSpecies(d: PesakastData, id: AchievementId, pool: readonly SpeciesItem[] | undefined): string[] {

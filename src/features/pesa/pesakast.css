@@ -103,3 +103,25 @@
   .pk-sheet-headed { padding-top: 0; }
   .pk-sheet-head { margin: 0 -22px; padding: 24px 22px 14px; border-radius: 0; box-shadow: inset 3px 0 0 #8a5f38; }
 }
+
+/* P218m: the stories of the Kogumine sheets: the path of birds, the calendar and the passport. */
+.pk-step { position: relative; display: grid; grid-template-columns: 54px 84px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; }
+.pk-step:not(:last-child)::before { content: ''; position: absolute; left: 25px; top: 50%; bottom: -50%; width: 5px; background: #8a5f38; }
+.pk-step-n { position: relative; display: grid; place-items: center; width: 52px; height: 34px; font-size: 17px; font-weight: 800; color: #20140b; box-shadow: 0 0 0 2px #0f0905, inset 2px 2px 0 rgba(255, 255, 255, .3); }
+.pk-calendar { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-size: 12px; line-height: 1; text-align: center; color: #f0d8ac; }
+.pk-calendar th { padding: 0; font-weight: 400; }
+.pk-calendar thead th:first-child { width: 34px; }
+.pk-calendar tbody th { font-size: 13px; font-weight: 700; }
+.pk-calendar td { padding: 0; }
+.pk-calendar td span { display: grid; place-items: center; aspect-ratio: 1; box-shadow: 0 0 0 1px #0f0905; font-size: 11px; font-weight: 700; }
+.pk-passport { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; margin-top: 14px; padding: 16px 12px; border: 3px solid #0f0905; background: #efe0b8; box-shadow: inset 3px 3px 0 #fff3d0, inset -3px -3px 0 #c9b384; }
+.pk-stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; padding: 3px; border: 3px double currentColor; border-radius: 50%; font-size: 12px; line-height: 1.15; text-align: center; }
+.pk-stamp b { font-size: 11px; }
+.pk-stamp span { margin-top: 2px; font-weight: 600; }
+.pk-stamp-empty { border: 3px dashed #8f7946; color: #5e4d29; }
+.pk-sheet .pk-stamp-empty:focus-visible { outline-color: #1f5f8b; }
+@media (max-width: 359px) {
+  .pk-passport { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pk-step { grid-template-columns: 52px 72px minmax(0, 1fr); gap: 14px; }
+}
+@media (min-width: 360px) { .pk-calendar { border-spacing: 4px; } }

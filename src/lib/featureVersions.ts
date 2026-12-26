@@ -752,6 +752,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P218j', kind: 'minor', text: 'Minu liigid maakonniti n\u00e4itab iga maakonna kohta, keda sul seal veel n\u00e4ha on, ning Lemmiklind \u00fctleb, kes see on, mitu korda ja kus n\u00e4htud.' },
       { date: '2026-12-25', ref: 'P218k', kind: 'minor', text: 'Pesakasti linnupiltidel on haruldastel liikidel m\u00e4rk R, SR v\u00f5i MR nagu kaardil, koos selgitusega.' },
       { date: '2026-12-25', ref: 'P218l', kind: 'patch', text: 'M\u00e4rgid R, SR ja MR on n\u00fc\u00fcd ka Pesakasti haruldustel.' },
+      { date: '2026-12-26', ref: 'P218m', kind: 'minor', text: 'Pesakasti Kogumise saavutused r\u00e4\u00e4givad n\u00fc\u00fcd sinu lugu: rekordp\u00e4ev, liikide teekond, vaatlusp\u00e4evade kalender, matkapass, suurim parv ja muud.' },
     ],
   },
   {

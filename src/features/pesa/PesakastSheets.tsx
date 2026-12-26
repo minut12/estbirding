@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { achievement, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
-import { amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, timesText } from './pesakastTexts';
+import { achievement, CAREER_IDS, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
+import { aboutText, amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, tileName, timesText } from './pesakastTexts';
 import { BirdGrid, ListNote } from './BirdGrid';
+import { hasStory, StoryView } from './Stories';
 import { RaritySheet, useBigPhoto } from './Rarities';
 import { BirdPhoto, eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
@@ -22,7 +23,7 @@ const TONES = { got: 'text-[#a8e6bd]', egg: 'text-[#ffd34d]', left: 'text-[#f0d8
 const kindOf = (e: unknown) => (e instanceof PesakastError ? e.kind : 'other');
 export const claimErrorText = (e: unknown) => ({ loading: T.claimLoading, changed: T.claimChanged, other: T.claimFailed })[kindOf(e)];
 
-type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void };
+type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void; /** The county page, with one county open. */ onOpenCounties: (county?: string) => void };
 
 /** The most recorded bird: its photo, how many times and in which counties. */
 function Favourite({ name, times, places }: { name: string; times: number; places: readonly { county: string | null; times: number }[] }) {
@@ -47,12 +48,11 @@ function Favourite({ name, times, places }: { name: string; times: number; place
           </dl>
         </>
       )}
-      <h3 className="pk-font mt-5 text-[19px]">{T.levels}</h3>
     </>
   );
 }
 
-function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achievement }) {
+function InfoSheet({ data, species, item, onOpen, onOpenCounties }: SheetProps & { item: Achievement }) {
   const a = achievement(data, item.id, item.period);
   const seen = data.seen[a.id] ?? [];
   const missing = missingSpecies(data, a.id, species.data);
@@ -62,8 +62,8 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
       <div className="pk-sheet-head flex items-center gap-[18px]">
         <span className="pk-hole pk-ring m-[9px] h-[72px] w-[72px]" style={ring(a.shown)}><Picture name={a.id} size={58} /></span>
         <div className="min-w-0 flex-1">
-          <Dialog.Title className="text-[21px] font-bold leading-tight text-[#ffd34d]">{fullName(a)}</Dialog.Title>
-          <Dialog.Description className="mt-1 text-[15px] leading-snug">{describe(data, a)}</Dialog.Description>
+          <Dialog.Title className="break-words text-[21px] font-bold leading-tight text-[#ffd34d]">{tileName(a.id)}{a.period ? ` ${a.period}` : ''}</Dialog.Title>
+          <Dialog.Description className="mt-1 text-[15px] leading-snug">{hasStory(a.id) ? aboutText(a.id) : describe(data, a)}</Dialog.Description>
         </div>
         <Dialog.Close aria-label={T.close} className="-mr-1.5 -mt-2 grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-[#3d2514]">
           <X className="h-5 w-5" aria-hidden="true" />
@@ -71,6 +71,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
       </div>
       {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
       {a.id === 'lemmik' && data.notes.favourite && <Favourite name={data.notes.favourite} times={a.value} places={data.notes.favouritePlaces ?? []} />}
+      {hasStory(a.id) && <StoryView data={data} a={a} pool={species.data} onOpenCounties={onOpenCounties} />}
       {missing.length > 0 && next >= 0 && (
         <div className="mt-4 flex items-center gap-4 rounded-lg bg-[#24483b] px-4 py-3.5">
           <LevelBird level={next + 1} size={40} className="m-[5px]" />
@@ -81,6 +82,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
         <ListNote failed={species.isLoadingError} onRetry={() => { void species.refetch(); }} />
       )}
       <BirdGrid title={T.unseen} names={missing} frame="#7b6148" tone={LEVEL_COLORS[3]} explain />
+      {(CAREER_IDS as readonly string[]).includes(a.id) && <h3 className="pk-font mt-6 text-[19px]">{T.levels}</h3>}
       <ul className="mt-4 rounded-lg bg-[#3d2514] px-3.5 py-0.5">
         {a.levels.map((need, i) => {
           const status = levelStatus(a, i + 1, data.year);
@@ -89,7 +91,7 @@ function InfoSheet({ data, species, item, onOpen }: SheetProps & { item: Achieve
             <li key={need} className="grid min-h-[72px] grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-[#5b3a21] text-[15px] first:border-t-0">
               <LevelBird level={i + 1} size={36} locked={!open} className="m-[5px]" />
               <span className="min-w-0">
-                <b className="block text-[17px] leading-tight" style={{ color: open ? LEVEL_COLORS[i] : '#f0d8ac' }}>{LEVEL_NAMES[i]}</b>
+                <b className="block text-[15px] leading-tight min-[360px]:text-[17px]" style={{ color: open ? LEVEL_COLORS[i] : '#f0d8ac' }}>{LEVEL_NAMES[i]}</b>
                 <span className="block text-[13px] leading-snug text-[#f0d8ac]">{LEVEL_FACTS[i]}</span>
               </span>
               <span className="text-right">

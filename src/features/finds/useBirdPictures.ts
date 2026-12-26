@@ -5,12 +5,21 @@ import { fetchSharedAvatars, getMergedAvatars, type AvatarMap } from '@/lib/avat
 import { getSpeciesMeta } from '@/lib/speciesMeta';
 import { speciesPhotos, type SpeciesPhoto } from './findsApi';
 
+/** Elurikkus calls this species by another name than the photos do. */
+const PHOTO_NAMES: Record<string, string> = { Vares: 'Hallvares' };
+const photoName = (name: string) => PHOTO_NAMES[name] ?? name;
+const withAliases = (avatars: AvatarMap): AvatarMap => {
+  const out = { ...avatars };
+  for (const [name, other] of Object.entries(PHOTO_NAMES)) if (!out[name] && out[other]) out[name] = out[other];
+  return out;
+};
+
 export function useAvatars(): AvatarMap {
   const { data } = useQuery({
     queryKey: ['find-avatars'],
     queryFn: async () => {
       const cached = getMergedAvatars();
-      return Object.keys(cached).length > 0 ? cached : fetchSharedAvatars();
+      return withAliases(Object.keys(cached).length > 0 ? cached : await fetchSharedAvatars());
     },
     staleTime: 10 * 60_000,
   });
@@ -23,7 +32,7 @@ export function useSpeciesPhotos(names: readonly string[]): Record<string, Speci
   const { data } = useQuery({
     queryKey: ['find-species-photos', wanted],
     queryFn: () => speciesPhotos(wanted.map((name) => {
-      const meta = getSpeciesMeta(name);
+      const meta = getSpeciesMeta(photoName(name));
       return { name, ebirdCode: meta.ebirdCode, latin: meta.scientificName };
     })),
     enabled: wanted.length > 0,

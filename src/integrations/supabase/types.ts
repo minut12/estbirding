@@ -1769,6 +1769,7 @@ export type Database = {
         Returns: undefined
       }
       get_birdweather_birds: { Args: never; Returns: Json }
+      set_birdweather_wrong: { Args: { p_sci: string; p_station: string; p_wrong: boolean }; Returns: undefined }
       get_hotspot: {
         Args: { p_gi: number; p_gj: number; p_months?: number[] }
         Returns: Json

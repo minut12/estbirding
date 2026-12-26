@@ -35,7 +35,7 @@ import { runBundledSpeciesBackfill } from '@/lib/speciesMetaBackfill';
 import { loadGbifPins, addGbifPin, removeGbifPin, type GbifPin } from '@/lib/gbifPins';
 import { loadPoiPins, upsertPoiPin, upsertManyPoiPins, removePoiPin, type PoiPin } from '@/lib/poiPins';
 import { loadEbirdPins, addEbirdPin, removeEbirdPin, type EbirdPin } from '@/lib/ebirdPins';
-import { answerBirdweatherRequest, isBirdweatherRequest } from '@/lib/birdweather';
+import { answerBirdweatherRequest, isBirdweatherRequest, parseBirdweatherWrong, saveBirdweatherWrong } from '@/lib/birdweather';
 import { answerHotspotRequest, parseHotspotRequest } from '@/lib/hotspots';
 import { answerProtectedExact, parseProtectedExactRequest } from '@/lib/protectedExact';
 import { log } from '@/lib/eventLog';
@@ -463,6 +463,15 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     const handler = (ev: MessageEvent) => {
       if (ev.source !== iframeRef.current?.contentWindow || ev.origin !== window.location.origin) return;
       if (isBirdweatherRequest(ev.data)) answer();
+      const wrong = parseBirdweatherWrong(ev.data);
+      if (wrong && isAdmin) {
+        const frame = iframeRef.current?.contentWindow;
+        void saveBirdweatherWrong(wrong).then((saved) => {
+          if (!live) return;
+          if (saved) answer();
+          else frame?.postMessage({ type: 'BIRDWEATHER_NOT_SAVED', ...wrong }, window.location.origin);
+        });
+      }
     };
     window.addEventListener('message', handler);
     if (birdweatherAdminRef.current !== isAdmin && current.id === 'europe') answer();

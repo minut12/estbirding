@@ -440,6 +440,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P212l', kind: 'patch', text: 'Rist viib sammu tagasi ja uuesti avades oled samas kohas' },
       { date: '2026-12-24', ref: 'P216', kind: 'minor', text: 'Telefoni tagasinupp viib sammu tagasi' },
       { date: '2026-12-24', ref: 'P212m', kind: 'patch', text: 'Risti on lihtsam vajutada' },
+      { date: '2026-12-26', ref: 'P224b', kind: 'minor', text: 'Raamatum\u00e4rkmed: pruunid m\u00e4rgid kaardil ja l\u00fchikesed m\u00e4rkmed linnuraamatust' },
     ],
   },
   {

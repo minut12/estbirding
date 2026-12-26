@@ -1,12 +1,13 @@
 // src/lib/hotspots.ts
 // P212c Linnukohad: the Linnuliigid iframe has no user session, so it asks the parent by
-// postMessage and the parent calls the Premium-checked RPCs (get_hotspots, get_hotspot).
+// postMessage and the parent calls the Premium-checked RPCs (get_hotspots, get_hotspot, P224b get_book_notes).
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 
 export type HotspotRequest =
   | { kind: 'list'; reqId: number; months: number[] }
-  | { kind: 'place'; reqId: number; months: number[]; gi: number; gj: number };
+  | { kind: 'place'; reqId: number; months: number[]; gi: number; gj: number }
+  | { kind: 'books'; reqId: number };
 
 export type HotspotReply = {
   type: 'HOTSPOTS_RESULT';
@@ -22,6 +23,7 @@ const isMonth = (v: unknown): v is number => isInt(v) && v >= 1 && v <= 12;
 export function parseHotspotRequest(message: unknown): HotspotRequest | null {
   if (typeof message !== 'object' || message === null) return null;
   const m = message as Record<string, unknown>;
+  if (m.type === 'BOOK_NOTES_REQUEST') return isInt(m.reqId) ? { kind: 'books', reqId: m.reqId } : null;
   if (m.type !== 'HOTSPOTS_REQUEST' && m.type !== 'HOTSPOT_REQUEST') return null;
   if (!isInt(m.reqId) || !Array.isArray(m.months) || m.months.length === 0 || !m.months.every(isMonth)) return null;
   const months = [...new Set(m.months.filter(isMonth))].sort((a, b) => a - b);
@@ -35,7 +37,9 @@ export async function answerHotspotRequest(req: HotspotRequest): Promise<Hotspot
     type: 'HOTSPOTS_RESULT', reqId: req.reqId, data, error,
   });
   try {
-    const { data, error } = req.kind === 'list'
+    const { data, error } = req.kind === 'books'
+      ? await supabase.rpc('get_book_notes')
+      : req.kind === 'list'
       ? await supabase.rpc('get_hotspots', { p_months: req.months })
       : await supabase.rpc('get_hotspot', { p_gi: req.gi, p_gj: req.gj, p_months: req.months });
     if (error) return reply(null, error.code === '42501' ? 'premium' : 'failed');

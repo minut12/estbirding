@@ -1042,6 +1042,27 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
 .hs-num{color:var(--eb-white);font:700 11px/22px system-ui,sans-serif;text-align:center;pointer-events:none!important}
 .leaflet-tooltip.hs-tip{padding:5px 9px;border:0;border-radius:8px;background:var(--eb-moss-900);color:var(--eb-white);font:600 12.5px system-ui,sans-serif}
 .leaflet-tooltip.hs-tip::before{display:none}
+/* P224b: notes from a printed bird guide */
+.hs-bkp{display:grid;place-items:center;border-radius:50%;background:#8a4b08;border:1.5px solid var(--eb-white);box-shadow:0 1px 3px rgba(0,0,0,.35);color:var(--eb-white)}
+.hs-bkp::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.hs-bkp svg{display:block;width:11px;height:11px}
+.hs-bkp.adm{background:var(--eb-white);border:1.5px dashed #8a4b08;color:#8a4b08}
+.hs-bkp b{position:absolute;left:23px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 12.5px/1.3 system-ui,sans-serif;color:#2b2416;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff,0 -1px 2px #fff}
+.hs-bkp.lf b{left:auto;right:23px}
+#hsPanel .hs-pr .hs-bb{display:inline-flex;align-items:center;gap:6px;border-color:#e0c794;color:#7a4208}
+#hsPanel .hs-pr button{white-space:nowrap}
+#hsPanel .hs-pr .hs-bb[hidden]{display:none}
+@media (min-width:901px){#hsPanel .hs-pr button{padding-left:9px;padding-right:9px}#hsPanel .hs-pr .hs-bb svg{display:none}}
+#hsPanel .hs-pr .hs-bb[aria-pressed="true"]{background:#8a4b08;border-color:#8a4b08;color:var(--eb-white)}
+#hsPanel .hs-n.bk{background:#fbf3e4;color:#8a4b08}
+#hsPanel .hs-bn{margin:12px 14px 2px;padding:11px 13px;border:1px solid #ecd9b4;border-radius:12px;background:#fbf3e4;font-size:14px;line-height:1.45}
+#hsPanel .hs-bn h4{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:14.5px;color:#7a4208}
+#hsPanel .hs-bn p{margin:0 0 7px}
+#hsPanel .hs-bn dl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 12px;margin:0 0 7px;font-variant-numeric:tabular-nums}
+#hsPanel .hs-bn dt,#hsPanel .hs-bn dd{margin:0}
+#hsPanel .hs-bn dd{text-align:right}
+#hsPanel .hs-bn small{display:block;font-size:12px;color:#6d5a3c}
+#hsPanel .hs-ad{display:inline-block;margin-left:6px;padding:0 7px;border:1.5px dashed #8a4b08;border-radius:999px;color:#8a4b08;font-size:11px;font-weight:700;white-space:nowrap}
 #map.hs-hit{cursor:pointer}
 @media (max-width:900px){
 #hsPanel{position:fixed;left:8px;right:8px;bottom:max(8px,var(--appBottomNav,0px));height:min(350px,42vh);z-index:calc(var(--eb-z-sheet) + 5);border-radius:18px;box-shadow:0 10px 34px rgba(20,30,25,.28)}
@@ -13657,6 +13678,11 @@ window.toggleNotification = async function(speciesName) {
   /* P212j: exact spots of the open place. cur = its data, spots = spotData(cur), sel = { i: spot } or { name: species }, view0 = the map before zooming in. */
   var cur = null, spots = null, sel = null, view0 = null, placeTop = 0, placeSize = 1;
   var last = null, again = null; // P212l: where the user was when it closed; opening within an hour goes back there
+  /* P224b: notes from a printed bird guide (get_book_notes). The DB leaves protected species out for everyone but admins. */
+  var books = [], bookList = false;
+  var BOOK = '<path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/>';
+  var BOOKI = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + BOOK + '</svg>';
+  var ADM = '<span class="hs-ad" title="N&auml;evad ainult administraatorid">Ainult admin</span>';
   var HAB = { v: ['#2f6fb0', 'Vesi ja rand'], m: ['#2a7d46', 'Mets ja aed'], n: ['#b9801c', 'Niit ja roostik'] };
   var mq = window.matchMedia('(max-width: 900px)');
 
@@ -13721,8 +13747,8 @@ window.toggleNotification = async function(speciesName) {
     layer.clearLayers();
     tip = null;
     paintLegend();
-    if(place && spots){ drawSpots(); return; }
-    if(!data) return;
+    if(place && spots){ drawSpots(); drawBooks(); return; }
+    if(!data){ drawBooks(); return; }
     /* P212d: every circle carries its number; one that would cover a better place's number stays a small dot until you zoom in. */
     var used = [], gap = 0.85;
     data.places.forEach(function(q){
@@ -13738,8 +13764,68 @@ window.toggleNotification = async function(speciesName) {
     });
     if(place){
       L.circleMarker([place.lat, place.lon], { pane: 'bmHsPane', renderer: svg, interactive: false, radius: (place.hsR || 10) + 4, fill: false, color: '#222a26', weight: 2.5 }).addTo(layer);
-      label(place);
+      if(!booksAt(place).length) label(place);
     }
+    drawBooks();
+  }
+  function booksAt(p){ return books.filter(function(b){ return b.gi === p.gi && b.gj === p.gj; }); }
+  function pointsOf(b){ return b.notes.filter(function(n){ return n.kind === 'point'; }); }
+  function bookPin(at, name, admin, go){ // a small badge; on a circle it sits on the corner, so that the number stays readable
+    var pt = map.latLngToContainerPoint([at.lat, at.lon]), near = null, best = Infinity;
+    (place && spots ? spots.list : data ? data.places : []).forEach(function(c){
+      var q = map.latLngToContainerPoint([c.lat, c.lon]), d = q.distanceTo(pt) - (c.gi === at.gi && c.gj === at.gj && c.gi != null ? 12 : 0);
+      if(d < best && d < (c.hsR || 4) + 8){ best = d; near = c; }
+    });
+    var off = near ? Math.round((near.hsR || 4) * .8) + 4 : 0, on = near || at;
+    var m = L.marker([on.lat, on.lon], { pane: 'bmHsBook', interactive: !!go, keyboard: !!go, title: name, icon: L.divIcon({ className: 'hs-bkp' + (admin ? ' adm' : '') + (pt.x + 170 > map.getSize().x ? ' lf' : ''), iconSize: [19, 19], iconAnchor: [9.5 - off, 9.5 + off],
+      html: BOOKI + (place || map.getZoom() >= 10 ? '<b>' + esc(name) + '</b>' : '') }) });
+    if(go) m.on('click', go);
+    m.addTo(layer);
+  }
+  function drawBooks(){ // the list shows one pin per place, an open place its marked spots; a bird or a circle none
+    if(sel) return;
+    if(!place){ books.forEach(function(b){ bookPin(b, b.name, b.admin, function(){ openBook(b); }); }); return; }
+    booksAt(place).forEach(function(b){
+      var ps = pointsOf(b);
+      if(!ps.length || map.getZoom() < 12){ bookPin(b, b.name, b.admin); return; } // far out the names of the spots would lie on each other
+      ps.forEach(function(n){ bookPin(n, n.body, n.admin); });
+    });
+  }
+  function openBook(b){ openPlace({ gi: b.gi, gj: b.gj, lat: b.lat, lon: b.lon, name: b.name, county: b.county, book: true }); }
+  function loadBooks(){
+    ask({ type: 'BOOK_NOTES_REQUEST' }, 'books', function(d){
+      if(!isOn || !Array.isArray(d)) return; // without an answer Linnukohad works as before
+      books = d;
+      if(!place) paintBookBtn();
+      else if(cur && !sel) paintPlace(el('.hs-sc').scrollTop);
+      draw();
+    });
+  }
+  function paintBookBtn(){
+    var b = el('[data-hs="books"]');
+    if(b){ b.hidden = !books.length; b.setAttribute('aria-pressed', bookList ? 'true' : 'false'); }
+  }
+  function bookRows(){
+    setBody('<div class="hs-sec">Raamatum&auml;rkmed<small>L&uuml;hikesed m&auml;rkmed linnuraamatust</small></div><div class="hs-ls">' + books.map(function(b, i){
+      var sp = [];
+      b.notes.forEach(function(n){ (n.species || []).forEach(function(x){ if(sp.indexOf(x) < 0) sp.push(x); }); });
+      return '<button type="button" class="hs-r" data-bk="' + i + '"><span class="hs-n bk">' + BOOKI + '</span><span class="hs-nm">' + esc(b.name) + (b.admin ? ADM : '') + '<span class="hs-mt">' + esc(sp.join(', ') || b.county) + '</span></span>' + CHEV + '</button>';
+    }).join('') + '</div>');
+  }
+  function bookHtml(){
+    return booksAt(place).map(function(b){
+      var src = [], rec = '', txt = '', pts = pointsOf(b).map(function(n){ return esc(n.body); });
+      b.notes.forEach(function(n){
+        var a = n.admin ? ADM : '';
+        if(src.indexOf(n.source) < 0) src.push(n.source);
+        if(n.kind === 'note') txt += '<p>' + esc(n.body) + a + '</p>';
+        if(n.kind === 'record') rec += '<dt>' + esc(n.body) + a + '</dt><dd><b>' + String(num(n.amount)).replace(/\B(?=(\d{3})+$)/g, num(n.amount) > 9999 ? '&nbsp;' : '') + '</b></dd><dd>' + fullDate(n.date) + '</dd>';
+      });
+      return '<div class="hs-bn"><h4>' + BOOKI + 'Raamatum&auml;rkmed' + (b.name === place.name ? '' : ': ' + esc(b.name)) + '</h4>' + txt
+        + (rec ? '<p><b>P&auml;evarekordid</b></p><dl>' + rec + '</dl>' : '')
+        + (pts.length ? '<p>Vaatluskohad kaardil: ' + pts.join(', ') + '.</p>' : '')
+        + '<small>Allikas: ' + src.map(esc).join('; ') + '</small></div>';
+    }).join('');
   }
   /* P212j: the DB gives a spot only with 3+ observers and a species in it only with 2+; protected species come for admins alone. */
   function spotData(d){
@@ -13781,12 +13867,13 @@ window.toggleNotification = async function(speciesName) {
     map.fitBounds(pts.map(function(p){ return [p.lat, p.lon]; }), { animate: false, maxZoom: 15, paddingTopLeft: [24, mq.matches ? 62 : 28], paddingBottomRight: [24, s.y - f.max.y] });
   }
   function fitSpots(){ // the spots with 95% of the visits, so that one far-off spot does not zoom the map out
-    var pts = Object.keys(spots.prot).reduce(function(a, k){ return a.concat(spots.prot[k]); }, []), sum = 0;
-    if(spots.list.length){
+    var pts = spots ? Object.keys(spots.prot).reduce(function(a, k){ return a.concat(spots.prot[k]); }, []) : [], sum = 0;
+    if(spots && spots.list.length){
       var all = spots.list.reduce(function(a, p){ return a + p.v; }, 0);
       pts = spots.list.slice().sort(function(a, b){ return b.v - a.v; }).filter(function(p, i){ var on = i < 3 || sum < all * .95; sum += p.v; return on; });
     }
     if(!view0) view0 = { c: map.getCenter(), z: map.getZoom() };
+    booksAt(place).forEach(function(b){ var ps = pointsOf(b); pts = pts.concat(ps.length ? ps : [b]); });
     fitTo(pts);
   }
   function leaveSpots(){
@@ -13863,17 +13950,19 @@ window.toggleNotification = async function(speciesName) {
   }
   function paintMonths(){
     panel.querySelectorAll('[data-m]').forEach(function(b){ b.setAttribute('aria-pressed', months.indexOf(Number(b.getAttribute('data-m'))) >= 0 ? 'true' : 'false'); });
-    el('[data-hs="now"]').setAttribute('aria-pressed', same(months, nowMonths()) ? 'true' : 'false');
-    el('[data-hs="year"]').setAttribute('aria-pressed', months.length === 12 ? 'true' : 'false');
+    el('[data-hs="now"]').setAttribute('aria-pressed', !bookList && same(months, nowMonths()) ? 'true' : 'false');
+    el('[data-hs="year"]').setAttribute('aria-pressed', !bookList && months.length === 12 ? 'true' : 'false');
   }
   function listShell(){
     el('.hs-body').innerHTML = head('<h3>Linnukohad</h3><p class="hs-sub">Elurikkuse vaatlused, viimased 3 aastat</p>')
       + '<div class="hs-mo" role="group" aria-label="Kuud">' + LET.map(function(l, i){ return '<button type="button" data-m="' + (i + 1) + '" aria-label="' + NOM[i] + '" title="' + NOM[i] + '">' + l + '</button>'; }).join('') + '</div>'
-      + '<div class="hs-pr"><button type="button" data-hs="now">Praegu</button><button type="button" data-hs="year">Terve aasta</button></div>'
+      + '<div class="hs-pr"><button type="button" data-hs="now">Praegu</button><button type="button" data-hs="year">Terve aasta</button><button type="button" class="hs-bb" data-hs="books" hidden>' + BOOKI + 'Raamatum&auml;rkmed</button></div>'
       + '<div class="hs-sc" aria-live="polite"></div>';
     paintMonths();
+    paintBookBtn();
   }
   function paintList(){
+    if(bookList){ bookRows(); return; }
     var rows = data.places.filter(function(p){ return p.rank != null; });
     if(!rows.length){ setBody('<div class="hs-msg">Nendel kuudel on vaatlusp&auml;evi liiga v&auml;he. Vali rohkem kuid.</div>'); return; }
     var part = more ? rows : rows.slice(0, 30);
@@ -13897,15 +13986,18 @@ window.toggleNotification = async function(speciesName) {
       if(place) return; // a place is open; the list is painted on the way back
       if(data) paintList(); else setBody(errHtml(err));
       el('.hs-sc').scrollTop = first && again ? again.top : 0;
-      if(first && again && again.place && data) openPlace(find(again.place.gi, again.place.gj) || again.place);
+      if(first && again && again.place && data) openPlace(!again.place.book && find(again.place.gi, again.place.gj) || again.place);
       else again = null;
     });
   }
   function setMonths(ms){
+    if(bookList && same(ms, months)){ bookList = false; paintMonths(); paintBookBtn(); if(data) paintList(); else load(false); return; }
     if(!ms.length || same(ms, months)) return;
     months = ms;
     more = false;
+    bookList = false;
     paintMonths();
+    paintBookBtn();
     clearTimeout(timer);
     timer = setTimeout(function(){ load(false); }, 250);
   }
@@ -13991,7 +14083,7 @@ window.toggleNotification = async function(speciesName) {
   function paintPlace(top){
     var d = cur, adm = spots ? Object.keys(spots.prot) : [];
     el('.hs-body').innerHTML = head('<button type="button" class="hs-bk" data-hs="back">' + BACK + 'K&otilde;ik kohad</button><h3>' + esc(place.name) + '</h3><p class="hs-sub">' + (d.county ? esc(d.county) + ' &middot; ' : '') + num(d.species) + ' liiki, ' + num(d.visits) + ' vaatlusp&auml;eva, ' + num(d.observers) + ' vaatlejat</p>')
-      + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div><div class="hs-key">' + key() + '</div>' : '') + placeHtml(d)
+      + '<div class="hs-sc" aria-live="polite">' + (spots ? '<div class="hs-nb">Ringid kaardil n&auml;itavad, kus linde siin n&auml;hakse. Vajuta ringile v&otilde;i linnule.</div><div class="hs-key">' + key() + '</div>' : '') + bookHtml() + placeHtml(d)
       + (adm.length ? '<div class="hs-sec">Kaitsealuste liikide t&auml;psed kohad<small>N&auml;evad ainult administraatorid. ' + monthText() + '.</small></div><div class="hs-pro">' + adm.map(function(n){ return '<button type="button" class="hs-pb" data-sp="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
       + '</div>';
     el('.hs-sc').scrollTop = top || 0;
@@ -14037,11 +14129,11 @@ window.toggleNotification = async function(speciesName) {
     var key = 'p:' + p.gi + ',' + p.gj + ':' + months.join(',');
     ask({ type: 'HOTSPOT_REQUEST', gi: p.gi, gj: p.gj, months: months.slice() }, key, function(d, err){
       if(!isOn || place !== p) return;
-      if(!d){ setSize(1); setBody(errHtml(err)); return; }
+      if(!d){ setSize(1); setBody(bookHtml() + errHtml(err)); return; }
       cur = d;
       spots = spotData(d);
       paintPlace(0);
-      if(spots){ fitSpots(); draw(); }
+      if(spots || booksAt(p).some(function(b){ return pointsOf(b).length; })){ fitSpots(); draw(); }
       var s = again && again.sel;
       again = null;
       if(s && s.name && spotsOf(s.name)) openSpecies(s.name);
@@ -14073,6 +14165,8 @@ window.toggleNotification = async function(speciesName) {
     else if(a === 'now') setMonths(nowMonths());
     else if(a === 'year') setMonths(allMonths());
     else if(a === 'more'){ more = true; paintList(); }
+    else if(a === 'books'){ bookList = !bookList; paintMonths(); paintBookBtn(); if(data || bookList) paintList(); else load(false); el('.hs-sc').scrollTop = 0; }
+    else if(b.hasAttribute('data-bk')) openBook(books[Number(b.getAttribute('data-bk'))]);
     else if(a === 'rar'){ b.previousElementSibling.querySelectorAll('[hidden]').forEach(function(x){ x.hidden = false; }); b.remove(); }
     else if(a === 'retry'){ if(place) openPlace(place); else load(false); }
     else if(m){
@@ -14126,6 +14220,7 @@ window.toggleNotification = async function(speciesName) {
       map.createPane('bmHsPane').style.zIndex = 610;
       map.createPane('bmHsNum').style.zIndex = 620;
       map.getPane('bmHsNum').style.pointerEvents = 'none';
+      map.createPane('bmHsBook').style.zIndex = 630; // P224b
       svg = L.svg({ pane: 'bmHsPane', padding: .4 });
     }
     layer = L.layerGroup().addTo(map);
@@ -14151,9 +14246,11 @@ window.toggleNotification = async function(speciesName) {
     months = again ? again.months : nowMonths();
     data = null; place = null; more = !!(again && again.more); listTop = 0;
     cur = spots = sel = view0 = null;
+    bookList = false;
     paintLegend();
     listShell();
     load(true);
+    loadBooks();
   }
   function close(){
     if(!isOn) return;

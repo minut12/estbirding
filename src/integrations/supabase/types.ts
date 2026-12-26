@@ -1774,6 +1774,7 @@ export type Database = {
         Args: { p_gi: number; p_gj: number; p_months?: number[] }
         Returns: Json
       }
+      get_book_notes: { Args: never; Returns: Json }
       get_hotspots: { Args: { p_months?: number[] }; Returns: Json }
       get_my_seen_species: { Args: never; Returns: Json }
       get_prediction_track_record: {

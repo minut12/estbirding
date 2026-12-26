@@ -33,6 +33,11 @@ describe('parseHotspotRequest (P212c)', () => {
       .toEqual({ kind: 'place', reqId: 4, months: [5], gi: 1158, gj: 441 });
   });
 
+  it('accepts a book notes request (P224b)', () => {
+    expect(parseHotspotRequest({ type: 'BOOK_NOTES_REQUEST', reqId: 5 })).toEqual({ kind: 'books', reqId: 5 });
+    expect(parseHotspotRequest({ type: 'BOOK_NOTES_REQUEST' })).toBeNull();
+  });
+
   it('refuses anything malformed', () => {
     for (const bad of [
       null, 'x', { type: 'AVATARS_REQUEST' },
@@ -54,6 +59,9 @@ describe('answerHotspotRequest (P212c)', () => {
       ['get_hotspots', { p_months: [1, 12] }],
       ['get_hotspot', { p_gi: 1, p_gj: 2, p_months: [5] }],
     ]);
+    db.calls = [];
+    await answerHotspotRequest({ kind: 'books', reqId: 9 });
+    expect(db.calls).toEqual([['get_book_notes']]);
   });
 
   it('tells a missing Premium right apart from other failures', async () => {

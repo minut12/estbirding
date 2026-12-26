@@ -7,12 +7,14 @@ import { X } from 'lucide-react';
 import { largePhoto } from '@/features/finds/findsApi';
 import { useAvatars, useSpeciesPhotos } from '@/features/finds/useBirdPictures';
 import {
-  achievement, fetchRarityCounts, isRarest, isReading, missingRarities, rarestFirst,
+  achievement, fetchRarityCounts, isRarest, isWhole, missingRarities, rarestFirst,
   type Achievement, type PesakastData, type Rarity, type RarityCount,
 } from './pesakastData';
-import { countyName, dateText, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
+import { countyName, dateText, newThisYearUnit, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
 import { cn } from '@/lib/utils';
 import { AchievementRow } from './AchievementRow';
+import { Numbers } from './Numbers';
+import { LookNow, Shelf } from './RarityHunt';
 import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
 import { levelsIn, MarkedPhoto, RarityMark, RarityText, useRarityLevels, type RarityLevel } from './RarityMark';
 
@@ -69,23 +71,30 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
   const finds = known && !newest ? ranked : data.rarities;
   const rarest = ranked[0];
   const rarestObservers = rarest && countOf(known, rarest.name);
-  // Half-read history would list birds the user has seen.
-  const missing = known && !isReading(data) ? missingRarities(data.rarities, known).slice(0, 6) : [];
+  // A part of the history would list birds the user has seen.
+  const whole = isWhole(data);
+  const lacking = known && whole ? missingRarities(data.rarities, known) : [];
+  const missing = lacking.slice(0, 6);
+  const found = data.rarities.length;
+  const fresh = data.rarities.filter((r) => r.date.startsWith(String(data.year))).length;
   const levels = levelsIn([...data.rarities, ...missing].map((r) => levelOf(r.name)));
 
   return (
     <>
-      <div className={cn('mt-4 grid gap-2.5 min-[901px]:gap-3', rarestObservers !== undefined && 'min-[901px]:grid-cols-[minmax(0,1fr)_380px]')}>
+      <div className={cn('mt-4 grid grid-cols-1 gap-2.5 min-[901px]:gap-3', rarestObservers !== undefined && 'min-[901px]:grid-cols-[minmax(0,1fr)_380px]')}>
         {rarest && rarestObservers !== undefined && <Rarest find={rarest} observers={rarestObservers} level={levelOf(rarest.name)} onOpen={() => onOpenRarity(rarest.name)} />}
-        <div className="grid gap-2.5 min-[901px]:gap-3">
+        <div className="grid grid-cols-1 gap-2.5 min-[901px]:gap-3">
           <AchievementRow a={achievement(data, 'haruldused')} title={T.foundRarities} onOpen={onOpenAchievement} />
           <AchievementRow a={achievement(data, 'harulaastas', data.year)} title={`${T.rarities} ${data.year}`} onOpen={onOpenAchievement} />
         </div>
       </div>
+      {found > 0 && <Numbers className="mt-3" items={[[found, T.rarityFound[found === 1 ? 0 : 1]], whole && fresh > 0 && [fresh, newThisYearUnit(fresh)], lacking.length > 0 && [lacking.length, T.notFound]]} />}
+      {whole && data.records > 0 && <LookNow data={data} />}
+      {whole && <Shelf finds={data.rarities} year={data.year} frameOf={(name) => frameColor(countOf(known, name))} />}
 
       <section>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="pk-font text-[24px]">{T.collection} <span className="text-[#ffd34d]">{data.rarities.length}</span></h2>
+          <h2 className="pk-font text-[24px]">{T.collection} <span className="font-sans tabular-nums text-[#ffd34d]">{data.rarities.length}</span></h2>
           {known && data.rarities.length > 1 && (
             <div className="grid w-full grid-cols-2 gap-1.5 min-[560px]:w-auto">
               {([[false, T.rarestFirst], [true, T.newestFirst]] as const).map(([value, label]) => (

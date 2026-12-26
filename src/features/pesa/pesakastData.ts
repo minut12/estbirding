@@ -176,6 +176,39 @@ export async function fetchStory(): Promise<Story> {
   return data as Story;
 }
 
+export const SEASON_IDS = ['talv', 'kevad', 'suvi', 'sygis'] as const;
+export type SeasonId = (typeof SEASON_IDS)[number];
+/** Every day of the year with sightings; fresh = species seen for the first time ever. */
+export type YearDays = readonly { date: string; n: number; fresh: number }[];
+/** What the year page tells besides YearStory. Winter is January, February and December of the same year. */
+export type YearDetails = {
+  days: YearDays;
+  /** The number of species after each day with a new one, this year and the year before. */
+  race: { date: string; n: number }[];
+  before: { date: string; n: number }[];
+  seasons: { id: SeasonId; species: number; days: number; fresh: number; bird: string | null; birdDays: number; birdFresh: boolean }[];
+  /** The place of the year's first-ever species in the life list. */
+  numbers: Record<string, number>;
+  rare: Rarity[];
+  flock: { name: string; n: number; date: string; county: string | null } | null;
+  /** Seen the year before and not this year, the most seen first. */
+  missed: { name: string; days: number }[];
+};
+
+export async function fetchYear(year: number): Promise<YearDetails> {
+  const { data, error } = await rpc('get_pesakast_year', { p_year: year });
+  if (error || !data) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as YearDetails;
+}
+
+/** A rarity the user lacks: in how many of the last ten years it was seen in Estonia within 30 days from today, and where most. */
+export type Target = { name: string; years: number; county: string | null };
+export async function fetchTargets(): Promise<Target[]> {
+  const { data, error } = await rpc('get_pesakast_targets');
+  if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as Target[];
+}
+
 /** The rarest bird first: rarities, then by the pool, which has the most recorded ones first. A name the pool does not know goes last. */
 export function rarestBirds(names: readonly string[], pool: readonly SpeciesItem[], rarities: readonly Rarity[]): { names: string[]; rarest: string | undefined } {
   const place = new Map(pool.map((s, i) => [s.name.toLowerCase(), i]));

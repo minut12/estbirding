@@ -243,7 +243,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
                   <span aria-live="polite" className="min-w-24 text-center text-[26px] font-bold tabular-nums leading-none text-[#ffd34d]">{year}</span>
                   <button type="button" aria-label={T.nextYear} disabled={year >= data.year} onClick={() => setPickedYear(year + 1)} className="pk-dark grid h-[46px] w-[46px] place-items-center"><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
                 </div>
-                <YearView data={data} year={year} onOpen={(a) => open({ kind: a.waiting ? 'egg' : 'info', item: a })} />
+                <YearView data={data} year={year} counts={counts.data} onOpen={(a) => open({ kind: a.waiting ? 'egg' : 'info', item: a })} />
               </>
             )}
             {tab === 'rarities' && (

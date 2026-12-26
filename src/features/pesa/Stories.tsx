@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { BirdGrid, ListNote } from './BirdGrid';
+import { Numbers } from './Numbers';
 import { achievement, fetchStory, isReading, isWhole, rarestBirds, type Achievement, type AchievementId, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
 import { BirdPhoto, LEVEL_COLORS } from './PesakastArt';
 import {
@@ -33,19 +34,6 @@ function Title({ children, more }: { children: ReactNode; more?: string }) {
 }
 const Sub = ({ children }: { children: ReactNode }) => <p className="mt-1 text-[14px] leading-snug text-[#f0d8ac]">{children}</p>;
 
-/** Up to three big numbers. */
-function Numbers({ items }: { items: readonly (readonly [number, string] | null | false)[] }) {
-  return (
-    <ul className="mt-4 flex gap-2">
-      {items.filter((x): x is readonly [number, string] => !!x).map(([n, text]) => (
-        <li key={text} className="min-w-0 flex-1 rounded-lg bg-[#24483b] px-1.5 py-2.5 text-center">
-          <b className="block text-[26px] leading-none tabular-nums text-[#ffd34d]">{n}</b>
-          <span className="mt-1.5 block hyphens-auto break-words text-[13px] leading-tight">{text}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 /** The number still missing for the next level, when there is one. */
 function toNext(a: Achievement): readonly [number, string] | null {
   const need = a.levels.find((n) => n > a.value);

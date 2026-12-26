@@ -1,6 +1,7 @@
 // src/features/pesa/pesakastTexts.ts
 // P218d: every Estonian text of Pesakast. Letters are \u escapes (added lines in src stay ASCII).
 import { COUNTY_MAP } from './countyMap';
+import type { Race } from './yearMath';
 import { COUNTY_LEVELS, isReading, isWhole, type Achievement, type AchievementId, type PesakastData, type Rarity, type YearDay } from './pesakastData';
 
 export const LEVEL_NAMES = ['P\u00f6ialpoiss', 'Paskn\u00e4\u00e4r', 'Ronk', 'Merikotkas'] as const;
@@ -145,9 +146,24 @@ export const T = {
   hubPlain: 'Sinu saavutused.',
   birdYear: 'Sinu linnuaasta',
   noYear: 'Sel aastal sul vaatlusi ei ole.',
+  landscapeText: 'Iga lind postil on \u00fcks vaatlusp\u00e4ev. Mida k\u00f5rgem post, seda rohkem liike.',
+  landscapeMonths: 'Pildi all on liikide arv kuude kaupa.',
+  newDay: 'N\u00e4gid uut liiki',
+  plainDay: 'Vaatlusp\u00e4ev',
+  race: 'V\u00f5idujooks iseendaga',
+  rarestOfYear: 'K\u00f5ige haruldasem',
+  flockOfYear: 'Suurim parv',
+  seasons: 'Neli aastaaega',
+  seasonNames: { talv: 'Talv', kevad: 'Kevad', suvi: 'Suvi', sygis: 'S\u00fcgis' },
+  lookNow: 'Otsi praegu',
+  lookNowText: 'Neid haruldusi sul veel ei ole, aga just sel ajal on neid Eestis varem n\u00e4htud. Ribad n\u00e4itavad, mitmel viimasest k\u00fcmnest aastast.',
+  lookLoading: 'Vaatame, keda praegu otsida \u2026',
+  rarityFound: ['haruldus leitud', 'haruldust leitud'],
+  notFound: 'veel leidmata',
+  shelf: 'Harulduste riiul',
+  shelfText: 'Mis aastal sa iga harulduse esimest korda leidsid.',
   bestDay: 'Parim p\u00e4ev',
   yearBird: 'Aasta lind',
-  yearStart: 'Aasta algus',
   firstEver: 'Esimest korda elus',
   firstEverText: 'Liigid, mida sa polnud enne seda aastat kunagi n\u00e4inud.',
   showLess: 'N\u00e4ita v\u00e4hem',
@@ -304,7 +320,6 @@ export const speciesText = (n: number) => amount(n, 'liigid');
 export const onDaysText = (n: number) => `${n} p\u00e4eval`;
 export const seenOnDaysText = (n: number) => `N\u00e4htud ${onDaysText(n)}`;
 export const bestDayText = (n: number) => `${speciesText(n)} \u00fche p\u00e4evaga`;
-export const yearStartText = (n: number) => `${speciesText(n)} esimesel vaatlusp\u00e4eval`;
 export const showAllText = (n: number) => `N\u00e4ita k\u00f5iki ${n}`;
 export const onlyHereCount = (n: number) => `${speciesText(n)} ainult siit`;
 export const onlyHereYearText = (year: number) => `Neid liike ei n\u00e4inud sa ${year}. aastal mujal Eestis.`;
@@ -320,16 +335,6 @@ export const MONTH_LETTERS = MONTHS.map((m) => m[0].toUpperCase());
 export const monthsText = (months: readonly number[]) =>
   `Liike kuude kaupa. Parim kuu oli ${MONTHS[months.indexOf(Math.max(...months))]}.`;
 export const monthsLabel = (months: readonly number[]) => months.map((n, i) => `${MONTHS[i]} ${n}`).join(', ');
-
-/** "44 vaatlusp\u00e4eva, 7 liiki rohkem kui 2025. aastal" */
-export function yearText(d: PesakastData, year: number): string {
-  const of = (id: string, period: number) => d.values.find((v) => v.id === id && v.period === period)?.value ?? 0;
-  const days = of('aastapaevad', year);
-  const text = `${days} ${days === 1 ? 'vaatlusp\u00e4ev' : 'vaatlusp\u00e4eva'}`;
-  const before = of('aastaliigid', year - 1);
-  const more = of('aastaliigid', year) - before;
-  return before > 0 && more > 0 && isWhole(d) ? `${text}, ${speciesText(more)} rohkem kui ${year - 1}. aastal` : text;
-}
 
 export function discoveredText(left: readonly string[]): string {
   if (left.length === 0) return 'Oled k\u00f5ik maakonnad avastanud.';
@@ -354,6 +359,34 @@ export const monthText = (month: number, days: number) => `${monthName(month)}, 
 /** "11.\u201315.10.2025", or both dates in full when the month changes. */
 export const rangeText = (from: string, to: string) =>
   from.slice(0, 7) === to.slice(0, 7) ? `${Number(parts(from)[2])}.\u2013${dateText(to)}` : `${dateText(from)} \u2013 ${dateText(to)}`;
+/** "7. novembril" */
+const onDay = (iso: string) => {
+  const month = MONTHS[Number(parts(iso)[1]) - 1].replace(/ber$/, 'br'); // november, novembril
+  return `${Number(parts(iso)[2])}. ${month}${month.endsWith('i') ? 'l' : 'il'}`;
+};
+export function raceTitle({ now, then }: Race, year: number, over: boolean): string {
+  const diff = speciesText(Math.abs(now - then));
+  if (now === then) return over ? `Sama palju liike kui ${year - 1}. aastal` : 'Praegu on viik';
+  if (over) return `${diff} ${now > then ? 'rohkem' : 'v\u00e4hem'} kui ${year - 1}. aastal`;
+  return `Oled ${diff} ${now > then ? 'ees' : 'taga'}`;
+}
+export const raceText = ({ then }: Race, year: number, over: boolean) =>
+  over ? `${year - 1}. aastal n\u00e4gid ${then} liiki.` : `${year - 1}. aastal oli sul selleks ajaks ${speciesText(then)}.`;
+export const leadText = (lead: { date: string; again: boolean }) => `L\u00e4ksid ${lead.again ? 'viimati ' : ''}ette ${onDay(lead.date)}.`;
+export const mostText = (most: { date: string; n: number }) => `Suurim edu oli ${speciesText(most.n)}, ${onDay(most.date)}.`;
+/** "25 p\u00e4eva, 18 uut" */
+export const seasonDays = (days: number, fresh: number) => `${amount(days, 'paevad')}${fresh ? `, ${fresh} ${fresh === 1 ? 'uus' : 'uut'}` : ''}`;
+export const observersSaw = (n: number) => `Eestis on seda n\u00e4inud ${observersText(n)}.`;
+export const lifeNumberText = (n: number) => `Sinu ${n}. liik`;
+export const missedTitle = (over: boolean) => (over ? 'Sel aastal n\u00e4gemata' : 'Sel aastal veel n\u00e4gemata');
+export function missedText(year: number, over: boolean, left: number): string {
+  if (over) return `${year - 1}. aastal n\u00e4gid neid, ${year}. aastal mitte.`;
+  const text = `${year - 1}. aastal n\u00e4gid neid, t\u00e4navu veel mitte.`;
+  return left > 60 ? text : left > 0 ? `${text} Aasta l\u00f5puni on ${amount(left, 'paevad')}.` : `${text} T\u00e4na on aasta viimane p\u00e4ev.`;
+}
+export const yearDaysText = (year: number, days: number) => `${year}. aastal ${onDaysText(days)}`;
+export const mostlyIn = (county: string) => `K\u00f5ige rohkem ${countyName(county)}l`;
+export const yearsOfTen = (n: number) => `${n} aastal k\u00fcmnest`;
 export const newSpeciesUnit = (n: number) => (n === 1 ? 'uus liik' : 'uut liiki');
 export const newThisYearUnit = (n: number) => (n === 1 ? 'uus sel aastal' : 'uut sel aastal');
 export const seenUnit = (n: number) => (n === 1 ? 'liik n\u00e4htud' : 'liiki n\u00e4htud');

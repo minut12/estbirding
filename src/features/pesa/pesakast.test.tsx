@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, levelStatus, monthsText, flockText, nextLevelText, plainName, rangeText, tileName, yearText } from './pesakastTexts';
+import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, plainName, rangeText, missedText, raceText, raceTitle, tileName } from './pesakastTexts';
+import { dayOfYear, daysLeft, raceOf, todayIso } from './yearMath';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -75,6 +76,14 @@ const STORY: Story = {
   flocks: [{ name: 'Vares', n: 500, date: '2021-01-30', county: 'Tartu maakond' }, { name: 'Sookurg', n: 275, date: '2024-09-14', county: null }],
 };
 const EMPTY: Story = { day: null, dayRecords: [], nextDays: [], busyDays: [], path: [], years: [], months: [], weekdays: [0, 0, 0, 0, 0, 0, 0], streak: null, winter: { months: [0, 0, 0], bird: null, only: [] }, islands: { saare: 0, hiiu: 0, both: 0, only: [] }, flocks: [] };
+
+const YEAR: YearDetails = {
+  days: [{ date: '2026-01-01', n: 11, fresh: 0 }, { date: '2026-05-23', n: 12, fresh: 3 }, { date: '2026-11-28', n: 1, fresh: 1 }],
+  race: [{ date: '2026-01-01', n: 11 }, { date: '2026-05-23', n: 119 }], before: [{ date: '2025-01-04', n: 4 }, { date: '2025-10-25', n: 112 }],
+  seasons: [{ id: 'talv', species: 24, days: 7, fresh: 0, bird: 'Merikotkas', birdDays: 4, birdFresh: false }, { id: 'suvi', species: 5, days: 3, fresh: 2, bird: 'Tutkas', birdDays: 1, birdFresh: true }],
+  numbers: { Urvalind: 213 }, rare: [{ name: 'Veetallaja', date: '2026-05-23', county: 'P\u00e4rnu maakond' }, { name: 'Halltsiitsitaja', date: '2026-04-18', county: 'P\u00f5lva maakond' }],
+  flock: { name: 'Suurr\u00fcdi', n: 196, date: '2026-05-30', county: 'Saare maakond' }, missed: [{ name: 'Tuuletallaja', days: 8 }],
+};
 
 describe('counting', () => {
   it('finds the rarest bird of a day: rarities first, never a name the list does not know', () => {
@@ -152,9 +161,20 @@ describe('counting', () => {
     expect(discoveredText(['Raplamaa', 'Valgamaa', 'V\u00f5rumaa'])).toBe('Sinu esimest lindu ootavad veel Raplamaa, Valgamaa ja V\u00f5rumaa.');
   });
   it('tells the story of a year', () => {
-    const values = [{ id: 'aastaliigid', period: 2026, value: 119 }, { id: 'aastaliigid', period: 2025, value: 112 }, { id: 'aastapaevad', period: 2026, value: 44 }];
-    expect(yearText(sample({ values }), 2026)).toBe('44 vaatlusp\u00e4eva, 7 liiki rohkem kui 2025. aastal');
-    expect(yearText(sample({ values, partial: true }), 2026)).toBe('44 vaatlusp\u00e4eva');
+    const before = [{ date: '2025-01-04', n: 4 }, { date: '2025-03-01', n: 20 }, { date: '2025-10-25', n: 30 }];
+    const race = raceOf([{ date: '2026-01-01', n: 11 }, { date: '2026-04-01', n: 28 }, { date: '2026-11-07', n: 37 }], before, '2026-12-26');
+    expect(race).toEqual({ now: 37, then: 30, lead: { date: '2026-11-07', again: true }, most: { date: '2026-01-01', n: 11 } });
+    expect([raceTitle(race, 2026, false), raceText(race, 2026, false), leadText(race.lead!), mostText(race.most!)])
+      .toEqual(['Oled 7 liiki ees', '2025. aastal oli sul selleks ajaks 30 liiki.', 'L\u00e4ksid viimati ette 7. novembril.', 'Suurim edu oli 11 liiki, 1. jaanuaril.']);
+    const spring = raceOf([{ date: '2026-01-01', n: 11 }], before, '2026-03-02');
+    expect([spring.then, spring.lead, raceTitle(spring, 2026, false)]).toEqual([20, null, 'Oled 9 liiki taga']);
+    expect(raceTitle(race, 2026, true)).toBe('7 liiki rohkem kui 2025. aastal');
+    expect(raceTitle(raceOf([], [], '2026-12-31'), 2026, false)).toBe('Praegu on viik');
+    expect([dayOfYear('2026-01-01'), dayOfYear('2024-02-29'), dayOfYear('2024-12-31'), daysLeft('2026-12-26'), daysLeft('2026-12-31')]).toEqual([1, 60, 365, 5, 0]);
+    expect(todayIso(new Date(2026, 0, 5))).toBe('2026-01-05');
+    expect(missedText(2026, false, 5)).toBe('2025. aastal n\u00e4gid neid, t\u00e4navu veel mitte. Aasta l\u00f5puni on 5 p\u00e4eva.');
+    expect(missedText(2026, false, 200)).not.toContain('l\u00f5puni');
+    expect(missedText(2025, true, 5)).toBe('2024. aastal n\u00e4gid neid, 2025. aastal mitte.');
     expect(monthsText(sample().years[0].months)).toBe('Liike kuude kaupa. Parim kuu oli mai.');
     expect(dayWhere(sample().years[0].best!)).toBe('23.05.2026, L\u00e4\u00e4nemaa ja P\u00e4rnumaa');
   });
@@ -189,6 +209,8 @@ const counties = () => screen.getAllByRole('button', { name: /maa\s*\d+/ }).map(
 const openPage = async () => { fireEvent.click(await button(/^Pesakast/)); await screen.findByRole('heading', { name: 'Pesakast', level: 1 }); };
 let server: PesakastData;
 let story: Story | null = null;
+let details: YearDetails | null = null;
+let targets: Target[] = [];
 let user = 0;
 
 describe('Pesakast page', () => {
@@ -199,11 +221,15 @@ describe('Pesakast page', () => {
     h.name = 'Mari Mets';
     server = sample();
     story = STORY;
+    details = YEAR;
+    targets = [{ name: 'Kr\u00fc\u00fcsel', years: 10, county: 'Saare maakond' }, { name: 'J\u00e4\u00e4kajakas', years: 4, county: null }];
     openMap.mockReset();
     h.save.mockReset().mockResolvedValue('account');
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
       if (fn === 'get_rarity_observer_counts') return COUNTS;
       if (fn === 'get_pesakast_species') return { data: SPECIES, error: null };
+      if (fn === 'get_pesakast_year') { if (!details) throw new Error('offline'); return { data: details, error: null }; }
+      if (fn === 'get_pesakast_targets') return { data: targets, error: null };
       if (fn === 'get_pesakast_story') { if (!story) throw new Error('offline'); return { data: story, error: null }; }
       if (fn === 'get_pesakast_county') return { data: ['Metsvint', 'Merikotkas'], error: null };
       if (fn === 'get_my_pesakast') return { data: server, error: null };
@@ -765,6 +791,53 @@ describe('Pesakast page', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Tartumaa' });
     expect(sheet.textContent).toContain('Vaatlusp\u00e4evi108');
     expect(sheet.textContent).not.toMatch(/Esimest korda siin|Ainult siit/);
+  });
+
+  it('tells the year: its days, the race, the rarest bird, the seasons, life numbers and what is not seen yet', async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    for (const text of ['V\u00f5idujooks iseendaga', 'K\u00f5ige haruldasem', 'Halltsiitsitaja', '18.04.2026, P\u00f5lvamaa. Eestis on seda n\u00e4inud 59 vaatlejat.', '196 isendit',
+      'Suurr\u00fcdi, 30.05.2026, Saaremaa', 'Talv', 'N\u00e4htud 4 p\u00e4eval', '3 p\u00e4eva, 2 uut', 'Sinu 213. liik', 'Tuuletallaja', '2025. aastal 8 p\u00e4eval', 'N\u00e4gid uut liiki']) expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /^jaanuar 15, veebruar 7/ })).toBeTruthy();
+    expect(h.rpc).toHaveBeenCalledWith('get_pesakast_year', { p_year: 2026 });
+  });
+  it('claims no first or missing birds from a part of the history', async () => {
+    server = sample({ partial: true });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    expect(await screen.findByText('Neli aastaaega')).toBeTruthy();
+    for (const text of ['V\u00f5idujooks iseendaga', 'N\u00e4gid uut liiki', 'Tuuletallaja', 'Sinu 213. liik']) expect(screen.queryByText(text)).toBeNull();
+    fireEvent.click(await button('Haruldused'));
+    expect(await screen.findByText('Sinu kogu', { exact: false })).toBeTruthy();
+    for (const text of ['Otsi praegu', 'veel leidmata', 'Veel leidmata', 'Harulduste riiul']) expect(screen.queryByText(text)).toBeNull();
+    expect(h.rpc.mock.calls.map((c) => c[0])).not.toContain('get_pesakast_targets');
+  });
+  it('shows the months as bars and a retry when the year does not load', async () => {
+    details = null;
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('2026'));
+    const again = await screen.findByRole('button', { name: 'Proovi uuesti' }, { timeout: 4000 });
+    expect(screen.getByRole('img', { name: /^jaanuar 15/ })).toBeTruthy();
+    expect(screen.getByText('Aasta saavutused')).toBeTruthy();
+    details = YEAR;
+    fireEvent.click(again);
+    expect(await screen.findByText('Neli aastaaega')).toBeTruthy();
+  });
+  it('says which rarities to look for now and puts the finds on a shelf', async () => {
+    server = sample({ rarities: [{ name: 'Veetallaja', date: '2026-05-23' }, { name: 'Halltsiitsitaja', date: '2024-06-06' }] });
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button('Haruldused'));
+    expect(await screen.findByText('Kr\u00fc\u00fcsel')).toBeTruthy();
+    expect(screen.getByText('K\u00f5ige rohkem Saaremaal')).toBeTruthy();
+    expect(screen.getByText('10 aastal k\u00fcmnest')).toBeTruthy();
+    expect(screen.getByText('4 aastal k\u00fcmnest')).toBeTruthy();
+    expect(screen.getAllByText('haruldust leitud')).toHaveLength(1);
+    const shelf = screen.getByRole('heading', { name: 'Harulduste riiul' }).closest('section')!;
+    expect(within(shelf).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Halltsiitsitaja2024', '\u20132025', '1Veetallaja2026']);
   });
 
   it('works with a server that does not send the new numbers yet', async () => {

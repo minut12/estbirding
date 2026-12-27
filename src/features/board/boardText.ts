@@ -69,6 +69,35 @@ export const T = {
   closePhoto: 'Sulge pilt',
   photosFailed: 'Pilte ei saanud laadida.',
   photoAlt: 'Pilt veateatest',
+  manage: 'Halda',
+  save: 'Salvesta',
+  saved: 'Salvestatud.',
+  merge: '\u00dchenda teisega',
+  mergeLine: 'H\u00e4\u00e4led ja kommentaarid l\u00e4hevad kaasa',
+  mergeDo: '\u00dchenda',
+  merged: '\u00dchendatud.',
+  oneVote: 'h\u00e4\u00e4l',
+  manyVotes: 'h\u00e4\u00e4lt',
+  mergeNone: 'Midagi ei leitud.',
+  hide: 'Peida',
+  hideLine: 'Teised seda enam ei n\u00e4e',
+  hideDone: 'Peidetud.',
+  unhide: 'N\u00e4ita uuesti',
+  unhideLine: 'Teised n\u00e4evad seda j\u00e4lle',
+  unhideDone: 'Teised n\u00e4evad seda j\u00e4lle.',
+  block: 'Blokeeri kasutaja',
+  blockLine: 'Ta ei saa kirjutada siin ega leidude vestluses',
+  blockAsk: 'Kas blokeerida kasutaja?',
+  blockDo: 'Blokeeri',
+  blockDone: 'Kasutaja on blokeeritud.',
+  blocked: 'Blokeeritud',
+  unblock: 'L\u00f5peta blokeering',
+  unblockLine: 'Ta saab j\u00e4lle kirjutada',
+  unblockDone: 'Ta saab j\u00e4lle kirjutada.',
+  byAuthor: 'Autor kustutas',
+  reviewed: 'M\u00e4rgi vaadatuks',
+  onlyReported: 'Ainult teatatud',
+  comesBack: 'Siia \u00fchendatud tulevad loendisse tagasi, kuid h\u00e4\u00e4lteta.',
 } as const;
 
 export const searchLabel = (kind: BoardKind): string => (kind === 'bug' ? 'Otsi vigade seast' : 'Otsi ideede seast');
@@ -84,6 +113,12 @@ export const FORM: Readonly<Record<BoardKind, Readonly<Record<'open' | 'send' | 
   },
 };
 export const ASK_COMMENT = 'Kas kustutada kommentaar?';
+export const MERGE: Readonly<Record<BoardKind, Readonly<Record<'pick' | 'ask', string>>>> = {
+  idea: { pick: 'Vali idee, millega \u00fchendada', ask: 'Kas \u00fchendada need ideed?' },
+  bug: { pick: 'Vali viga, millega \u00fchendada', ask: 'Kas \u00fchendada need vead?' },
+};
+export const reportsText = (n: number): string => `Teatatud: ${n}`;
+export const hiddenText = (hidden: 'admin' | 'author'): string => (hidden === 'author' ? T.byAuthor : T.hidden);
 export const mergedLabel = (kind: BoardKind): string => (kind === 'bug' ? '\u00dchendatud vead' : '\u00dchendatud ideed');
 
 const WORDS: Readonly<Record<BoardStatus, readonly [idea: string, bug: string]>> = {
@@ -126,15 +161,17 @@ export type BoardFilter = {
   readonly status: BoardStatus | null;
   readonly topic: BoardTopic | null;
   readonly mine: boolean;
+  /** Admins only. */
+  readonly reported: boolean;
 };
-export const NO_FILTER: BoardFilter = { status: null, topic: null, mine: false };
+export const NO_FILTER: BoardFilter = { status: null, topic: null, mine: false, reported: false };
 export type BoardSort = 'top' | 'latest';
 
 /** What the list shows. Equal votes: the newer one first. */
 export function pickItems(items: readonly BoardItem[], kind: BoardKind, filter: BoardFilter, query: string, sort: BoardSort): BoardItem[] {
   const words = query.trim().toLocaleLowerCase('et').split(/\s+/).filter(Boolean);
   return items
-    .filter((i) => i.kind === kind && (!filter.status || i.status === filter.status) && (!filter.topic || i.topic === filter.topic) && (!filter.mine || i.mine))
+    .filter((i) => i.kind === kind && (!filter.status || i.status === filter.status) && (!filter.topic || i.topic === filter.topic) && (!filter.mine || i.mine) && (!filter.reported || !!i.reports))
     .filter((i) => {
       const text = `${i.title} ${i.body}`.toLocaleLowerCase('et');
       return words.every((w) => text.includes(w));
@@ -169,6 +206,10 @@ const ERRORS: Readonly<Record<string, string>> = {
   'bad item': 'Kontrolli teksti ja proovi uuesti.',
   'bad comment': 'Kontrolli teksti ja proovi uuesti.',
   has_merged: 'Siia on \u00fchendatud ka teiste omi. Kustutada saab ainult administraator.',
+  unchanged: 'See on vahepeal muutunud. Vaata uuesti \u00fcle.',
+  'bad answer': 'Kontrolli teksti ja proovi uuesti.',
+  'bad merge': 'Neid ei saa \u00fchendada.',
+  'admin only': 'Seda saab teha ainult administraator.',
   'sign in required': 'Logi uuesti sisse.',
 };
 export const errorText = (e: unknown): string => ERRORS[(e as { code?: string } | null)?.code ?? ''] ?? '\u00dchendus katkes. Proovi uuesti.';

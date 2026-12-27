@@ -74,6 +74,11 @@ beforeEach(() => {
       rows = rows.map((r) => (r.id === args.p_item ? { ...r, comments: r.comments + 1, thread: [...r.thread, { id: 90, name: nickname, mine: true, admin: true, body: args.p_body, at: r.at, reported: false }] } : r));
       return { data: 90, error: null };
     }
+    if (fn === 'board_answer') { const a = args as unknown as { p_status: BoardDetail['status']; p_answer: string }; if (fail) return { data: null, error: { message: fail } }; rows = rows.map((r) => (r.id === args.p_item ? { ...r, status: a.p_status, answer: a.p_answer || null } : r)); return { data: true, error: null }; }
+    if (fn === 'board_hide') { rows = rows.map((r) => (r.id === args.p_item ? { ...r, hidden: (args as unknown as { p_hidden: boolean }).p_hidden ? 'admin' : null } : r)); return { data: true, error: null }; }
+    if (fn === 'board_merge') { const m = args as unknown as { p_from: string; p_to: string }; rows = rows.map((r) => (r.id === m.p_from ? { ...r, mergedInto: m.p_to } : r)); return { data: true, error: null }; }
+    if (fn === 'board_reports_clear') { rows = rows.map((r) => ({ ...r, reports: 0 })); return { data: null, error: null }; }
+    if (fn === 'board_block' || fn === 'find_unblock') return { data: true, error: null };
     if (fn === 'board_report') return { data: null, error: null };
     if (fn === 'board_delete') {
       rows = args.p_comment === null ? rows.filter((r) => r.id !== args.p_item) : rows.map((r) => ({ ...r, thread: r.thread.filter((c) => c.id !== args.p_comment) }));
@@ -426,5 +431,132 @@ describe('comments, reports, deleting', () => {
     await waitFor(() => expect(calls('board_delete')[0]?.[1]).toEqual({ p_item: A, p_comment: null }));
     expect(await screen.findByRole('heading', { name: 'Ideed ja vead' })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Esimene')).toBeNull());
+  });
+});
+
+describe('admin tools', () => {
+  const asAdmin = (o: Partial<BoardDetail> = {}) => { rows = rows.map((r) => ({ ...r, reports: 0, hidden: null, blocked: false, ...(r.id === A ? o : {}) })); };
+  const manage = async () => {
+    window.history.replaceState(null, '', `/ideed/${A}`);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Halda' }));
+    return screen.findByRole('dialog');
+  };
+  const press = (box: HTMLElement, name: string | RegExp) => fireEvent.click(within(box).getByRole('button', { name }));
+
+  it('are not there when the database does not say admin', async () => {
+    window.history.replaceState(null, '', `/ideed/${A}`);
+    show();
+    await screen.findByRole('heading', { name: 'Esimene' });
+    expect(screen.queryByRole('button', { name: 'Halda' })).toBeNull();
+  });
+  it('saves a status and an answer', async () => {
+    asAdmin();
+    const box = await manage();
+    expect((within(box).getByRole('button', { name: 'Salvesta' }) as HTMLButtonElement).disabled).toBe(true);
+    press(box, 'Valmis');
+    fireEvent.change(within(box).getByLabelText('Ametlik vastus'), { target: { value: ' Tehtud ' } });
+    press(box, 'Salvesta');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls('board_answer')[0][1]).toEqual({ p_item: A, p_status: 'done', p_answer: 'Tehtud' });
+    expect(screen.getByText('Tehtud')).toBeTruthy();
+    expect(screen.getByText('Valmis')).toBeTruthy();
+  });
+  it('keeps an answer that could not be saved, also after closing', async () => {
+    asAdmin();
+    fail = 'network down';
+    let box = await manage();
+    fireEvent.change(within(box).getByLabelText('Ametlik vastus'), { target: { value: 'Pikk vastus' } });
+    press(box, 'Salvesta');
+    await waitFor(() => expect((within(box).getByRole('button', { name: 'Salvesta' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.keyDown(box, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fail = null;
+    click('Halda');
+    box = await screen.findByRole('dialog');
+    expect((within(box).getByLabelText('Ametlik vastus') as HTMLTextAreaElement).value).toBe('Pikk vastus');
+    press(box, 'Salvesta');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+  it('merges only after asking, offers only the same kind, and opens the other one', async () => {
+    asAdmin();
+    const box = await manage();
+    press(box, /^\u00dchenda teisega/);
+    expect(within(box).queryByText('Kaart on hall')).toBeNull();
+    expect(within(box).queryByRole('button', { name: /^Esimene/ })).toBeNull();
+    press(box, /^Teine/);
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask.textContent).toContain('Esimene');
+    expect(calls('board_merge')).toHaveLength(0);
+    fireEvent.click(within(ask).getByRole('button', { name: '\u00dchenda' }));
+    expect(await screen.findByRole('heading', { name: 'Teine' })).toBeTruthy();
+    expect(calls('board_merge')[0][1]).toEqual({ p_from: A, p_to: B });
+    expect(window.location.pathname).toBe(`/ideed/${B}`);
+  });
+  it('hides, and shows again', async () => {
+    asAdmin();
+    press(await manage(), /^Peida/);
+    expect(await screen.findByText('Peidetud')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    click('Halda');
+    const box = await screen.findByRole('dialog');
+    expect(within(box).queryByRole('button', { name: /^\u00dchenda/ })).toBeNull();
+    press(box, /^N\u00e4ita uuesti/);
+    await waitFor(() => expect(calls('board_hide').map((c) => c[1].p_hidden)).toEqual([true, false]));
+  });
+  it('does not offer to bring back what its author deleted', async () => {
+    asAdmin({ hidden: 'author' });
+    const box = await manage();
+    expect(screen.getByText('Autor kustutas')).toBeTruthy();
+    expect(within(box).queryByRole('button', { name: /^(Peida|N\u00e4ita|\u00dchenda)/ })).toBeNull();
+  });
+  it('blocks after asking, and never offers it for an own item', async () => {
+    asAdmin();
+    press(await manage(), /^Blokeeri kasutaja/);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Blokeeri' }));
+    await waitFor(() => expect(calls('board_block')[0]?.[1]).toEqual({ p_item: A, p_comment: null }));
+    cleanup();
+    asAdmin({ mine: true });
+    expect(within(await manage()).queryByRole('button', { name: /^Blokeeri/ })).toBeNull();
+  });
+  it('shows reports, filters by them and marks them as seen', async () => {
+    asAdmin({ reports: 2 });
+    show();
+    await openList();
+    click('Filtreeri');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('switch', { name: 'Ainult teatatud' }));
+    await back();
+    await waitFor(() => expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1));
+    click(/^Esimene/);
+    fireEvent.click(await screen.findByRole('button', { name: 'M\u00e4rgi vaadatuks' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'M\u00e4rgi vaadatuks' })).toBeNull());
+    expect(calls('board_reports_clear')[0][1]).toEqual({ p_item: A });
+  });
+  it('says what comes back when an item with merged ones is deleted', async () => {
+    asAdmin({ merged: [{ id: B, title: 'Teine', body: '', name: 'Mari', reports: 0 }] });
+    window.history.replaceState(null, '', `/ideed/${A}`);
+    show();
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Valikud' }), { key: 'Enter' });
+    fireEvent.click(within(await screen.findByRole('menu')).getByText('Kustuta'));
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('Siia \u00fchendatud tulevad loendisse tagasi');
+  });
+  it('does not put an old draft over an answer that was given meanwhile', async () => {
+    asAdmin();
+    let box = await manage();
+    fireEvent.change(within(box).getByLabelText('Ametlik vastus'), { target: { value: 'Vana mustand' } });
+    cleanup();
+    asAdmin({ answer: 'Uus vastus' });
+    box = await manage();
+    expect((within(box).getByLabelText('Ametlik vastus') as HTMLTextAreaElement).value).toBe('Uus vastus');
+    expect((within(box).getByRole('button', { name: 'Salvesta' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('says so and loads the item again when somebody else was faster', async () => {
+    asAdmin();
+    const box = await manage();
+    rpc.mockImplementationOnce(async () => { asAdmin({ status: 'done' }); return { data: false, error: null }; });
+    press(box, 'Valmis');
+    press(box, 'Salvesta');
+    await waitFor(() => expect((within(box).getByRole('button', { name: 'Salvesta' }) as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(calls('board_get').length).toBeGreaterThan(1));
   });
 });

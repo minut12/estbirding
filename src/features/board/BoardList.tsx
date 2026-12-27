@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronUp, MessageCircle, Search, SlidersHorizontal } from
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Board, BoardItem, BoardKind } from './boardApi';
-import { FORM, NO_FILTER, pickItems, searchLabel, T, TOPICS, voteLabel, type BoardSort } from './boardText';
+import { FORM, hiddenText, NO_FILTER, pickItems, reportsText, searchLabel, T, TOPICS, voteLabel, type BoardSort } from './boardText';
 import { FilterSheet } from './FilterSheet';
 import { StatusChip } from './StatusChip';
 
@@ -36,7 +36,7 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew
   const orderKey = JSON.stringify([sort, sorted.map((i) => i.id).sort()]);
   const order = useMemo(() => sorted.map((i) => i.id), [orderKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = order.flatMap((id) => sorted.find((i) => i.id === id) ?? []);
-  const filtered = !!(filter.status || filter.topic || filter.mine);
+  const filtered = !!(filter.status || filter.topic || filter.mine || filter.reported);
   const clear = () => { setFilter(NO_FILTER); setQuery(null); };
 
   return (
@@ -101,7 +101,8 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew
                   {item.body && <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-foreground/75 [overflow-wrap:anywhere]">{item.body}</span>}
                   <span className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-foreground/75">
                     <StatusChip item={item} />
-                    {item.hidden && <span className="font-semibold">{T.hidden}</span>}
+                    {item.hidden && <span className="font-semibold">{hiddenText(item.hidden)}</span>}
+                    {!!item.reports && <span className="font-semibold text-[#b3261e] dark:text-[#ff9d94]">{reportsText(item.reports)}</span>}
                     <span>{TOPICS[item.topic]}</span>
                     <span className="inline-flex items-center gap-1"><MessageCircle className="h-[15px] w-[15px]" aria-hidden="true" /><span className="sr-only">{T.comments}: </span>{item.comments}</span>
                   </span>
@@ -125,7 +126,7 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew
           </div>
         )}
       </div>
-      {filterOpen && <FilterSheet kind={kind} filter={filter} onChange={setFilter} onClose={() => onFilterOpen(false)} />}
+      {filterOpen && <FilterSheet kind={kind} admin={board.admin} filter={filter} onChange={setFilter} onClose={() => onFilterOpen(false)} />}
     </section>
   );
 }

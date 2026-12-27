@@ -1,27 +1,14 @@
 // src/features/board/FilterSheet.tsx
-import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
 import type { BoardKind, BoardTopic } from './boardApi';
 import { NO_FILTER, STATUSES, statusText, T, TOPICS, type BoardFilter } from './boardText';
+import { Chip } from './Chip';
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button" aria-pressed={on} onClick={onClick}
-      className={cn('h-11 rounded-full border px-4 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        on ? 'border-primary bg-primary font-semibold text-primary-foreground' : 'border-foreground/35 bg-card')}
-    >
-      {children}
-    </button>
-  );
-}
+type FilterSheetProps = { kind: BoardKind; admin: boolean; filter: BoardFilter; onChange: (filter: BoardFilter) => void; onClose: () => void };
 
-type FilterSheetProps = { kind: BoardKind; filter: BoardFilter; onChange: (filter: BoardFilter) => void; onClose: () => void };
-
-export function FilterSheet({ kind, filter, onChange, onClose }: FilterSheetProps) {
+export function FilterSheet({ kind, admin, filter, onChange, onClose }: FilterSheetProps) {
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent side="bottom" aria-describedby={undefined} className="mx-auto flex max-h-[92dvh] max-w-[520px] flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-[20px] px-5 pb-[calc(20px+env(safe-area-inset-bottom))]">
@@ -42,6 +29,12 @@ export function FilterSheet({ kind, filter, onChange, onClose }: FilterSheetProp
           {T.mine}
           <Switch checked={filter.mine} onCheckedChange={(mine) => onChange({ ...filter, mine })} />
         </label>
+        {admin && (
+          <label className="flex min-h-11 items-center justify-between font-semibold">
+            {T.onlyReported}
+            <Switch checked={filter.reported} onCheckedChange={(reported) => onChange({ ...filter, reported })} />
+          </label>
+        )}
         <div className="flex gap-2.5">
           <Button variant="outline" className="h-[50px] flex-1 rounded-xl text-[15px]" onClick={() => onChange(NO_FILTER)}>{T.clear}</Button>
           <Button className="h-[50px] flex-1 rounded-xl text-[15px]" onClick={onClose}>{T.show}</Button>

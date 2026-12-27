@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { NicknameSheet } from '@/features/finds/NicknameSheet';
-import { getBoard, getItem, vote, type Board, type BoardDetail, type BoardItem } from './boardApi';
+import { BoardError, getBoard, getItem, vote, type Board, type BoardDetail, type BoardItem } from './boardApi';
 import { errorText } from './boardText';
 
 const BOARD = ['board'] as const;
@@ -34,10 +34,31 @@ export function useName(): { readonly askName: (again: () => void) => void; read
   };
 }
 
-/** After a change by this user: the list, and the item when it still exists. */
+/** After a change by this user: the list and the open item. Other items load again when opened: a merge or a delete changes them too. */
 export function useRefresh(): (id: string) => Promise<unknown> {
   const client = useQueryClient();
-  return (id) => Promise.all([client.invalidateQueries({ queryKey: BOARD }), client.invalidateQueries({ queryKey: itemKey(id) })]);
+  return (id) => {
+    client.removeQueries({ queryKey: ['board-item'], type: 'inactive' });
+    return Promise.all([client.invalidateQueries({ queryKey: BOARD }), client.invalidateQueries({ queryKey: itemKey(id) })]);
+  };
+}
+
+/** Does something with an item, says how it went and loads the item again. True when it worked. */
+export function useAct(id: string): (job: () => Promise<unknown>, done: string, then?: () => void) => Promise<boolean> {
+  const refresh = useRefresh();
+  return async (job, done, then) => {
+    try {
+      if ((await job()) === false) throw new BoardError('unchanged');
+      toast.success(done, { position: 'top-center' }); // the comment box is at the bottom
+      then?.();
+      await refresh(id);
+      return true;
+    } catch (e) {
+      toast.error(errorText(e), { position: 'top-center' });
+      void refresh(id); // shows what it really is now
+      return false;
+    }
+  };
 }
 
 /** Items with a vote on its way, for the list and the open item together: a double tap is one vote. */

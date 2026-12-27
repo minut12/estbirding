@@ -25,6 +25,10 @@ export type BoardItem = {
   readonly comments: number;
   /** Admin only. */
   readonly hidden?: 'admin' | 'author' | null;
+  /** Admin only: the author can't write any more. */
+  readonly blocked?: boolean;
+  /** Admin only: reports of the item, of what was merged into it, and of its comments. */
+  readonly reports?: number;
 };
 
 export type BoardComment = {
@@ -37,6 +41,8 @@ export type BoardComment = {
   readonly reported: boolean;
   /** Admin only. */
   readonly hidden?: boolean;
+  readonly blocked?: boolean;
+  readonly reports?: number;
 };
 
 export type BoardDetail = BoardItem & {
@@ -44,7 +50,7 @@ export type BoardDetail = BoardItem & {
   readonly answer: string | null;
   readonly answerAt: string | null;
   readonly answerName: string | null;
-  readonly merged: readonly { readonly id: string; readonly title: string; readonly body: string; readonly name: string | null }[];
+  readonly merged: readonly { readonly id: string; readonly title: string; readonly body: string; readonly name: string | null; readonly reports?: number; readonly hidden?: 'admin' | 'author' | null }[];
   readonly thread: readonly BoardComment[];
   readonly reported: boolean;
   /** Paths in the private bucket. Like `info`, only for the author of a bug and admins. */
@@ -67,7 +73,7 @@ export class BoardError extends Error {
   }
 }
 
-const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast', 'bad photo', 'bad item', 'bad comment', 'has_merged'] as const;
+const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast', 'bad photo', 'bad item', 'bad comment', 'has_merged', 'bad merge', 'bad answer'] as const;
 
 // board_* functions are not in the generated Database types.
 const db = supabase as unknown as SupabaseClient;
@@ -108,6 +114,18 @@ export const addComment = (id: string, body: string): Promise<number> => call('b
 /** An item, or one of its comments. */
 export const report = (id: string, comment: number | null): Promise<null> => call('board_report', { p_item: id, p_comment: comment });
 export const remove = (id: string, comment: number | null): Promise<boolean> => call('board_delete', { p_item: id, p_comment: comment });
+
+// Admins only; the database checks it too.
+/** Only the admin's answer has reports in it. */
+export const isAdminView = (item: BoardItem): boolean => item.reports !== undefined;
+export const answerItem = (id: string, status: BoardStatus, answer: string): Promise<boolean> => call('board_answer', { p_item: id, p_status: status, p_answer: answer });
+export const hideItem = (id: string, hidden: boolean): Promise<boolean> => call('board_hide', { p_item: id, p_hidden: hidden });
+/** Votes and comments move along. Can't be undone. */
+export const mergeItem = (from: string, to: string): Promise<boolean> => call('board_merge', { p_from: from, p_to: to });
+/** The author of an item or of one of its comments, here and in the find chat. */
+export const blockAuthor = (id: string, comment: number | null): Promise<boolean> => call('board_block', { p_item: id, p_comment: comment });
+export const unblockAuthor = (nickname: string): Promise<boolean> => call('find_unblock', { p_nickname: nickname });
+export const clearReports = (id: string): Promise<null> => call('board_reports_clear', { p_item: id });
 
 const BUCKET = 'board-photos';
 /** Returns the path that board_add takes. A picture that is never sent is deleted by the server. */

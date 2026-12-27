@@ -10,6 +10,8 @@ import { PesaTab } from '@/features/pesa/PesaTab';
 import { goToPesaView, readPesaView, type PesaView } from '@/features/pesa/pesaNav';
 import { FindsScreen } from '@/features/finds/FindsScreen';
 import { findsRoute } from '@/features/finds/findsRoute';
+import { BoardScreen } from '@/features/board/BoardScreen';
+import { boardRoute } from '@/features/board/boardRoute';
 import VersionBanner from '@/components/VersionBanner';
 import { cn } from '@/lib/utils';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
@@ -47,8 +49,10 @@ export default function Index() {
   const [active, setActive] = useState<Tab>(() => resolveInitialTab());
   // P219: opened from a push, the find comes first; the map underneath loads when it is needed.
   const finds = findsRoute(location.pathname);
-  const [tabsNeeded, setTabsNeeded] = useState(!finds);
-  if (!finds && !tabsNeeded) setTabsNeeded(true);
+  const boardItem = boardRoute(location.pathname); // P226
+  const layer = !!finds || !!boardItem;
+  const [tabsNeeded, setTabsNeeded] = useState(!layer);
+  if (!layer && !tabsNeeded) setTabsNeeded(true);
   const [selectedMapId, setSelectedMapId] = useState<string>('');
   const [pesaView, setPesaView] = useState<PesaView>(readPesaView);
   const leavingPesaFor = useRef<Tab | null>(null);
@@ -93,10 +97,11 @@ export default function Index() {
     if (location.pathname === '/ulevaade') { if (readPesaView() === 'hub') setActive('ulevaade'); return; }
     const nav = (location.state as { estbirding?: { activeTab?: string } } | null)?.estbirding;
     if (location.pathname === '/' && nav?.activeTab === 'kaart') setActive('kaart');
-    // From /admin/users: straight to Seaded, once (goToPesaView clears the router state).
-    if (location.pathname === '/' && nav?.activeTab === 'seaded' && window.history.state?.usr) {
+    // From /admin/users straight to Seaded, from a linked idea to the list; once (goToPesaView clears the router state).
+    const step = nav?.activeTab === 'seaded' || nav?.activeTab === 'ideed' ? nav.activeTab : null;
+    if (location.pathname === '/' && step && window.history.state?.usr) {
       setActive('pesa');
-      openPesaView('seaded');
+      openPesaView(step);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.key]);
@@ -164,16 +169,17 @@ export default function Index() {
     );
   }, [active]);
 
-  // React 18 has no typed `inert`; the attribute keeps focus and screen readers out of what the find covers.
-  const under = finds ? ({ inert: '' } as Record<string, string>) : {};
+  // React 18 has no typed `inert`; the attribute keeps focus and screen readers out of what the layer covers.
+  const under = layer ? ({ inert: '' } as Record<string, string>) : {};
   return (
     <div className="relative flex flex-col h-[100dvh] min-h-[100dvh] bg-background overflow-hidden">
-      {!finds && <VersionBanner />}
+      {!layer && <VersionBanner />}
       {finds && <FindsScreen route={finds} />}
+      {boardItem && <BoardScreen id={boardItem} />}
 
       <div {...under} className="flex-1 min-h-0 overflow-hidden relative max-[900px]:pb-[calc(84px+env(safe-area-inset-bottom))]">
         <div className={active === 'kaart' ? 'absolute inset-0' : 'absolute inset-0 invisible pointer-events-none'}>
-          {tabsNeeded && <MapTab isActive={active === 'kaart' && !finds} onMapChange={setSelectedMapId} />}
+          {tabsNeeded && <MapTab isActive={active === 'kaart' && !layer} onMapChange={setSelectedMapId} />}
         </div>
         {active === 'ulevaade' && <OverviewTab />}
         {active === 'uudised' && <NewsTab />}

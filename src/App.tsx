@@ -57,8 +57,8 @@ const App = () => {
                   </ProtectedRoute>
                 }
               />
-              {/* P219: a layer over Index (same element, so the map and the tab stay as they were) */}
-              {['/leiud', '/leid/:findId'].map((path) => (
+              {/* P219, P226: a layer over Index (same element, so the map and the tab stay as they were) */}
+              {['/leiud', '/leid/:findId', '/ideed/:itemId'].map((path) => (
                 <Route key={path} path={path} element={<ProtectedRoute><Index /></ProtectedRoute>} />
               ))}
               <Route

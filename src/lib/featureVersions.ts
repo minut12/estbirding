@@ -41,6 +41,7 @@ export type FeatureId =
   | 'seaded-diagnostika'
   | 'navigeerimine'
   | 'pesa'
+  | 'ideed-vead'
   | 'teavitused'
   | 'offline';
 export type ChangeKind = 'major' | 'minor' | 'patch';
@@ -760,6 +761,14 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-26', ref: 'P218o', kind: 'minor', text: 'Pesakasti aasta saavutused r\u00e4\u00e4givad n\u00fc\u00fcd lugu: p\u00e4evade kalender, kuud \u00f6\u00f6taevas, aasta teekond, uued liigid, maikuu ja harulduste aasta.' },
       { date: '2026-12-27', ref: 'P218p', kind: 'minor', text: 'Pesakasti \u201eOtsi praegu\u201c \u00fctleb, mis kuup\u00e4evadel ja mis kuus haruldust k\u00f5ige rohkem n\u00e4hakse.' },
       { date: '2026-12-27', ref: 'P218q', kind: 'minor', text: 'Pesakastis on n\u00fc\u00fcd tiitlid ja kolm uut saavutust: linde kokku, linde \u00fchel p\u00e4eval ja linde aastas. Kokku on 200 taset.' },
+    ],
+  },
+  {
+    id: 'ideed-vead',
+    area: 'rakendus',
+    name: 'Ideed ja vead',
+    changes: [
+      { date: '2026-12-27', ref: 'P226d', kind: 'major', text: 'Administraator n\u00e4eb Pesas ideede ja vigade lehte ning saab h\u00e4\u00e4letada. Teistele avaneb see peagi.' },
     ],
   },
   {

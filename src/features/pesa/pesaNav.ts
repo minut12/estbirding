@@ -5,10 +5,12 @@ export type SettingsPage = 'home' | 'news' | 'species' | 'event_log' | 'versions
 type SettingsView = 'seaded' | `seaded/${Exclude<SettingsPage, 'home'>}`;
 export type PesakastView = 'pesakast' | 'pesakast/leht';
 export type CountiesView = 'maakonnad' | 'maakonnad/leht' | 'pesakast/maakonnad' | 'pesakast/maakonnad/leht';
-export type PesaView = 'hub' | SettingsView | PesakastView | CountiesView;
+/** P226: the list of ideas and bugs, and its filter sheet. */
+export type BoardView = 'ideed' | 'ideed/filter';
+export type PesaView = 'hub' | SettingsView | PesakastView | CountiesView | BoardView;
 
 const VIEWS: readonly PesaView[] = ['seaded', 'seaded/news', 'seaded/species', 'seaded/event_log', 'seaded/versions', 'pesakast', 'pesakast/leht',
-  'maakonnad', 'maakonnad/leht', 'pesakast/maakonnad', 'pesakast/maakonnad/leht'];
+  'maakonnad', 'maakonnad/leht', 'pesakast/maakonnad', 'pesakast/maakonnad/leht', 'ideed', 'ideed/filter'];
 
 type HistoryState = { usr?: unknown; estbirding?: { activeTab?: string; pesa?: string } } | null;
 

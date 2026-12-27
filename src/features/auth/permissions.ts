@@ -21,6 +21,7 @@ export const PERMISSIONS = {
   newsAll: "news.all",
   alertGroups: "alerts.groups",
   autoCrossout: "maps.auto_crossout",
+  boardView: "board.view",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

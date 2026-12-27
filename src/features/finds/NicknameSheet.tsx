@@ -3,6 +3,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { setBoardNickname } from '@/features/board/boardApi';
+import { cn } from '@/lib/utils';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { errorText, firstName } from './findText';
 import { setNickname } from './findsApi';
@@ -12,11 +14,13 @@ type NicknameSheetProps = {
   current: string | null;
   /** The name is needed for a mark, not for a message. */
   forMark?: boolean;
+  /** P226: asked on Ideed ja vead. The same name, but in the app's own colours and open to Tase 1. */
+  forBoard?: boolean;
   onClose: () => void;
   onSaved: (name: string) => void;
 };
 
-export function NicknameSheet({ current, forMark = false, onClose, onSaved }: NicknameSheetProps) {
+export function NicknameSheet({ current, forMark = false, forBoard = false, onClose, onSaved }: NicknameSheetProps) {
   const [suggested] = useState(() => (current ? '' : firstName(loadElurikkusObserver())));
   const [name, setName] = useState(current ?? suggested);
   const [saving, setSaving] = useState(false);
@@ -39,7 +43,7 @@ export function NicknameSheet({ current, forMark = false, onClose, onSaved }: Ni
     setSaving(true);
     setProblem('');
     try {
-      onSaved(await setNickname(name));
+      onSaved(await (forBoard ? setBoardNickname : setNickname)(name));
     } catch (err) {
       const taken = (err as { code?: string }).code === 'nickname_taken';
       setProblem(errorText(err) + (taken ? ` N\u00e4iteks ${name.trim().slice(0, 18)}2.` : ''));
@@ -49,12 +53,14 @@ export function NicknameSheet({ current, forMark = false, onClose, onSaved }: Ni
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <SheetContent ref={sheet} side="bottom" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} className="finds-look mx-auto max-w-2xl overflow-y-auto overscroll-contain rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+      <SheetContent ref={sheet} side="bottom" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} className={cn('mx-auto max-w-2xl overflow-y-auto overscroll-contain rounded-t-[20px] px-5 pb-[calc(24px+env(safe-area-inset-bottom))]', !forBoard && 'finds-look')}>
         <form onSubmit={(e) => { void save(e); }} className="flex flex-col gap-3.5">
           <div>
-            <SheetTitle className="text-left text-[21px] font-bold">Sinu nimi vestluses</SheetTitle>
+            <SheetTitle className="text-left text-[21px] font-bold">{forBoard ? 'Sinu nimi' : 'Sinu nimi vestluses'}</SheetTitle>
             <SheetDescription className="mt-1.5 text-left text-[15px] leading-normal text-foreground/80">
-              Teised n&auml;evad seda nime sinu s&otilde;numite ja m&auml;rgete juures.{' '}
+              {forBoard
+                ? <>Teised n&auml;evad seda nime sinu ideede, vigade ja kommentaaride juures. Sama nimi on ka harulduste leidude vestluses.</>
+                : <>Teised n&auml;evad seda nime sinu s&otilde;numite ja m&auml;rgete juures.</>}{' '}
               {suggested
                 ? <>V&otilde;tsime su eesnime Elurikkusest, soovi korral muuda seda. Sinu e&#8209;posti ja perekonnanime ei n&auml;e keegi.</>
                 : <>Sinu e&#8209;posti ei n&auml;e keegi.</>}
@@ -74,10 +80,10 @@ export function NicknameSheet({ current, forMark = false, onClose, onSaved }: Ni
           <p id="nickname-problem" role="alert" className="text-sm text-destructive empty:hidden">{problem}</p>
           <p className="text-sm leading-normal text-foreground/75">
             Ole viisakas. &Auml;ra avalda pesakohti ega kaitsealuste liikide asukohti. Sobimatust s&otilde;numist saab teatada.
-            S&otilde;numid ja pildid kustuvad, kui vestlus suletakse.
+            {!forBoard && <>S&otilde;numid ja pildid kustuvad, kui vestlus suletakse.</>}
           </p>
           <Button type="submit" className="h-[50px] rounded-xl text-[17px]" disabled={saving || name.trim().length < 2}>
-            {current || forMark ? 'Salvesta' : 'Salvesta ja kirjuta'}
+            {current || forMark || forBoard ? 'Salvesta' : 'Salvesta ja kirjuta'}
           </Button>
           <Button type="button" variant="ghost" className="h-11 text-base" disabled={saving} onClick={onClose}>Loobu</Button>
         </form>

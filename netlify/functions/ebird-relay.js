@@ -3,7 +3,9 @@
 //                     fire on branch deploys, so this is how we test them)
 //   ?path=...       — passthrough to api.ebird.org for the Supabase Edge
 //                     Functions that cannot reach eBird themselves (M7.5/M7.6)
+// Which paths may pass is decided in ../lib/ebirdRelayPath.js (P222b).
 import { ebirdGet, runEeRefresh, runEuropeRefresh } from '../lib/ebird.js';
+import { isAllowedEbirdPath } from '../lib/ebirdRelayPath.js';
 
 export default async (req) => {
   const secret = (Netlify.env.get('EBIRD_RELAY_SECRET') || '').trim();
@@ -16,7 +18,7 @@ export default async (req) => {
     return Response.json(result, { status: result.ok ? 200 : 502 });
   }
   const path = url.searchParams.get('path') || '';   // passthrough for the EFs (M7.5/M7.6)
-  if (!/^\/data\/obs\/[A-Za-z0-9-]+\/recent(\/[A-Za-z0-9]+)?(\?.*)?$/.test(path)) return new Response('bad path', { status: 400 });
+  if (!isAllowedEbirdPath(path)) return new Response('bad path', { status: 400 });
   try {
     const r = await ebirdGet(path, { timeoutMs: 9000 });
     return new Response(r.text, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });

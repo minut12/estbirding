@@ -199,6 +199,9 @@ verify_jwt = false
 [functions.birdweather-refresh]
 verify_jwt = false
 
+[functions.ebird-lists-refresh]
+verify_jwt = false
+
 [functions.ext-rare-refresh]
 verify_jwt = false
 

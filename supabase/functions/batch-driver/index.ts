@@ -1,3 +1,4 @@
+// redeploy-marker: P226e 2026-12-27 (removes picture files of bug reports that nobody uses any more)
 // redeploy-marker: P219 2026-12-24 (a push opens the page of the find, closed chats are deleted)
 // redeploy-marker: P210b 2026-12-24 (rarity alert groups run first, bells skip what they cover)
 // redeploy-marker: P210a 2026-12-24 (bell alerts for species outside the fixed lists)
@@ -651,6 +652,21 @@ async function findCleanupSafe(sb: Admin): Promise<void> {
   }
 }
 
+/** P226e: deletes the picture files of bug reports that were never sent or are deleted. */
+async function boardCleanupSafe(sb: Admin): Promise<void> {
+  try {
+    const rpc = await withTimeout(sb.rpc("board_cleanup"));
+    if (rpc.error) throw new Error(rpc.error.message);
+    const files = (rpc.data ?? []) as string[];
+    if (files.length === 0) return;
+    const del = await withTimeout(sb.storage.from("board-photos").remove(files));
+    if (del.error) throw new Error(del.error.message);
+    console.log(`[board] photos removed=${del.data?.length ?? 0} of ${files.length}`);
+  } catch (e) {
+    console.warn("[board] cleanup failed:", e instanceof Error ? e.message : String(e));
+  }
+}
+
 async function runSpeciesAlerts(sb: Admin, unlisted: unknown, unlistedRecords: unknown): Promise<void> {
   const { count, error } = await sb.from("species_alert_state")
     .select("species_key", { count: "exact", head: true });
@@ -929,6 +945,7 @@ Deno.serve(async (req) => {
   if (job === "elurikkus_recent" && !chained) {
     await speciesAlertsSafe(sb, state.last);
     await findCleanupSafe(sb);   // P219
+    await boardCleanupSafe(sb);  // P226e
   }
   return json(ok ? 200 : 500, {
     ok,

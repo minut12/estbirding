@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronUp, MessageCircle, Search, SlidersHorizontal } from
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Board, BoardItem, BoardKind } from './boardApi';
-import { NO_FILTER, pickItems, searchLabel, T, TOPICS, voteLabel, type BoardSort } from './boardText';
+import { FORM, NO_FILTER, pickItems, searchLabel, T, TOPICS, voteLabel, type BoardSort } from './boardText';
 import { FilterSheet } from './FilterSheet';
 import { StatusChip } from './StatusChip';
 
@@ -20,12 +20,13 @@ type BoardListProps = {
   selected?: string;
   onOpen: (id: string) => void;
   onVote: (item: BoardItem) => void;
+  onNew: () => void;
   filterOpen: boolean;
   onFilterOpen: (open: boolean) => void;
   onBack: () => void;
 };
 
-export function BoardList({ board, kind, onKind, selected, onOpen, onVote, filterOpen, onFilterOpen, onBack }: BoardListProps) {
+export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew, filterOpen, onFilterOpen, onBack }: BoardListProps) {
   const [sort, setSort] = useState<BoardSort>('top');
   const [query, setQuery] = useState<string | null>(null); // null = the search box is closed
   const [filter, setFilter] = useState(NO_FILTER);
@@ -43,7 +44,8 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, filte
       <header className="flex flex-col gap-3 px-4 pt-3">
         <div className="flex items-center gap-0.5">
           <button type="button" aria-label={T.back} onClick={onBack} className={cn(ROUND, '-ml-3')}><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>
-          <h1 id="board-title" className="text-xl font-bold">{T.title}</h1>
+          <h1 id="board-title" className="min-w-0 flex-1 whitespace-nowrap text-xl font-bold">{T.title}</h1>
+          <Button className="h-11 shrink-0 rounded-[10px] px-3.5 text-[14.5px]" onClick={onNew}>{FORM[kind].open}</Button>
         </div>
         <div className="flex rounded-xl bg-muted p-[3px]">
           {([['idea', T.ideas], ['bug', T.bugs]] as const).map(([k, label]) => {
@@ -113,7 +115,14 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, filte
             <Button variant="ghost" className="mt-1 min-h-11 text-primary" onClick={clear}>{T.clear}</Button>
           </div>
         ) : (
-          <p className="px-2 py-12 text-center text-foreground/75">{kind === 'bug' ? T.noBugs : T.noIdeas}</p>
+          <div className="flex flex-col items-center px-3 pt-10 text-center">
+            <svg width="92" height="68" viewBox="0 0 92 68" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-primary">
+              <path d="M8 38h76c-3 17-18 26-38 26S11 55 8 38z" className="fill-accent" /><path d="M18 52l24-13M34 61l30-21M34 38c0-14 5-26 12-26s12 12 12 26" />
+            </svg>
+            <h2 className="mt-4 text-xl font-bold [text-wrap:balance]">{kind === 'bug' ? T.noBugs : T.noIdeas}</h2>
+            <p className="mb-4 mt-1.5 max-w-[300px] text-foreground/75">{kind === 'bug' ? T.noBugsText : T.noIdeasText}</p>
+            <Button className="h-[50px] rounded-xl px-6 text-base" onClick={onNew}>{FORM[kind].open}</Button>
+          </div>
         )}
       </div>
       {filterOpen && <FilterSheet kind={kind} filter={filter} onChange={setFilter} onClose={() => onFilterOpen(false)} />}

@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { useWide } from '@/features/finds/useWide';
 import type { BoardKind } from './boardApi';
 import { BoardList } from './BoardList';
-import { itemPath } from './boardRoute';
+import { itemPath, NEW_PATHS, newKind } from './boardRoute';
 import { errorText, T } from './boardText';
 import { ItemView } from './ItemView';
+import { NewItemForm } from './NewItemForm';
 import { useBoard, useVote } from './useBoard';
 
 type BoardPageProps = {
-  /** Opened from a link to this item. */
+  /** Opened from a link to this item, or to a form. */
   start?: string;
   filterOpen: boolean;
   onFilterOpen: (open: boolean) => void;
@@ -25,11 +26,12 @@ export function BoardPage({ start, filterOpen, onFilterOpen, onBack }: BoardPage
   const wide = useWide();
   const { data: board, error, refetch } = useBoard();
   const { castVote, sheet } = useVote();
-  const [picked, setPicked] = useState<string | undefined>(start);
+  const [picked, setPicked] = useState<string | undefined>(start); // an item, or a form (NEW_PATHS)
   const [chosenKind, setKind] = useState<BoardKind>();
+  const form = picked ? newKind(picked) : null;
 
   const item = board?.items.find((i) => i.id === picked);
-  const kind = chosenKind ?? item?.kind ?? 'idea';
+  const kind = chosenKind ?? form ?? item?.kind ?? 'idea';
 
   if (!board) {
     return (
@@ -45,7 +47,8 @@ export function BoardPage({ start, filterOpen, onFilterOpen, onBack }: BoardPage
   const list = (
     <BoardList
       board={board} kind={kind} onKind={(k) => { setKind(k); setPicked(undefined); }} selected={wide ? picked : undefined}
-      onOpen={wide ? setPicked : (id) => navigate(itemPath(id))} onVote={castVote} filterOpen={filterOpen} onFilterOpen={onFilterOpen} onBack={onBack}
+      onOpen={wide ? setPicked : (id) => navigate(itemPath(id))} onVote={castVote}
+      onNew={() => (wide ? setPicked(NEW_PATHS[kind]) : navigate(itemPath(NEW_PATHS[kind])))} filterOpen={filterOpen} onFilterOpen={onFilterOpen} onBack={onBack}
     />
   );
   return (
@@ -54,7 +57,8 @@ export function BoardPage({ start, filterOpen, onFilterOpen, onBack }: BoardPage
         <div className="mx-auto flex h-full max-w-[1160px] gap-5 px-6 py-4">
           <div className="min-w-0 basis-[430px]">{list}</div>
           <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-card">
-            {picked ? <ItemView key={picked} id={picked} onVote={castVote} onMerged={setPicked} />
+            {form ? <NewItemForm key={form} kind={form} onBack={() => setPicked(undefined)} onSent={(id) => { setKind(form); setPicked(id); }} onOpen={setPicked} onVote={castVote} />
+              : picked ? <ItemView key={picked} id={picked} onVote={castVote} onMerged={setPicked} onDeleted={() => setPicked(undefined)} />
               : <p className="grid h-full place-items-center px-6 text-center text-foreground/75">{T.pick}</p>}
           </div>
         </div>

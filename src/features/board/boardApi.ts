@@ -34,6 +34,7 @@ export type BoardComment = {
   readonly admin: boolean;
   readonly body: string;
   readonly at: string;
+  readonly reported: boolean;
   /** Admin only. */
   readonly hidden?: boolean;
 };
@@ -45,7 +46,9 @@ export type BoardDetail = BoardItem & {
   readonly answerName: string | null;
   readonly merged: readonly { readonly id: string; readonly title: string; readonly body: string; readonly name: string | null }[];
   readonly thread: readonly BoardComment[];
-  /** Only for the author of a bug and admins. */
+  readonly reported: boolean;
+  /** Paths in the private bucket. Like `info`, only for the author of a bug and admins. */
+  readonly photos?: readonly string[];
   readonly info?: { readonly version: string; readonly page: string; readonly device: string; readonly tier: string } | null;
 };
 
@@ -64,7 +67,7 @@ export class BoardError extends Error {
   }
 }
 
-const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast'] as const;
+const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast', 'bad photo', 'bad item', 'bad comment', 'has_merged'] as const;
 
 // board_* functions are not in the generated Database types.
 const db = supabase as unknown as SupabaseClient;
@@ -86,3 +89,37 @@ export const getItem = (id: string): Promise<BoardDetail | null> =>
 export const vote = (id: string, on: boolean): Promise<number> => call('board_vote', { p_item: id, p_on: on });
 /** The same name as in the find chat, also for Tase 1. */
 export const setBoardNickname = (name: string): Promise<string> => call('board_set_nickname', { p_name: name });
+
+export type AppInfo = { readonly version: string; readonly page: string; readonly device: string };
+export type NewItem = {
+  readonly kind: BoardKind;
+  readonly title: string;
+  readonly body: string;
+  readonly expected: string;
+  readonly topic: BoardTopic;
+  /** Kept for bugs only. The database adds the tier itself. */
+  readonly info: AppInfo | Record<string, never>;
+  readonly photos: readonly string[];
+};
+/** Returns the id of the new item. */
+export const addItem = (i: NewItem): Promise<string> =>
+  call('board_add', { p_kind: i.kind, p_title: i.title, p_body: i.body, p_expected: i.expected, p_topic: i.topic, p_info: i.info, p_photos: i.photos });
+export const addComment = (id: string, body: string): Promise<number> => call('board_comment', { p_item: id, p_body: body });
+/** An item, or one of its comments. */
+export const report = (id: string, comment: number | null): Promise<null> => call('board_report', { p_item: id, p_comment: comment });
+export const remove = (id: string, comment: number | null): Promise<boolean> => call('board_delete', { p_item: id, p_comment: comment });
+
+const BUCKET = 'board-photos';
+/** Returns the path that board_add takes. A picture that is never sent is deleted by the server. */
+export async function uploadPhoto(photo: Blob): Promise<string> {
+  const path = `${crypto.randomUUID()}.jpg`;
+  const { error } = await db.storage.from(BUCKET).upload(path, photo, { contentType: 'image/jpeg' });
+  if (error) throw new BoardError('photo_upload');
+  return path;
+}
+/** Links to the private pictures, valid for one hour. */
+export async function photoLinks(paths: readonly string[]): Promise<string[]> {
+  const { data, error } = await db.storage.from(BUCKET).createSignedUrls([...paths], 3600);
+  if (error || !data) throw new BoardError('network');
+  return data.flatMap((d) => (d.signedUrl && !d.error ? [d.signedUrl] : []));
+}

@@ -13,13 +13,40 @@ const itemKey = (id: string) => ['board-item', id] as const;
 export const useBoard = () => useQuery({ queryKey: BOARD, queryFn: getBoard, staleTime: 30_000 });
 export const useItem = (id: string) => useQuery({ queryKey: itemKey(id), queryFn: () => getItem(id), staleTime: 15_000 });
 
+/** Asks for a chat name when the database wants one, then does the job again. `sheet` has to be on the page. */
+export function useName(): { readonly askName: (again: () => void) => void; readonly sheet: ReactNode } {
+  const client = useQueryClient();
+  const [again, setAgain] = useState<(() => void) | null>(null);
+  return {
+    askName: (job) => setAgain(() => job),
+    sheet: again && (
+      <NicknameSheet
+        current={null}
+        forBoard
+        onClose={() => setAgain(null)}
+        onSaved={(nickname) => {
+          client.setQueryData<Board>(BOARD, (old) => old && { ...old, nickname });
+          setAgain(null);
+          again();
+        }}
+      />
+    ),
+  };
+}
+
+/** After a change by this user: the list, and the item when it still exists. */
+export function useRefresh(): (id: string) => Promise<unknown> {
+  const client = useQueryClient();
+  return (id) => Promise.all([client.invalidateQueries({ queryKey: BOARD }), client.invalidateQueries({ queryKey: itemKey(id) })]);
+}
+
 /** Items with a vote on its way, for the list and the open item together: a double tap is one vote. */
 const busy = new Set<string>();
 
-/** `sheet` asks for a chat name before the first vote, and has to be on the page. */
+/** `sheet` has to be on the page, see useName. */
 export function useVote(): { readonly castVote: (item: BoardItem) => void; readonly sheet: ReactNode } {
   const client = useQueryClient();
-  const [waiting, setWaiting] = useState<BoardItem | null>(null);
+  const { askName, sheet } = useName();
 
   const show = (id: string, votes: number, voted: boolean) => {
     client.setQueryData<Board>(BOARD, (old) => old && { ...old, items: old.items.map((i) => (i.id === id ? { ...i, votes, voted } : i)) });
@@ -36,7 +63,7 @@ export function useVote(): { readonly castVote: (item: BoardItem) => void; reado
       show(item.id, await vote(item.id, on), on);
     } catch (e) {
       show(item.id, item.votes, item.voted);
-      if ((e as { code?: string }).code === 'nickname_missing') setWaiting(item);
+      if ((e as { code?: string }).code === 'nickname_missing') askName(() => { void send(item); });
       else toast.error(errorText(e), { position: 'top-center' });
     } finally {
       busy.delete(item.id);
@@ -46,19 +73,5 @@ export function useVote(): { readonly castVote: (item: BoardItem) => void; reado
     }
   };
 
-  return {
-    castVote: (item) => { void send(item); },
-    sheet: waiting && (
-      <NicknameSheet
-        current={null}
-        forBoard
-        onClose={() => setWaiting(null)}
-        onSaved={(nickname) => {
-          client.setQueryData<Board>(BOARD, (old) => old && { ...old, nickname });
-          setWaiting(null);
-          void send(waiting);
-        }}
-      />
-    ),
-  };
+  return { castVote: (item) => { void send(item); }, sheet };
 }

@@ -1,8 +1,9 @@
 // src/features/board/boardText.test.ts
 import { describe, expect, it } from 'vitest';
 import type { BoardItem } from './boardApi';
-import { boardRoute } from './boardRoute';
-import { agoText, errorText, NO_FILTER, pickItems, statusText, voteLabel, voteWord } from './boardText';
+import { deviceText, lastPage, rememberPage } from './appInfo';
+import { boardRoute, newKind } from './boardRoute';
+import { agoText, errorText, NO_FILTER, pickItems, similarItems, statusText, voteLabel, voteWord } from './boardText';
 
 const item = (o: Partial<BoardItem>): BoardItem => ({
   id: 'a', kind: 'idea', title: 'Linnu h\u00e4\u00e4l', body: '', topic: 'kaart', status: 'new', at: '2026-12-20T10:00:00Z', mine: false, name: 'Mari',
@@ -62,6 +63,30 @@ describe('boardRoute', () => {
     expect(boardRoute('/ideed/abc')).toBe('abc');
     expect(boardRoute('/ideed/abc/')).toBe('abc');
     expect(boardRoute('/ideed')).toBeNull();
+    expect(newKind('uus-viga')).toBe('bug');
+    expect(newKind('abc')).toBeNull();
     expect(boardRoute('/leid/abc')).toBeNull();
+  });
+});
+
+describe('similarItems', () => {
+  const items = [item({ id: 'a', title: 'Linnu h\u00e4\u00e4l liigi juurde', votes: 1 }), item({ id: 'b', title: 'Linnud kaardil', votes: 5 }), item({ id: 'c', kind: 'bug', title: 'Linnu h\u00e4\u00e4l' }), item({ id: 'd', title: 'Kaart v\u00f5iks olla tume' }), item({ id: 'e', title: 'Linnu h\u00e4\u00e4l', hidden: 'admin' })];
+  const ids = (title: string) => similarItems(items, 'idea', title).map((i) => i.id);
+  it('finds other forms of the same words, best match first', () => expect(ids('Linnulaulu h\u00e4\u00e4led')).toEqual(['a', 'b']));
+  it('ignores short and common words', () => { expect(ids('v\u00f5iks ka nii')).toEqual([]); expect(ids('')).toEqual([]); });
+});
+
+describe('app details of a bug', () => {
+  it('names the device', () => {
+    expect(deviceText('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', 400, 775)).toBe('Android, Chrome 143, 400x775');
+    expect(deviceText('Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1', 390, 844)).toBe('iOS, Safari 19, 390x844');
+    expect(deviceText('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0', 1280, 800)).toBe('Windows, Edge 143, 1280x800');
+    expect(deviceText('', 1, 2)).toBe('1x2');
+  });
+  it('remembers the page before Pesa', () => {
+    rememberPage('kaart', 'europe');
+    expect(lastPage()).toEqual({ name: 'Euroopa', topic: 'euroopa' });
+    rememberPage('kaart', 'usa-co');
+    expect(lastPage().topic).toBe('kaart');
   });
 });

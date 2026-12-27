@@ -12,6 +12,7 @@ import { FindsScreen } from '@/features/finds/FindsScreen';
 import { findsRoute } from '@/features/finds/findsRoute';
 import { BoardScreen } from '@/features/board/BoardScreen';
 import { boardRoute } from '@/features/board/boardRoute';
+import { rememberPage } from '@/features/board/appInfo';
 import VersionBanner from '@/components/VersionBanner';
 import { cn } from '@/lib/utils';
 import { refreshSpeciesMetaFromCloud } from '@/lib/speciesMetaCloud';
@@ -55,6 +56,7 @@ export default function Index() {
   if (!layer && !tabsNeeded) setTabsNeeded(true);
   const [selectedMapId, setSelectedMapId] = useState<string>('');
   const [pesaView, setPesaView] = useState<PesaView>(readPesaView);
+  useEffect(() => { if (active !== 'pesa' && !layer) rememberPage(active, selectedMapId); }, [active, selectedMapId, layer]); // P226e: for a bug report
   const leavingPesaFor = useRef<Tab | null>(null);
   const backTimer = useRef(0); // set while the browser is going back inside Pesa
 

@@ -9,7 +9,12 @@ import type { BoardDetail } from './boardApi';
 
 const auth = vi.hoisted(() => ({ role: 'admin', permissions: ['board.view'] }));
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
+const prepare = vi.hoisted(() => ({ wait: Promise.resolve() }));
+const upload = vi.hoisted(() => vi.fn());
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc, storage: { from: () => ({ upload, createSignedUrls: async (paths: string[]) => ({ data: paths.map((p) => ({ path: p, signedUrl: `https://x.test/${p}`, error: null })), error: null }) }) } },
+}));
+vi.mock('@/features/finds/photo', () => ({ preparePhoto: async (f: Blob) => { await prepare.wait; return new Blob([f], { type: 'image/jpeg' }); } }));
 vi.mock('@/features/auth/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('@/features/map/MapTab', () => ({ default: () => null }));
 vi.mock('@/features/news/NewsTab', () => ({ default: () => null }));
@@ -21,9 +26,10 @@ vi.mock('@/services/profile', () => ({ getMyProfile: () => Promise.resolve(null)
 vi.mock('@/features/settings/SettingsTab', () => ({ default: () => null }));
 
 const [A, B, C] = ['1', '2', '3'].map((n) => `${n}0000000-0000-0000-0000-000000000000`);
+const NEW = '90000000-0000-0000-0000-000000000000';
 const detail = (o: Partial<BoardDetail>): BoardDetail => ({
   id: A, kind: 'idea', title: 'Esimene', body: '<img src=x onerror=alert(1)>', topic: 'kaart', status: 'planned', at: '2026-12-20T10:00:00Z', mine: false, name: 'Mari',
-  mergedInto: null, votes: 2, voted: false, comments: 0, expected: '', answer: null, answerAt: null, answerName: null, merged: [], thread: [], ...o,
+  mergedInto: null, votes: 2, voted: false, comments: 0, expected: '', answer: null, answerAt: null, answerName: null, merged: [], thread: [], reported: false, ...o,
 });
 let rows: BoardDetail[];
 let fail: string | null;
@@ -55,7 +61,24 @@ beforeEach(() => {
   nickname = 'Kristian';
   rows = [detail({}), detail({ id: B, title: 'Teine', votes: 5 }), detail({ id: C, kind: 'bug', title: 'Kaart on hall', status: 'doing' })];
   wideScreen(false);
-  rpc.mockReset().mockImplementation(async (fn: string, args: { p_item: string; p_on: boolean; p_name: string }) => {
+  upload.mockReset().mockResolvedValue({ error: null });
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+  Element.prototype.scrollIntoView = () => {};
+  rpc.mockReset().mockImplementation(async (fn: string, args: { p_item: string; p_on: boolean; p_name: string; p_title: string; p_body: string; p_kind: 'idea' | 'bug'; p_comment: number | null; p_photos: string[] }) => {
+    if (['board_add', 'board_comment'].includes(fn) && (fail || !nickname)) return { data: null, error: { message: fail ?? 'nickname_missing' } };
+    if (fn === 'board_add') {
+      rows = [...rows, detail({ id: NEW, kind: args.p_kind, title: args.p_title, body: args.p_body, status: 'new', mine: true, voted: true, votes: 1, photos: args.p_photos })];
+      return { data: NEW, error: null };
+    }
+    if (fn === 'board_comment') {
+      rows = rows.map((r) => (r.id === args.p_item ? { ...r, comments: r.comments + 1, thread: [...r.thread, { id: 90, name: nickname, mine: true, admin: true, body: args.p_body, at: r.at, reported: false }] } : r));
+      return { data: 90, error: null };
+    }
+    if (fn === 'board_report') return { data: null, error: null };
+    if (fn === 'board_delete') {
+      rows = args.p_comment === null ? rows.filter((r) => r.id !== args.p_item) : rows.map((r) => ({ ...r, thread: r.thread.filter((c) => c.id !== args.p_comment) }));
+      return { data: true, error: null };
+    }
     if (fn === 'board_list') return { data: { nickname, blocked: false, admin: true, items: rows.filter((r) => !r.mergedInto) }, error: null };
     if (fn === 'board_get') return { data: rows.find((r) => r.id === args.p_item) ?? null, error: null };
     if (fn === 'board_set_nickname') { nickname = args.p_name; return { data: nickname, error: null }; }
@@ -112,7 +135,7 @@ describe('list', () => {
     rows = [];
     show();
     await openList();
-    expect(screen.getByText('Ideid veel ei ole.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^Mis v/ })).toBeTruthy();
   });
 });
 
@@ -235,5 +258,173 @@ describe('voting', () => {
     await waitFor(() => expect(calls('board_vote')).toHaveLength(1));
     await back();
     await waitFor(() => expect(voteButton().textContent).toBe('3'));
+  });
+});
+
+describe('sending', () => {
+  const type = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const openForm = async (kind: 'idea' | 'bug') => {
+    show();
+    await openList();
+    if (kind === 'bug') click(/^Vead/);
+    click(kind === 'bug' ? 'Teata veast' : 'Lisa idee');
+    await screen.findByRole('heading', { name: kind === 'bug' ? 'Teata veast' : 'Lisa idee' });
+  };
+
+  it('sends an idea, shows it, and Back leads to the list, not to the form', async () => {
+    await openForm('idea');
+    expect(window.location.pathname).toBe('/ideed/uus-idee');
+    type('Pealkiri', '  Uus m\u00f5te ');
+    type('Kirjeldus', 'Tekst');
+    click('Saada idee');
+    expect(await screen.findByRole('heading', { name: 'Uus m\u00f5te' })).toBeTruthy();
+    expect(calls('board_add')[0][1]).toMatchObject({ p_kind: 'idea', p_title: 'Uus m\u00f5te', p_body: 'Tekst', p_expected: '', p_photos: [] });
+    expect(window.location.pathname).toBe(`/ideed/${NEW}`);
+    await back();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Uus m\u00f5te' })).toBeNull());
+    expect(screen.getByRole('button', { name: /^Uus m\u00f5te/ })).toBeTruthy();
+    click('Lisa idee');
+    expect(((await screen.findByLabelText('Pealkiri')) as HTMLInputElement).value).toBe(''); // sent drafts are gone
+  });
+  it('says what is missing and sends nothing', async () => {
+    await openForm('bug');
+    click('Saada veateade');
+    expect(screen.getByText(/v\u00e4hemalt 3/)).toBeTruthy();
+    type('Pealkiri', 'Kaart kadus');
+    click('Saada veateade');
+    expect(screen.getByText('Kirjuta, mis juhtus.')).toBeTruthy();
+    expect(calls('board_add')).toHaveLength(0);
+    cleanup();
+  });
+  it('sends a bug with pictures and only the promised app details', async () => {
+    await openForm('bug');
+    type('Pealkiri', 'Pilt puudu');
+    type('Mis juhtus?', 'T\u00fchi');
+    type('Mida ootasid?', 'Pilt');
+    const file = document.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(file, { target: { files: [1, 2, 3, 4].map((n) => new File(['x'], `${n}.png`, { type: 'image/png' })) } });
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Eemalda pilt/ })).toHaveLength(3));
+    expect(screen.queryByRole('button', { name: 'Lisa pilt' })).toBeNull();
+    click('Saada veateade');
+    await waitFor(() => expect(calls('board_add')).toHaveLength(1));
+    const sent = calls('board_add')[0][1];
+    expect(upload).toHaveBeenCalledTimes(3);
+    expect(sent.p_photos).toEqual(upload.mock.calls.map((c) => c[0]));
+    expect(sent.p_photos[0]).toMatch(/^[0-9a-f-]{36}\.jpg$/);
+    expect(Object.keys(sent.p_info).sort()).toEqual(['device', 'page', 'version']);
+    expect(await screen.findAllByRole('button', { name: /^Ava pilt suurelt/ })).toHaveLength(3);
+  });
+  it('keeps the text when sending fails, and does not upload a picture twice', async () => {
+    fail = 'too_fast';
+    await openForm('bug');
+    type('Pealkiri', 'Teine katse');
+    type('Mis juhtus?', 'Tekst');
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'a.png')] } });
+    await screen.findByRole('button', { name: /^Eemalda pilt/ });
+    click('Saada veateade');
+    await waitFor(() => expect(calls('board_add')).toHaveLength(1));
+    await screen.findByRole('button', { name: 'Saada veateade' });
+    await back();
+    fail = null;
+    click('Teata veast');
+    expect(((await screen.findByLabelText('Pealkiri')) as HTMLInputElement).value).toBe('Teine katse');
+    click('Saada veateade');
+    await waitFor(() => expect(calls('board_add')).toHaveLength(2));
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+  it('leaves the user alone after Back while a picture uploads, and does not offer the same text again', async () => {
+    let done = (_: { error: null }) => {};
+    upload.mockReturnValue(new Promise((r) => { done = r; }));
+    await openForm('bug');
+    type('Pealkiri', 'Aeglane');
+    type('Mis juhtus?', 'Tekst');
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'a.png')] } });
+    await screen.findByRole('button', { name: /^Eemalda pilt/ });
+    click('Saada veateade');
+    await waitFor(() => expect(upload).toHaveBeenCalled());
+    await back();
+    click('Teata veast');
+    expect(((await screen.findByLabelText('Pealkiri')) as HTMLInputElement).value).toBe('');
+    done({ error: null });
+    await waitFor(() => expect(calls('board_add')).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(window.location.pathname).toBe('/ideed/uus-viga');
+  });
+  it('waits for a picture that is still being prepared', async () => {
+    let ready = () => {};
+    prepare.wait = new Promise<void>((r) => { ready = r; });
+    await openForm('bug');
+    type('Pealkiri', 'Suur pilt');
+    type('Mis juhtus?', 'Tekst');
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'a.png')] } });
+    fireEvent.submit(document.querySelector('form')!);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls('board_add')).toHaveLength(0);
+    ready();
+    await screen.findByRole('button', { name: /^Eemalda pilt/ });
+    click('Saada veateade');
+    await waitFor(() => expect(calls('board_add')[0]?.[1].p_photos).toHaveLength(1));
+  });
+  it('shows similar ideas, and what is written stays while looking at one', async () => {
+    await openForm('idea');
+    type('Pealkiri', 'Esimese moodi');
+    expect(screen.getByText('Sarnased ideed')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('heading', { name: 'Sarnased ideed' }).parentElement!).getByRole('button', { name: 'Esimene' }));
+    expect(await screen.findByRole('heading', { name: 'Esimene' })).toBeTruthy();
+    await back();
+    expect(((await screen.findByLabelText('Pealkiri')) as HTMLInputElement).value).toBe('Esimese moodi');
+    type('Pealkiri', '');
+  });
+  it('asks for a name before a picture is uploaded', async () => {
+    nickname = null;
+    await openForm('idea');
+    type('Pealkiri', 'Nimega idee');
+    click('Saada idee');
+    fireEvent.change(await screen.findByLabelText('Nimi vestluses'), { target: { value: 'Mari' } });
+    expect(calls('board_add')).toHaveLength(0);
+    click('Salvesta');
+    expect(await screen.findByRole('heading', { name: 'Nimega idee' })).toBeTruthy();
+    expect(calls('board_add')).toHaveLength(1);
+  });
+  it('opens the form beside the list on a computer', async () => {
+    wideScreen(true);
+    await openForm('idea');
+    expect(window.location.pathname).toBe('/');
+    type('Pealkiri', 'Arvutist');
+    click('Saada idee');
+    expect(await screen.findByRole('heading', { name: 'Arvutist' })).toBeTruthy();
+  });
+});
+
+describe('comments, reports, deleting', () => {
+  const openItem = async (id = A) => { window.history.replaceState(null, '', `/ideed/${id}`); show(); await screen.findByRole('heading', { level: 1 }); };
+  const menu = async (name: string) => { fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' }); return screen.findByRole('menu'); };
+
+  it('sends a comment and shows it', async () => {
+    await openItem();
+    fireEvent.change(screen.getByLabelText('Kirjuta kommentaar'), { target: { value: ' Hea m\u00f5te ' } });
+    click('Saada');
+    expect(await screen.findByText('Hea m\u00f5te')).toBeTruthy();
+    expect(calls('board_comment')[0][1]).toEqual({ p_item: A, p_body: 'Hea m\u00f5te' });
+    expect((screen.getByLabelText('Kirjuta kommentaar') as HTMLTextAreaElement).value).toBe('');
+  });
+  it('reports what others wrote; own things can only be deleted', async () => {
+    rows = [detail({ thread: [{ id: 7, name: 'Kalle', mine: false, admin: false, body: 'x', at: '2026-12-20T10:00:00Z', reported: false }] })];
+    await openItem();
+    const m = await menu('Valikud, Kalle');
+    expect(within(m).queryByText('Kustuta')).toBeNull();
+    fireEvent.click(within(m).getByText('Teata sobimatust sisust'));
+    await waitFor(() => expect(calls('board_report')[0]?.[1]).toEqual({ p_item: A, p_comment: 7 }));
+  });
+  it('deletes an own item after asking, and goes to the list', async () => {
+    rows = [detail({ mine: true }), detail({ id: B, title: 'Teine' })];
+    await openItem();
+    fireEvent.click(within(await menu('Valikud')).getByText('Kustuta'));
+    const ask = await screen.findByRole('alertdialog');
+    expect(calls('board_delete')).toHaveLength(0);
+    fireEvent.click(within(ask).getByRole('button', { name: 'Kustuta' }));
+    await waitFor(() => expect(calls('board_delete')[0]?.[1]).toEqual({ p_item: A, p_comment: null }));
+    expect(await screen.findByRole('heading', { name: 'Ideed ja vead' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('Esimene')).toBeNull());
   });
 });

@@ -1,12 +1,15 @@
 // src/features/board/ItemView.tsx
-// P226d: one idea or bug: text, votes, the official answer and the comments. What users wrote is shown as plain text.
-import { useEffect } from 'react';
+// P226d/P226e: one idea or bug: text, votes, the official answer, the comments and the comment box. What users wrote is shown as plain text.
+import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Face } from '@/features/finds/Face';
 import { cn } from '@/lib/utils';
 import type { BoardDetail, BoardItem } from './boardApi';
 import { agoText, errorText, mergedLabel, T, tierText, TOPICS, voteWord } from './boardText';
+import { BugPhotos } from './BugPhotos';
+import { Composer } from './Composer';
+import { ItemMenu } from './ItemMenu';
 import { StatusChip } from './StatusChip';
 import { useItem } from './useBoard';
 
@@ -20,18 +23,28 @@ type ItemViewProps = {
   onVote: (item: BoardItem) => void;
   /** This item was merged into another one. */
   onMerged: (id: string) => void;
+  /** The author deleted it. */
+  onDeleted: () => void;
 };
 
-export function ItemView({ id, onBack, onVote, onMerged }: ItemViewProps) {
+export function ItemView({ id, onBack, onVote, onMerged, onDeleted }: ItemViewProps) {
   const { data: item, error, isPending, refetch } = useItem(id);
   const target = item?.mergedInto;
+  const end = useRef<HTMLDivElement>(null);
+  const sent = useRef(false);
+  const count = item?.thread.length;
+  useEffect(() => { // shows the comment that was just sent
+    if (!sent.current) return;
+    sent.current = false;
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [count]);
   useEffect(() => { if (target) onMerged(target); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps -- once per target
 
   return (
     <article className="flex h-full min-h-0 flex-col">
-      <div className={cn('flex min-h-[52px] shrink-0 items-center gap-2.5 pt-2', onBack ? 'pl-1 pr-4' : 'px-7')}>
+      <div className={cn('flex min-h-[52px] shrink-0 items-center gap-2.5 pt-2', onBack ? 'pl-1 pr-1.5' : 'pl-7 pr-4')}>
         {onBack && <button type="button" aria-label={T.back} onClick={onBack} className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-accent', FOCUS)}><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>}
-        {item && !target && <><StatusChip item={item} /><span className="text-sm text-foreground/75">{TOPICS[item.topic]}</span>{item.hidden && <span className="text-sm font-semibold">{T.hidden}</span>}</>}
+        {item && !target && <><StatusChip item={item} /><span className="text-sm text-foreground/75">{TOPICS[item.topic]}</span>{item.hidden && <span className="text-sm font-semibold">{T.hidden}</span>}<ItemMenu item={item} onDeleted={onDeleted} className="ml-auto" /></>}
       </div>
       <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(24px+env(safe-area-inset-bottom))] pt-2', onBack ? 'px-4' : 'px-7')}>
         {item && !target ? <Content item={item} onVote={onVote} /> : isPending || target ? (
@@ -42,7 +55,9 @@ export function ItemView({ id, onBack, onVote, onMerged }: ItemViewProps) {
             {error && <Button variant="outline" className="mt-3 min-h-11" onClick={() => { void refetch(); }}>{T.retry}</Button>}
           </div>
         )}
+        <div ref={end} className="h-px" />
       </div>
+      {item && !target && !item.hidden && <Composer id={item.id} onSent={() => { sent.current = true; }} />}
     </article>
   );
 }
@@ -59,11 +74,12 @@ function Content({ item, onVote }: { item: BoardDetail; onVote: (item: BoardItem
       {item.kind === 'bug' && <h2 className="mt-4 text-sm font-bold">{T.what}</h2>}
       {item.body && <p className={cn('text-base leading-normal', USER_TEXT, item.kind === 'bug' ? 'mt-0.5' : 'mt-3.5')}>{item.body}</p>}
       {item.expected && <><h2 className="mt-3.5 text-sm font-bold">{T.expected}</h2><p className={cn('mt-0.5 text-base leading-normal', USER_TEXT)}>{item.expected}</p></>}
-      {facts && facts.length > 0 && (
+      {((facts && facts.length > 0) || !!item.photos?.length) && (
         <div className="mt-4 rounded-xl border border-dashed border-foreground/35 px-3.5 py-3">
           <p className="text-[13.5px] text-foreground/75">{T.private}</p>
+          {!!item.photos?.length && <BugPhotos paths={item.photos} />}
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
-            {facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-foreground/75">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
+            {facts?.map(([k, v]) => <div key={k} className="contents"><dt className="text-foreground/75">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
           </dl>
         </div>
       )}
@@ -104,6 +120,7 @@ function Content({ item, onVote }: { item: BoardDetail; onVote: (item: BoardItem
                   </p>
                   <p className={cn('text-[15px] leading-normal', USER_TEXT)}>{c.body}</p>
                 </div>
+                {!c.hidden && <ItemMenu item={item} comment={c} className="-mr-2.5 -mt-1.5" />}
               </li>
             );
           })}

@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useVisibleArea } from '@/features/finds/useVisibleArea';
 import { useWide } from '@/features/finds/useWide';
 import { BoardPage } from './BoardPage';
-import { itemPath } from './boardRoute';
+import { itemPath, newKind } from './boardRoute';
 import { T } from './boardText';
 import { canSeeBoard } from './boardAccess';
 import { ItemView } from './ItemView';
+import { NewItemForm } from './NewItemForm';
 import { useVote } from './useBoard';
 
 export function BoardScreen({ id }: { id: string }) {
@@ -19,7 +21,15 @@ export function BoardScreen({ id }: { id: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const { castVote, sheet } = useVote();
+  const form = newKind(id);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, [id]);
+
+  // Keeps the comment box above the phone keyboard.
+  useVisibleArea(({ top, height }) => {
+    if (!box.current) return;
+    box.current.style.top = `${top}px`;
+    box.current.style.height = `${height}px`;
+  });
 
   // Opened from a link there is nothing to go back to: the item leads to the list in Pesa.
   const back = () => {
@@ -28,7 +38,7 @@ export function BoardScreen({ id }: { id: string }) {
   };
 
   return (
-    <div ref={box} tabIndex={-1} className="fixed inset-0 z-50 h-[100dvh] bg-background outline-none">
+    <div ref={box} tabIndex={-1} className="fixed inset-x-0 top-0 z-50 h-[100dvh] bg-background shadow-[0_30dvh_hsl(var(--background)),0_60dvh_hsl(var(--background))] outline-none">
       {role === null ? (
         <div className="flex h-full flex-col items-center justify-center gap-3">
           <p role="status">{T.loading}</p>
@@ -44,7 +54,9 @@ export function BoardScreen({ id }: { id: string }) {
         <BoardPage key={id} start={id} filterOpen={filterOpen} onFilterOpen={setFilterOpen} onBack={back} />
       ) : (
         <>
-          <ItemView key={id} id={id} onBack={back} onVote={castVote} onMerged={(next) => navigate(itemPath(next), { replace: true })} />
+          {form
+            ? <NewItemForm key={form} kind={form} onBack={back} onSent={(next) => navigate(itemPath(next), { replace: true })} onOpen={(next) => navigate(itemPath(next))} onVote={castVote} />
+            : <ItemView key={id} id={id} onBack={back} onVote={castVote} onMerged={(next) => navigate(itemPath(next), { replace: true })} onDeleted={back} />}
           {sheet}
         </>
       )}

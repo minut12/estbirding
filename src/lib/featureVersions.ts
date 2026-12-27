@@ -769,6 +769,7 @@ export const FEATURES: readonly Feature[] = [
     name: 'Ideed ja vead',
     changes: [
       { date: '2026-12-27', ref: 'P226d', kind: 'major', text: 'Administraator n\u00e4eb Pesas ideede ja vigade lehte ning saab h\u00e4\u00e4letada. Teistele avaneb see peagi.' },
+      { date: '2026-12-27', ref: 'P226e', kind: 'minor', text: 'Saata saab ideid, veateateid kuni kolme pildiga ja kommentaare.' },
     ],
   },
   {

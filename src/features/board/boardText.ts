@@ -17,8 +17,10 @@ export const T = {
   clear: 'Eemalda filtrid',
   show: 'N\u00e4ita',
   noMatch: 'Selliste tingimustega ei leidnud midagi.',
-  noIdeas: 'Ideid veel ei ole.',
-  noBugs: 'Vigu ei ole teatatud.',
+  noIdeas: 'Mis v\u00f5iks EstBirdsis paremini olla?',
+  noIdeasText: 'Kirjuta oma idee. Teised saavad seda kommenteerida ja selle poolt h\u00e4\u00e4letada.',
+  noBugs: 'Vigu ei ole teatatud',
+  noBugsText: 'Kui midagi ei t\u00f6\u00f6ta, anna meile teada.',
   loading: 'Laadin\u2026',
   retry: 'Proovi uuesti',
   back: 'Tagasi',
@@ -38,9 +40,50 @@ export const T = {
   admin: 'Administraator',
   comments: 'Kommentaarid',
   noComments: 'Kommentaare veel ei ole.',
+  writeComment: 'Kirjuta kommentaar',
+  send: 'Saada',
+  sending: 'Saadan\u2026',
+  options: 'Valikud',
+  heading: 'Pealkiri',
+  similarText: 'Kui sama asi on juba siin, anna sellele oma h\u00e4\u00e4l.',
+  expectedAsk: 'Mida ootasid?',
+  photos: 'Pildid',
+  upTo: 'kuni 3',
+  addPhoto: 'Lisa pilt',
+  removePhoto: 'Eemalda pilt',
+  photosText: 'Pilte n\u00e4evad ainult sina ja administraatorid.',
+  auto: 'Rakendus lisab ise',
+  lastPage: 'Viimane leht',
+  autoText: 'Sinu asukohta ega e\u2011posti me ei lisa.',
+  publicText: 'Teksti ja sinu nime n\u00e4evad k\u00f5ik. \u00c4ra kirjuta kaitsealuse liigi ega pesa t\u00e4pset asukohta.',
+  titleShort: 'Pealkiri peab olema v\u00e4hemalt 3 m\u00e4rki.',
+  bodyMissing: 'Kirjuta, mis juhtus.',
+  report: 'Teata sobimatust sisust',
+  reported: 'Oled sellest teatanud',
+  reportDone: 'Ait\u00e4h, vaatame selle \u00fcle.',
+  delete: 'Kustuta',
+  cancel: 'Loobu',
+  deleted: 'Kustutatud.',
+  noUndo: 'Seda ei saa tagasi v\u00f5tta.',
+  openPhoto: 'Ava pilt suurelt',
+  closePhoto: 'Sulge pilt',
+  photosFailed: 'Pilte ei saanud laadida.',
+  photoAlt: 'Pilt veateatest',
 } as const;
 
 export const searchLabel = (kind: BoardKind): string => (kind === 'bug' ? 'Otsi vigade seast' : 'Otsi ideede seast');
+/** Texts that differ between ideas and bugs. */
+export const FORM: Readonly<Record<BoardKind, Readonly<Record<'open' | 'send' | 'sent' | 'similar' | 'body' | 'titleHint' | 'bodyHint' | 'ask' | 'gone', string>>>> = {
+  idea: {
+    open: 'Lisa idee', send: 'Saada idee', sent: 'Ait\u00e4h, idee on saadetud.', similar: 'Sarnased ideed', body: 'Kirjeldus', titleHint: '\u00dche lausega',
+    bodyHint: 'Mida see sulle annaks?', ask: 'Kas kustutada see idee?', gone: 'H\u00e4\u00e4led ja kommentaarid kustuvad ka.',
+  },
+  bug: {
+    open: 'Teata veast', send: 'Saada veateade', sent: 'Ait\u00e4h, veateade on saadetud.', similar: 'Sarnased vead', body: T.what, titleHint: 'N\u00e4iteks: kaart ei avane',
+    bodyHint: '', ask: 'Kas kustutada see veateade?', gone: 'H\u00e4\u00e4led, kommentaarid ja pildid kustuvad ka.',
+  },
+};
+export const ASK_COMMENT = 'Kas kustutada kommentaar?';
 export const mergedLabel = (kind: BoardKind): string => (kind === 'bug' ? '\u00dchendatud vead' : '\u00dchendatud ideed');
 
 const WORDS: Readonly<Record<BoardStatus, readonly [idea: string, bug: string]>> = {
@@ -99,10 +142,33 @@ export function pickItems(items: readonly BoardItem[], kind: BoardKind, filter: 
     .sort((a, b) => (sort === 'top' ? b.votes - a.votes : 0) || Date.parse(b.at) - Date.parse(a.at));
 }
 
+const COMMON = new Set(['v\u00f5iks', 'oleks', 'saaks', 'peaks', 'selle', 'kuidas', 'midagi', 'enam', 'liiga', 'k\u00f5ik', 'estbirds', 'estbirdsi']);
+const stems = (text: string): Set<string> =>
+  new Set(text.toLocaleLowerCase('et').split(/[^\p{L}\d]+/u).filter((w) => w.length > 3 && !COMMON.has(w)).map((w) => w.slice(0, 4)));
+/** At most three items of the same kind whose titles share word beginnings: "linnulaulu" finds "linnu h\u00e4\u00e4l". */
+export function similarItems(items: readonly BoardItem[], kind: BoardKind, title: string): BoardItem[] {
+  const mine = stems(title);
+  if (mine.size === 0) return [];
+  return items
+    .filter((i) => i.kind === kind && !i.hidden)
+    .map((item) => ({ item, same: [...stems(item.title)].filter((s) => mine.has(s)).length }))
+    .filter((x) => x.same > 0)
+    .sort((a, b) => b.same - a.same || b.item.votes - a.item.votes)
+    .slice(0, 3)
+    .map((x) => x.item);
+}
+
 const ERRORS: Readonly<Record<string, string>> = {
   blocked: 'Sinu kirjutamis\u00f5igus on peatatud.',
   nickname_missing: 'Vali k\u00f5igepealt nimi.',
   'no item': T.gone,
+  too_fast: 'Saadad liiga tihti. Oota veidi ja proovi uuesti.',
+  'bad photo': 'Pilti ei saanud lisada. Proovi uuesti.',
+  photo_upload: 'Pilti ei saanud \u00fcles laadida. Proovi uuesti.',
+  photo_read: 'Seda pilti ei saa avada. Vali m\u00f5ni teine.',
+  'bad item': 'Kontrolli teksti ja proovi uuesti.',
+  'bad comment': 'Kontrolli teksti ja proovi uuesti.',
+  has_merged: 'Siia on \u00fchendatud ka teiste omi. Kustutada saab ainult administraator.',
   'sign in required': 'Logi uuesti sisse.',
 };
 export const errorText = (e: unknown): string => ERRORS[(e as { code?: string } | null)?.code ?? ''] ?? '\u00dchendus katkes. Proovi uuesti.';

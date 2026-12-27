@@ -96,6 +96,7 @@ export const T = {
   unblockDone: 'Ta saab j\u00e4lle kirjutada.',
   byAuthor: 'Autor kustutas',
   reviewed: 'M\u00e4rgi vaadatuks',
+  unread: 'Midagi uut',
   onlyReported: 'Ainult teatatud',
   comesBack: 'Siia \u00fchendatud tulevad loendisse tagasi, kuid h\u00e4\u00e4lteta.',
 } as const;
@@ -117,6 +118,8 @@ export const MERGE: Readonly<Record<BoardKind, Readonly<Record<'pick' | 'ask', s
   idea: { pick: 'Vali idee, millega \u00fchendada', ask: 'Kas \u00fchendada need ideed?' },
   bug: { pick: 'Vali viga, millega \u00fchendada', ask: 'Kas \u00fchendada need vead?' },
 };
+/** The number on the row in Pesa. */
+export const newsText = (n: number): string => (n === 1 ? '1 uus' : `${n} uut`);
 export const reportsText = (n: number): string => `Teatatud: ${n}`;
 export const hiddenText = (hidden: 'admin' | 'author'): string => (hidden === 'author' ? T.byAuthor : T.hidden);
 export const mergedLabel = (kind: BoardKind): string => (kind === 'bug' ? '\u00dchendatud vead' : '\u00dchendatud ideed');
@@ -208,6 +211,7 @@ const ERRORS: Readonly<Record<string, string>> = {
   has_merged: 'Siia on \u00fchendatud ka teiste omi. Kustutada saab ainult administraator.',
   unchanged: 'See on vahepeal muutunud. Vaata uuesti \u00fcle.',
   'bad answer': 'Kontrolli teksti ja proovi uuesti.',
+  'is admin': 'Administraatorit ei saa blokeerida.',
   'bad merge': 'Neid ei saa \u00fchendada.',
   'admin only': 'Seda saab teha ainult administraator.',
   'sign in required': 'Logi uuesti sisse.',

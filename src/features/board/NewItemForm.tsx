@@ -12,7 +12,7 @@ import { addItem, uploadPhoto, type BoardItem, type BoardKind, type BoardTopic }
 import { errorText, FORM, similarItems, T, tierText, TOPICS, voteLabel } from './boardText';
 import { useBoard, useName, useRefresh } from './useBoard';
 
-type Draft = { title: string; body: string; expected: string; topic: BoardTopic; photos: readonly Blob[] };
+type Draft = { id: string; title: string; body: string; expected: string; topic: BoardTopic; photos: readonly Blob[] };
 const drafts = new Map<string, Draft>(); // by user and kind, until sent or the app is closed
 const uploaded = new WeakMap<Blob, string>(); // a second try does not upload a picture again
 
@@ -30,8 +30,9 @@ type NewItemFormProps = {
 export function NewItemForm({ kind, onBack, onSent, onOpen, onVote }: NewItemFormProps) {
   const { user, role } = useAuth();
   const draftKey = `${user?.id}:${kind}`;
-  const [draft, setDraft] = useState<Draft>(() => drafts.get(draftKey) ?? { title: '', body: '', expected: '', topic: lastPage().topic, photos: [] });
-  const change = (part: Partial<Draft>) => setDraft((old) => { const next = { ...old, ...part }; drafts.set(draftKey, next); return next; });
+  const [draft, setDraft] = useState<Draft>(() => drafts.get(draftKey) ?? { id: crypto.randomUUID(), title: '', body: '', expected: '', topic: lastPage().topic, photos: [] });
+  // Another text is another item, so it gets another id.
+  const change = (part: Partial<Draft>) => { const next = { ...draft, ...part, id: crypto.randomUUID() }; drafts.set(draftKey, next); setDraft(next); };
   const [problem, setProblem] = useState<{ field: 'title' | 'body'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false); // pictures are being prepared
@@ -58,7 +59,7 @@ export function NewItemForm({ kind, onBack, onSent, onOpen, onVote }: NewItemFor
         uploaded.set(photo, path);
         photos.push(path);
       }
-      const id = await addItem({ kind, title: draft.title.trim(), body: draft.body.trim(), expected: bug ? draft.expected.trim() : '', topic: draft.topic, info: bug ? info : {}, photos });
+      const id = await addItem({ id: draft.id, kind, title: draft.title.trim(), body: draft.body.trim(), expected: bug ? draft.expected.trim() : '', topic: draft.topic, info: bug ? info : {}, photos });
       toast.success(words.sent, { position: 'top-center' });
       void refresh(id);
       if (shown.current) onSent(id); // the user may have gone back meanwhile

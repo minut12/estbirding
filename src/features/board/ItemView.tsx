@@ -12,7 +12,7 @@ import { BugPhotos } from './BugPhotos';
 import { Composer } from './Composer';
 import { ItemMenu } from './ItemMenu';
 import { StatusChip } from './StatusChip';
-import { useAct, useItem } from './useBoard';
+import { useAct, useItem, useMarkRead } from './useBoard';
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const RED = 'font-semibold text-[#b3261e] dark:text-[#ff9d94]';
@@ -31,6 +31,7 @@ type ItemViewProps = {
 
 export function ItemView({ id, onBack, onVote, onMerged, onDeleted }: ItemViewProps) {
   const { data: item, error, isPending, refetch } = useItem(id);
+  useMarkRead(item);
   const target = item?.mergedInto;
   const end = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
@@ -79,7 +80,7 @@ function Content({ item, onVote }: { item: BoardDetail; onVote: (item: BoardItem
       {!!item.reports && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-muted py-1 pl-3.5 pr-1.5">
           <p className={RED}>{reportsText(item.reports)}</p>
-          <Button variant="ghost" className="min-h-11 font-semibold" onClick={() => { void act(() => clearReports(item.id), T.saved); }}>{T.reviewed}</Button>
+          <Button variant="ghost" className="min-h-11 font-semibold" onClick={() => { void act(() => clearReports(item.id, item.reports ?? 0), T.saved); }}>{T.reviewed}</Button>
         </div>
       )}
       <h1 className="text-[22px] font-bold leading-tight [overflow-wrap:anywhere] [text-wrap:balance]">{item.title}</h1>

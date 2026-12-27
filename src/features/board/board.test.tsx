@@ -77,7 +77,10 @@ beforeEach(() => {
     if (fn === 'board_answer') { const a = args as unknown as { p_status: BoardDetail['status']; p_answer: string }; if (fail) return { data: null, error: { message: fail } }; rows = rows.map((r) => (r.id === args.p_item ? { ...r, status: a.p_status, answer: a.p_answer || null } : r)); return { data: true, error: null }; }
     if (fn === 'board_hide') { rows = rows.map((r) => (r.id === args.p_item ? { ...r, hidden: (args as unknown as { p_hidden: boolean }).p_hidden ? 'admin' : null } : r)); return { data: true, error: null }; }
     if (fn === 'board_merge') { const m = args as unknown as { p_from: string; p_to: string }; rows = rows.map((r) => (r.id === m.p_from ? { ...r, mergedInto: m.p_to } : r)); return { data: true, error: null }; }
-    if (fn === 'board_reports_clear') { rows = rows.map((r) => ({ ...r, reports: 0 })); return { data: null, error: null }; }
+    if (fn === 'board_reports_clear') { rows = rows.map((r) => ({ ...r, reports: 0 })); return { data: true, error: null }; }
+    if (fn === 'board_news') return { data: rows.filter((r) => r.isNew || r.news).length, error: null };
+    if (fn === 'board_seen') { rows = rows.map((r) => ({ ...r, isNew: false })); return { data: null, error: null }; }
+    if (fn === 'board_read') { rows = rows.map((r) => (r.id === args.p_item ? { ...r, isNew: false, news: false } : r)); return { data: null, error: null }; }
     if (fn === 'board_block' || fn === 'find_unblock') return { data: true, error: null };
     if (fn === 'board_report') return { data: null, error: null };
     if (fn === 'board_delete') {
@@ -530,7 +533,7 @@ describe('admin tools', () => {
     click(/^Esimene/);
     fireEvent.click(await screen.findByRole('button', { name: 'M\u00e4rgi vaadatuks' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'M\u00e4rgi vaadatuks' })).toBeNull());
-    expect(calls('board_reports_clear')[0][1]).toEqual({ p_item: A });
+    expect(calls('board_reports_clear')[0][1]).toEqual({ p_item: A, p_count: 2 });
   });
   it('says what comes back when an item with merged ones is deleted', async () => {
     asAdmin({ merged: [{ id: B, title: 'Teine', body: '', name: 'Mari', reports: 0 }] });
@@ -558,5 +561,64 @@ describe('admin tools', () => {
     press(box, 'Salvesta');
     await waitFor(() => expect((within(box).getByRole('button', { name: 'Salvesta' }) as HTMLButtonElement).disabled).toBe(true));
     await waitFor(() => expect(calls('board_get').length).toBeGreaterThan(1));
+  });
+});
+
+describe('what is new', () => {
+  const dots = () => screen.queryAllByText(/^Midagi uut/).length;
+  it('counts on the row in Pesa, marks the rows, and goes away after reading', async () => {
+    rows = [detail({ isNew: true }), detail({ id: B, title: 'Teine', news: true })];
+    show();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Pesa' })[0]);
+    expect(await screen.findByText('2 uut')).toBeTruthy();
+    click(/^Ideed ja vead/);
+    await waitFor(() => expect(dots()).toBe(2));
+    await waitFor(() => expect(calls('board_seen')).toHaveLength(1));
+    await back();
+    expect(await screen.findByText('1 uus')).toBeTruthy(); // the new one was seen in the list, the comment was not read
+    click(/^Ideed ja vead/);
+    click(/^Midagi uut: Teine/);
+    await waitFor(() => expect(calls('board_read')[0]?.[1]).toEqual({ p_item: B }));
+    await back();
+    await waitFor(() => expect(dots()).toBe(0));
+    await back();
+    await waitFor(() => expect(screen.queryByText(/^\d+ uu/)).toBeNull());
+  });
+  it('is not asked for people who do not see the board', async () => {
+    auth.role = 'user_level_1';
+    show();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Pesa' })[0]);
+    await screen.findByRole('heading', { name: 'Pesa' });
+    expect(calls('board_news')).toHaveLength(0);
+  });
+  it('a hidden item is not marked as read', async () => {
+    rows = [detail({ hidden: 'admin', reports: 0 })];
+    window.history.replaceState(null, '', `/ideed/${A}`);
+    show();
+    await screen.findByRole('heading', { name: 'Esimene' });
+    expect(calls('board_read')).toHaveLength(0);
+  });
+});
+
+describe('the answer of the server is lost', () => {
+  it('sends the same id again, and a new one after the text changed', async () => {
+    fail = 'fetch failed';
+    show();
+    await openList();
+    click('Lisa idee');
+    fireEvent.change(await screen.findByLabelText('Pealkiri'), { target: { value: 'Kadunud vastus' } });
+    for (const n of [1, 2]) {
+      click('Saada idee');
+      await waitFor(() => expect(calls('board_add')).toHaveLength(n));
+      await screen.findByRole('button', { name: 'Saada idee' });
+    }
+    fireEvent.change(screen.getByLabelText('Pealkiri'), { target: { value: 'Teine tekst' } });
+    fail = null;
+    click('Saada idee');
+    await screen.findByRole('heading', { name: 'Teine tekst' });
+    const ids = calls('board_add').map((c) => c[1].p_id);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 });

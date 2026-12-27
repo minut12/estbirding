@@ -11,7 +11,7 @@ import { itemPath, NEW_PATHS, newKind } from './boardRoute';
 import { errorText, T } from './boardText';
 import { ItemView } from './ItemView';
 import { NewItemForm } from './NewItemForm';
-import { useBoard, useVote } from './useBoard';
+import { useBoard, useListSeen, useVote } from './useBoard';
 
 type BoardPageProps = {
   /** Opened from a link to this item, or to a form. */
@@ -26,6 +26,7 @@ export function BoardPage({ start, filterOpen, onFilterOpen, onBack }: BoardPage
   const wide = useWide();
   const { data: board, error, refetch } = useBoard();
   const { castVote, sheet } = useVote();
+  useListSeen(!!board);
   const [picked, setPicked] = useState<string | undefined>(start); // an item, or a form (NEW_PATHS)
   const [chosenKind, setKind] = useState<BoardKind>();
   const form = picked ? newKind(picked) : null;

@@ -1,12 +1,12 @@
 // src/features/pesa/PesaTab.tsx
 // P218c/P218d: Pesa, the user's own corner: Pesakast (Premium), Minu liigid maakonniti (Premium) and Seaded.
 import { useState } from 'react';
-import { ChevronRight, MessageCirclePlus, Settings } from 'lucide-react';
+import { ChevronRight, Settings } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import { canSeeBoard } from '@/features/board/boardAccess';
 import { BoardPage } from '@/features/board/BoardPage';
-import { T as BOARD } from '@/features/board/boardText';
+import { BoardRow } from '@/features/board/BoardRow';
 import SettingsTab from '@/features/settings/SettingsTab';
 import { Bar, eggSprite, Picture, type Sprite } from './PesakastArt';
 import { Counties } from './Counties';
@@ -134,18 +134,7 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
-        {board && (
-          <button type="button" onClick={() => onNavigate('ideed')} className={ROW}>
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-accent text-primary">
-              <MessageCirclePlus className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[17px] font-semibold">{BOARD.title}</span>
-              <span className="mt-0.5 block text-sm text-muted-foreground">{BOARD.hubLine}</span>
-            </span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
-        )}
+        {board && <BoardRow className={ROW} onOpen={() => onNavigate('ideed')} />}
         <button
           type="button"
           onClick={() => onNavigate('seaded')}

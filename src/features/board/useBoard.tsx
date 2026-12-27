@@ -1,17 +1,46 @@
 // src/features/board/useBoard.tsx
 // P226d: the board, one item, and voting. A vote shows at once and is taken back when the database refuses it.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { NicknameSheet } from '@/features/finds/NicknameSheet';
-import { BoardError, getBoard, getItem, vote, type Board, type BoardDetail, type BoardItem } from './boardApi';
+import { BoardError, getBoard, getItem, getNews, markListSeen, markRead, vote, type Board, type BoardDetail, type BoardItem } from './boardApi';
 import { errorText } from './boardText';
 
 const BOARD = ['board'] as const;
+const NEWS = ['board-news'] as const;
 const itemKey = (id: string) => ['board-item', id] as const;
 
 export const useBoard = () => useQuery({ queryKey: BOARD, queryFn: getBoard, staleTime: 30_000 });
 export const useItem = (id: string) => useQuery({ queryKey: itemKey(id), queryFn: () => getItem(id), staleTime: 15_000 });
+
+/** The number for the row in Pesa. 0 while it is not known: a missing number must not look like news. */
+export const useNews = (): number => useQuery({ queryKey: NEWS, queryFn: getNews, staleTime: 30_000 }).data ?? 0;
+
+/** The list was opened: what is in it now is no longer new. The dots stay until the list is closed or loads again. */
+export function useListSeen(ready: boolean): void {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!ready) return;
+    let seen = false;
+    markListSeen().then(() => { seen = true; return client.invalidateQueries({ queryKey: NEWS }); }, () => {}); // next time then
+    return () => { if (seen) client.setQueryData<Board>(BOARD, (old) => old && { ...old, items: old.items.map((i) => ({ ...i, isNew: false })) }); };
+  }, [ready, client]);
+}
+
+/** An item is open: it is read up to what it shows now. */
+export function useMarkRead(item: BoardDetail | null | undefined): void {
+  const client = useQueryClient();
+  const id = item && !item.hidden && !item.mergedInto ? item.id : null;
+  const shown = item && [item.status, item.answerAt, item.thread.at(-1)?.id].join();
+  useEffect(() => {
+    if (!id) return;
+    markRead(id).then(() => {
+      client.setQueryData<Board>(BOARD, (old) => old && { ...old, items: old.items.map((i) => (i.id === id ? { ...i, isNew: false, news: false } : i)) });
+      return client.invalidateQueries({ queryKey: NEWS });
+    }, () => {}); // stays unread
+  }, [id, shown, client]);
+}
 
 /** Asks for a chat name when the database wants one, then does the job again. `sheet` has to be on the page. */
 export function useName(): { readonly askName: (again: () => void) => void; readonly sheet: ReactNode } {

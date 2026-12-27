@@ -771,6 +771,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-27', ref: 'P226d', kind: 'major', text: 'Administraator n\u00e4eb Pesas ideede ja vigade lehte ning saab h\u00e4\u00e4letada. Teistele avaneb see peagi.' },
       { date: '2026-12-27', ref: 'P226e', kind: 'minor', text: 'Saata saab ideid, veateateid kuni kolme pildiga ja kommentaare.' },
       { date: '2026-12-27', ref: 'P226f', kind: 'minor', text: 'Administraator saab vastata, olekut muuta ning ideid ja vigu \u00fchendada, peita ja kustutada.' },
+      { date: '2026-12-27', ref: 'P226g', kind: 'minor', text: 'Telefoni tuleb teade, kui sinu idee v\u00f5i veateade saab vastuse, uue oleku v\u00f5i kommentaari. Pesas on n\u00e4ha, mitu uut asja on.' },
     ],
   },
   {

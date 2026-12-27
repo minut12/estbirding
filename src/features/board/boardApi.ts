@@ -23,6 +23,10 @@ export type BoardItem = {
   readonly votes: number;
   readonly voted: boolean;
   readonly comments: number;
+  /** Sent by somebody else since I last looked at the list. */
+  readonly isNew?: boolean;
+  /** A comment, status or answer by somebody else since I last opened an item of mine, or one I commented on. */
+  readonly news?: boolean;
   /** Admin only. */
   readonly hidden?: 'admin' | 'author' | null;
   /** Admin only: the author can't write any more. */
@@ -73,7 +77,7 @@ export class BoardError extends Error {
   }
 }
 
-const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast', 'bad photo', 'bad item', 'bad comment', 'has_merged', 'bad merge', 'bad answer'] as const;
+const CODES = ['sign in required', 'admin only', 'nickname_missing', 'nickname_invalid', 'nickname_taken', 'blocked', 'no item', 'too_fast', 'bad photo', 'bad item', 'bad comment', 'has_merged', 'bad merge', 'bad answer', 'is admin'] as const;
 
 // board_* functions are not in the generated Database types.
 const db = supabase as unknown as SupabaseClient;
@@ -96,8 +100,15 @@ export const vote = (id: string, on: boolean): Promise<number> => call('board_vo
 /** The same name as in the find chat, also for Tase 1. */
 export const setBoardNickname = (name: string): Promise<string> => call('board_set_nickname', { p_name: name });
 
+/** How many items have something new for me. */
+export const getNews = (): Promise<number> => call('board_news');
+export const markListSeen = (): Promise<null> => call('board_seen');
+export const markRead = (id: string): Promise<null> => call('board_read', { p_item: id });
+
 export type AppInfo = { readonly version: string; readonly page: string; readonly device: string };
 export type NewItem = {
+  /** Made by the app: sending the same id again returns the item that is already there. */
+  readonly id: string;
   readonly kind: BoardKind;
   readonly title: string;
   readonly body: string;
@@ -109,7 +120,7 @@ export type NewItem = {
 };
 /** Returns the id of the new item. */
 export const addItem = (i: NewItem): Promise<string> =>
-  call('board_add', { p_kind: i.kind, p_title: i.title, p_body: i.body, p_expected: i.expected, p_topic: i.topic, p_info: i.info, p_photos: i.photos });
+  call('board_add', { p_kind: i.kind, p_title: i.title, p_body: i.body, p_expected: i.expected, p_topic: i.topic, p_info: i.info, p_photos: i.photos, p_id: i.id });
 export const addComment = (id: string, body: string): Promise<number> => call('board_comment', { p_item: id, p_body: body });
 /** An item, or one of its comments. */
 export const report = (id: string, comment: number | null): Promise<null> => call('board_report', { p_item: id, p_comment: comment });
@@ -125,7 +136,8 @@ export const mergeItem = (from: string, to: string): Promise<boolean> => call('b
 /** The author of an item or of one of its comments, here and in the find chat. */
 export const blockAuthor = (id: string, comment: number | null): Promise<boolean> => call('board_block', { p_item: id, p_comment: comment });
 export const unblockAuthor = (nickname: string): Promise<boolean> => call('find_unblock', { p_nickname: nickname });
-export const clearReports = (id: string): Promise<null> => call('board_reports_clear', { p_item: id });
+/** false when there are other reports than the admin saw. */
+export const clearReports = (id: string, seen: number): Promise<boolean> => call('board_reports_clear', { p_item: id, p_count: seen });
 
 const BUCKET = 'board-photos';
 /** Returns the path that board_add takes. A picture that is never sent is deleted by the server. */

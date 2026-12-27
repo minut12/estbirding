@@ -97,7 +97,7 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew
                   <span className="text-base font-bold leading-none tabular-nums">{item.votes}</span>
                 </button>
                 <button type="button" aria-current={selected === item.id || undefined} onClick={() => onOpen(item.id)} className={cn('min-w-0 flex-1 rounded-md pl-2.5 text-left', FOCUS)}>
-                  <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">{item.title}</span>
+                  <span className="block text-base font-semibold leading-snug [overflow-wrap:anywhere]">{(item.isNew || item.news) && <><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-primary align-baseline" aria-hidden="true" /><span className="sr-only">{T.unread}: </span></>}{item.title}</span>
                   {item.body && <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-foreground/75 [overflow-wrap:anywhere]">{item.body}</span>}
                   <span className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-foreground/75">
                     <StatusChip item={item} />

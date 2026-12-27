@@ -185,7 +185,9 @@ export const T = {
   seasons: 'Neli aastaaega',
   seasonNames: { talv: 'Talv', kevad: 'Kevad', suvi: 'Suvi', sygis: 'S\u00fcgis' },
   lookNow: 'Otsi praegu',
-  lookNowText: 'Neid haruldusi sul veel ei ole, aga just sel ajal on neid Eestis varem n\u00e4htud. Ribad n\u00e4itavad, mitmel viimasest k\u00fcmnest aastast.',
+  lookNowText: 'Neid haruldusi pole sa veel n\u00e4inud, aga Eestis v\u00f5ib neid praegu kohata. Kuup\u00e4evad n\u00e4itavad, millal neid l\u00e4hima kuu jooksul k\u00f5ige sagedamini n\u00e4hakse.',
+  mostSeen: 'K\u00f5ige rohkem n\u00e4htud',
+  bestMonth: 'Aasta parim kuu on',
   lookLoading: 'Vaatame, keda praegu otsida \u2026',
   rarityFound: ['haruldus leitud', 'haruldust leitud'],
   notFound: 'veel leidmata',
@@ -414,8 +416,7 @@ export function missedText(year: number, over: boolean, left: number): string {
   return left > 60 ? text : left > 0 ? `${text} Aasta l\u00f5puni on ${amount(left, 'paevad')}.` : `${text} T\u00e4na on aasta viimane p\u00e4ev.`;
 }
 export const yearDaysText = (year: number, days: number) => `${year}. aastal ${onDaysText(days)}`;
-export const mostlyIn = (county: string) => `K\u00f5ige rohkem ${countyName(county)}l`;
-export const yearsOfTen = (n: number) => `${n} aastal k\u00fcmnest`;
+export const mostlyIn = (county: string) => `K\u00f5ige sagedamini ${countyName(county)}l`;
 export const newSpeciesUnit = (n: number) => (n === 1 ? 'uus liik' : 'uut liiki');
 export const newThisYearUnit = (n: number) => (n === 1 ? 'uus sel aastal' : 'uut sel aastal');
 export const seenUnit = (n: number) => (n === 1 ? 'liik n\u00e4htud' : 'liiki n\u00e4htud');
@@ -433,6 +434,14 @@ export const whenWhere = (r: Rarity) => [dateText(r.date), r.county && countyNam
 /** A short name under a bar. */
 const SHORT_MONTHS = ['jaan', 'veebr', 'm\u00e4rts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'];
 export const shortMonth = (month: number) => SHORT_MONTHS[month - 1];
+export const plainMonth = (month: number) => MONTHS[month - 1];
+/** "29. dets \u2013 7. jaan", "11.\u201320. jaan" or one day */
+export function shortRange(from: string, to: string): string {
+  const day = (iso: string) => `${Number(parts(iso)[2])}.`;
+  const full = (iso: string) => `${day(iso)}\u00a0${shortMonth(Number(parts(iso)[1]))}`;
+  if (from === to) return full(from);
+  return from.slice(0, 7) === to.slice(0, 7) ? `${day(from)}\u2013${full(to)}` : `${full(from)} \u2013 ${full(to)}`;
+}
 export const WEEKDAY_LETTERS = ['E', 'T', 'K', 'N', 'R', 'L', 'P'] as const;
 /** "8. m\u00e4rts" */
 export const dayMonth = (iso: string) => `${Number(parts(iso)[2])}. ${MONTHS[Number(parts(iso)[1]) - 1]}`;

@@ -1,14 +1,35 @@
 // src/features/pesa/RarityHunt.tsx
-// P218n: Haruldused: which missing rarities turn up at this time of the year, and the finds on a shelf by year.
+// P218n/P218p: Haruldused: which missing rarities turn up at this time of the year, and the finds on a shelf by year.
 import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { ListNote } from './BirdGrid';
 import { fetchTargets, type PesakastData, type Rarity } from './pesakastData';
-import { mostlyIn, T, yearsOfTen } from './pesakastTexts';
+import { monthsLabel, MONTH_LETTERS, mostlyIn, plainMonth, shortRange, T } from './pesakastTexts';
 import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
-import { todayIso } from './yearMath';
+import { monthsAhead, todayIso } from './yearMath';
+
+/** The sighting days of the whole year as small bars: gold = the best month, cream = the weeks ahead. */
+function YearBars({ months }: { months: readonly number[] }) {
+  const most = Math.max(...months);
+  const best = months.indexOf(most);
+  const ahead = monthsAhead(todayIso());
+  if (most === 0) return null;
+  return (
+    <>
+      <span role="img" aria-label={monthsLabel(months)} className="mt-2.5 grid max-w-[210px] grid-cols-12 items-end gap-0.5">
+        {months.map((n, i) => (
+          <span key={i} className="flex flex-col items-center">
+            <span className="w-full shadow-[0_0_0_1px_#0f0905]" style={{ height: Math.max(2, (n / most) * 30), background: i === best ? '#ffd34d' : ahead.has(i + 1) ? '#ffeec9' : '#8a6a4c' }} />
+            <span className={`mt-1 text-[10px] leading-none ${ahead.has(i + 1) ? 'font-bold text-[#ffeec9]' : 'text-[#f0d8ac]'}`}>{MONTH_LETTERS[i]}</span>
+          </span>
+        ))}
+      </span>
+      <span className="mt-2 text-[13px] leading-snug text-[#f0d8ac]">{T.bestMonth} <b className="text-[#ffd34d]">{plainMonth(best + 1)}</b></span>
+    </>
+  );
+}
 
 /** Rarities the user lacks that others have seen in these weeks of the last ten years. Asked only when the whole history is known. */
 export function LookNow({ data }: { data: PesakastData }) {
@@ -24,16 +45,14 @@ export function LookNow({ data }: { data: PesakastData }) {
       {targets && <p className="mt-1.5 max-w-[68ch] text-[15px] leading-snug text-[#cfe0d3]">{T.lookNowText}</p>}
       {!targets && <ListNote failed={isLoadingError} loading={T.lookLoading} problem={T.hubFailed} onRetry={() => { void refetch(); }} />}
       <ul className="mt-3.5 grid gap-[11px] min-[720px]:grid-cols-3 min-[1000px]:grid-cols-6">
-        {(targets ?? []).map(({ name, years, county }) => (
+        {(targets ?? []).map(({ name, county, from, to, months }) => (
           <li key={name} className="pk-wood pk-target">
             <MarkedPhoto level={levelOf(name)} src={avatars[name]} frame="#7b6148" />
             <span className="flex min-w-0 flex-col">
               <b className="hyphens-auto break-words text-[16px] leading-tight">{name}<RarityText level={levelOf(name)} /></b>
-              {county && <span className="mt-1 text-[14px] leading-snug text-[#f0d8ac]">{mostlyIn(county)}</span>}
-              <span aria-hidden="true" className="mt-2.5 flex max-w-[190px] gap-[3px]">
-                {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-[9px] flex-1 shadow-[0_0_0_1px_#0f0905]" style={{ background: i < years ? '#7fe6cd' : '#1c110a' }} />)}
-              </span>
-              <span className="mt-2 text-[13px] text-[#7fe6cd]">{yearsOfTen(years)}</span>
+              {from && to && <span className="mt-1.5 text-[13px] leading-snug text-[#f0d8ac]">{T.mostSeen}<b className="mt-0.5 block text-[16px] text-[#ffeec9]">{shortRange(from, to)}</b></span>}
+              {county && <span className="mt-1 text-[13px] leading-snug text-[#f0d8ac]">{mostlyIn(county)}</span>}
+              {months && <YearBars months={months} />}
             </span>
           </li>
         ))}

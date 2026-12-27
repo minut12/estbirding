@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
 import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, plainName, rangeText, missedText, raceText, raceTitle, tileName } from './pesakastTexts';
-import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, raceOf, todayIso, weekdayOf } from './yearMath';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, plainName, rangeText, missedText, raceText, raceTitle, shortRange, tileName } from './pesakastTexts';
+import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, monthsAhead, raceOf, todayIso, weekdayOf } from './yearMath';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -230,6 +230,13 @@ describe('the yearly sheets', () => {
     expect(milestones(race, 50)).toEqual([{ date: '2026-03-08', n: 25 }]);
     expect(biggestDays(race).map((d) => d.n)).toEqual([28, 16, 11]);
   });
+  it('writes the dates to look for a bird', () => {
+    expect(shortRange('2026-12-29', '2027-01-07')).toBe('29.\u00a0dets \u2013 7.\u00a0jaan');
+    expect(shortRange('2027-01-11', '2027-01-20')).toBe('11.\u201320.\u00a0jaan');
+    expect(shortRange('2027-05-01', '2027-05-01')).toBe('1.\u00a0mai');
+    expect([...monthsAhead('2026-12-27')]).toEqual([12, 1]);
+    expect([...monthsAhead('2027-01-31')]).toEqual([1, 2, 3]);
+  });
   it('calls a month missed only when it is over', () => {
     const months = [1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const earlier = [{ year: 2024, months: [0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, { year: 2025, months: [0, 7, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0] }, { year: 2027, months: Array(12).fill(50) }];
@@ -250,7 +257,7 @@ describe('Pesakast page', () => {
     server = sample();
     story = STORY;
     details = YEAR;
-    targets = [{ name: 'Kr\u00fc\u00fcsel', years: 10, county: 'Saare maakond' }, { name: 'J\u00e4\u00e4kajakas', years: 4, county: null }];
+    targets = [{ name: 'Kr\u00fc\u00fcsel', years: 10, county: 'Saare maakond', from: '2026-12-27', to: '2027-01-05', months: [30, 10, 49, 95, 127, 61, 77, 61, 46, 118, 56, 21] }, { name: 'J\u00e4\u00e4kajakas', years: 4, county: null, from: null, to: null }];
     openMap.mockReset();
     h.save.mockReset().mockResolvedValue('account');
     h.rpc.mockReset().mockImplementation(async (fn: string, args: { p_id?: string; p_period: number; p_level: number }) => {
@@ -910,9 +917,11 @@ describe('Pesakast page', () => {
     await openPage();
     fireEvent.click(await button('Haruldused'));
     expect(await screen.findByText('Kr\u00fc\u00fcsel')).toBeTruthy();
-    expect(screen.getByText('K\u00f5ige rohkem Saaremaal')).toBeTruthy();
-    expect(screen.getByText('10 aastal k\u00fcmnest')).toBeTruthy();
-    expect(screen.getByText('4 aastal k\u00fcmnest')).toBeTruthy();
+    expect(screen.getByText('K\u00f5ige sagedamini Saaremaal')).toBeTruthy();
+    expect(screen.getAllByText('K\u00f5ige rohkem n\u00e4htud')).toHaveLength(1);
+    expect(screen.getByText('27. dets \u2013 5. jaan')).toBeTruthy();
+    expect(screen.getByText('mai')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /^jaanuar 30/ })).toBeTruthy();
     expect(screen.getAllByText('haruldust leitud')).toHaveLength(1);
     const shelf = screen.getByRole('heading', { name: 'Harulduste riiul' }).closest('section')!;
     expect(within(shelf).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Halltsiitsitaja2024', '\u20132025', '1Veetallaja2026']);

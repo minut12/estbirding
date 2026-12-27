@@ -201,8 +201,9 @@ export async function fetchYear(year: number): Promise<YearDetails> {
   return data as YearDetails;
 }
 
-/** A rarity the user lacks: in how many of the last ten years it was seen in Estonia within 30 days from today, and where most. */
-export type Target = { name: string; years: number; county: string | null };
+/** A rarity the user lacks that was seen in Estonia within 30 days from today in the last ten years: the best ten days ahead (from, to),
+ * where most, and the sighting days in each month of the year (12 numbers). Without dates when nothing stands out; an older server sends neither. */
+export type Target = { name: string; years: number; county: string | null; from?: string | null; to?: string | null; months?: number[] };
 export async function fetchTargets(): Promise<Target[]> {
   const { data, error } = await rpc('get_pesakast_targets');
   if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');

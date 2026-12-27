@@ -48,6 +48,8 @@ export function lastDay(year: number, over: boolean, today = todayIso()): string
 const DAY_MS = 86_400_000;
 const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
 const isoOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+/** The months from that day to 30 days later, 1 to 12. */
+export const monthsAhead = (iso: string) => new Set([0, 15, 30].map((n) => Number(isoOf(dayNumber(iso) + n).slice(5, 7))));
 export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
 /** 0 = Monday */
 export const weekdayOf = (iso: string) => (dayNumber(iso) + 3) % 7;

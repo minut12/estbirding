@@ -124,6 +124,21 @@ export const T = {
   mayByYear: 'Mai aastate kaupa',
   yearRarest: 'Aasta k\u00f5ige haruldasem',
   rarityYear: 'Sinu harulduste aasta',
+  yourTitle: 'Sinu tiitel',
+  titleText: 'Iga tase viib sind edasi. Koos uue tiitliga saab k\u00fcbar uue sule.',
+  titleYear: 'Aastavahetusel tiitel ei kao: aasta saavutustest loeb sinu parim aasta.',
+  titleHere: 'Siin oled praegu',
+  titleGot: 'K\u00e4es',
+  titleTop: 'K\u00f5rgeim tiitel on k\u00e4es',
+  mostBirds: 'Keda k\u00f5ige rohkem',
+  birdsMove: 'Millal linnud liiguvad',
+  birdsMoveText: 'Linde kuude kaupa, k\u00f5ik aastad kokku.',
+  birdMonths: 'Linde kuude kaupa',
+  perRecord: '\u00fches vaatluses keskmiselt',
+  whoWasThere: 'Kes sel p\u00e4eval olid',
+  otherBigDays: 'Teised suured p\u00e4evad',
+  yearCrowds: 'Aasta suurimad hulgad',
+  onBestDay: 'parimal p\u00e4eval',
   claim: 'V\u00f5ta vastu',
   claimAll: 'V\u00f5ta k\u00f5ik vastu',
   eggReady: 'Muna on valmis!',
@@ -211,6 +226,7 @@ export const T = {
 } as const;
 
 const SPECIES: Unit = ['liik', 'liiki'];
+const BIRDS: Unit = ['lind', 'lindu'];
 const DAYS: Unit = ['p\u00e4ev', 'p\u00e4eva'];
 type Unit = readonly [one: string, many: string];
 
@@ -220,6 +236,9 @@ const INFO: Record<AchievementId, { name: string; unit: Unit; text: string }> = 
   vaatlused: { name: 'Vaatlused kokku', unit: ['vaatlus', 'vaatlust'], text: 'K\u00f5ik sinu linnuvaatlused Elurikkuses.' },
   paevad: { name: 'Vaatlus\u00adp\u00e4evad', unit: DAYS, text: 'Mitmel p\u00e4eval oled vaatlusi kirja pannud.' },
   yhelpaeval: { name: 'Liigid \u00fchel p\u00e4eval', unit: SPECIES, text: 'K\u00f5ige rohkem liike \u00fche p\u00e4evaga.' },
+  isendid: { name: 'Linde kokku', unit: BIRDS, text: 'K\u00f5ik linnud, keda oled Elurikkusesse kirja pannud.' },
+  isendipaev: { name: 'Linde \u00fchel p\u00e4eval', unit: BIRDS, text: 'K\u00f5ige rohkem linde \u00fche p\u00e4evaga.' },
+  aastaisendid: { name: 'Linde aastas', unit: BIRDS, text: 'K\u00f5ik linnud, keda sel aastal kirja panid.' },
   maakonnas: { name: 'Liigid \u00fches maakonnas', unit: SPECIES, text: 'K\u00f5ige rohkem liike \u00fches maakonnas.' },
   ringreis: { name: 'Ringreis Eestis', unit: ['maakond', 'maakonda'], text: 'Mitmes maakonnas oled linde vaadelnud.' },
   aastad: { name: 'Aastaid j\u00e4rjest', unit: ['aasta', 'aastat'], text: 'Mitu aastat j\u00e4rjest oled vaatlusi teinud.' },
@@ -273,7 +292,9 @@ export const tileName = (id: AchievementId) => INFO[id].name;
 /** Without the soft break. */
 export const plainName = (id: AchievementId) => INFO[id].name.replace('\u00ad', '');
 export const fullName = (a: Achievement) => plainName(a.id) + (a.period ? ` ${a.period}` : '');
-export const amount = (n: number, id: AchievementId) => `${n} ${INFO[id].unit[n === 1 ? 0 : 1]}`;
+/** "8 717": thousands apart */
+export const num = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+export const amount = (n: number, id: AchievementId) => `${num(n)} ${INFO[id].unit[n === 1 ? 0 : 1]}`;
 export const levelsText = (got: number, all: number) => `${got}/${all} taset`;
 export const eggsText = (n: number) =>
   n === 0 ? T.allHatched : n === 1 ? '\u00dcks muna on valmis kooruma' : `${n} muna on valmis kooruma`;
@@ -290,7 +311,7 @@ export function levelStatus(a: Achievement, level: number, year: number): { text
   if (level <= a.shown) return { text: 'K\u00e4es', tone: 'got' };
   if (level <= a.earned) return a.waiting ? { text: T.eggWaiting, tone: 'egg' } : { text: 'T\u00e4is', tone: 'got' };
   if (a.period && a.period < year) return { text: 'J\u00e4i saamata', tone: 'left' };
-  return { text: `Puudu ${a.levels[level - 1] - a.value}`, tone: 'left' };
+  return { text: `Puudu ${num(a.levels[level - 1] - a.value)}`, tone: 'left' };
 }
 
 export function describe(d: PesakastData, a: Achievement): string {
@@ -461,3 +482,12 @@ export const totalSpeciesUnit = (n: number, over: boolean) => `${amount(n, 'liig
 export const newestText = (n: number | undefined, date: string) => [n && `${lifeNumberText(n)}.`, `${dateText(date)}.`].filter(Boolean).join(' ');
 export const rarityStepText = (county: string | null | undefined, first: boolean) => [county && `${countyName(county)}.`, first && `${T.firstEver}.`].filter(Boolean).join(' ');
 export const dayLabel = (iso: string, n: number) => `${dayMonth(iso)}: ${speciesText(n)}`;
+/** The titles of RANKS, and "up to" each of them. */
+export const RANK_NAMES = ['Algaja', 'Linnus\u00f5ber', 'Linnuvaatleja', 'Kogenud vaatleja', 'Linnutundja', 'Meister', 'Suurmeister', 'Legend'] as const;
+const UP_TO_RANK = ['Algajani', 'Linnus\u00f5brani', 'Linnuvaatlejani', 'Kogenud vaatlejani', 'Linnutundjani', 'Meistrini', 'Suurmeistrini', 'Legendini'];
+/** "Meistrini 4" */
+export const toRankText = (rank: number, left: number) => `${UP_TO_RANK[rank]} ${left}`;
+export const levelsLeftText = (n: number) => `Puudu ${n} ${n === 1 ? 'tase' : 'taset'}`;
+/** One of the numbers on top of Pesakast. */
+export const statText = (n: number, id: AchievementId) =>
+  id === 'liigid' ? seenUnit(n) : id === 'isendid' ? `${unitText(n, id)} kokku` : id === 'haruldused' ? rarityUnit(n) : n === 1 ? 'vaatlusp\u00e4ev' : 'vaatlusp\u00e4eva';

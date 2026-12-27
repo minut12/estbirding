@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
-import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rarestBirds, rarestFirst, totals, waitingEggs, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, plainName, rangeText, missedText, raceText, raceTitle, shortRange, tileName } from './pesakastTexts';
+import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rankOf, RANKS, rarestBirds, rarestFirst, totals, waitingEggs, type BirdCounts, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, num, plainName, rangeText, RANK_NAMES, missedText, raceText, raceTitle, shortRange, tileName } from './pesakastTexts';
 import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, monthsAhead, raceOf, todayIso, weekdayOf } from './yearMath';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
@@ -54,6 +54,7 @@ const sample = (over: Partial<PesakastData> = {}): PesakastData => ({
   notes: { bestDay: '2022-04-09', topCounty: 'Tartu maakond', flock: 'Sookurg', favourite: 'Hiireviu' },
   records: 986, updatedAt: '2026-12-24T18:00:00Z', partial: false, claims: [], ...over,
 });
+const yearlyDefs = ['aastaliigid', 'aastapaevad', 'uued', 'mai', 'kuud', 'harulaastas'].map((id) => ({ id, yearly: true, levels: id === 'kuud' ? [3, 6, 9, 12] : [1, 5, 15, 25] }));
 const claim = (id: string, level: number, period = 0): Claim => ({ id, level, period });
 const eggs = (d: PesakastData) => waitingEggs(d).map((a) => `${a.id}:${a.period}:${a.earned}`);
 
@@ -203,6 +204,12 @@ const COUNTS = {
   ],
   error: null as { message: string } | null,
 };
+const BIRDS: BirdCounts = {
+  birds: 8717, records: 991, months: [931, 286, 1280, 1635, 551, 49, 168, 497, 796, 1759, 443, 322],
+  species: [{ name: 'Sookurg', n: 617, times: 21 }, { name: 'Vares', n: 507, times: 1 }],
+  days: [{ date: '2021-01-30', n: 621, species: 6, counties: ['Tartu maakond'] }, { date: '2020-10-03', n: 575, species: 7, counties: [] }],
+  dayBirds: [{ name: 'K\u00fcnnivares', n: 50 }],
+};
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const back = () => act(async () => { window.history.back(); await new Promise((r) => setTimeout(r, 30)); });
 const counties = () => screen.getAllByRole('button', { name: /maa\s*\d+/ }).map((b) => b.textContent);
@@ -211,7 +218,24 @@ let server: PesakastData;
 let story: Story | null = null;
 let details: YearDetails | null = null;
 let targets: Target[] = [];
+let birds: BirdCounts | null = null;
 let user = 0;
+
+describe('titles', () => {
+  it('keeps the title at New Year: the best year counts', () => {
+    const claims = [claim('liigid', 3), claim('uued', 3, 2026), claim('kuud', 2, 2026)];
+    expect(totals(sample({ claims }))).toEqual({ got: 8, all: 20 });
+    expect(totals(sample({ claims, year: 2027 }))).toEqual({ got: 8, all: 20 });
+    expect(totals(sample({ claims: [...claims, claim('uued', 4, 2027), claim('kuud', 4, 2027)], year: 2027 }))).toEqual({ got: 11, all: 20 });
+  });
+  it('gives a title from the first level on', () => {
+    expect([0, 14, 15, 99, 126, 130, 189, 190, 200].map((n) => RANK_NAMES[rankOf(n)])).toEqual(['Algaja', 'Algaja', 'Linnus\u00f5ber', 'Kogenud vaatleja', 'Linnutundja', 'Meister', 'Suurmeister', 'Legend', 'Legend']);
+    expect(RANK_NAMES).toHaveLength(RANKS.length);
+  });
+  it('writes thousands apart', () => {
+    expect([0, 999, 1000, 8717, 200000, 1234567].map(num)).toEqual(['0', '999', '1\u00a0000', '8\u00a0717', '200\u00a0000', '1\u00a0234\u00a0567']);
+  });
+});
 
 describe('the yearly sheets', () => {
   it('counts days in a row, the longest break and the calendar', () => {
@@ -257,6 +281,7 @@ describe('Pesakast page', () => {
     server = sample();
     story = STORY;
     details = YEAR;
+    birds = BIRDS;
     targets = [{ name: 'Kr\u00fc\u00fcsel', years: 10, county: 'Saare maakond', from: '2026-12-27', to: '2027-01-05', months: [30, 10, 49, 95, 127, 61, 77, 61, 46, 118, 56, 21] }, { name: 'J\u00e4\u00e4kajakas', years: 4, county: null, from: null, to: null }];
     openMap.mockReset();
     h.save.mockReset().mockResolvedValue('account');
@@ -264,6 +289,7 @@ describe('Pesakast page', () => {
       if (fn === 'get_rarity_observer_counts') return COUNTS;
       if (fn === 'get_pesakast_species') return { data: SPECIES, error: null };
       if (fn === 'get_pesakast_year') { if (!details) throw new Error('offline'); return { data: details, error: null }; }
+      if (fn === 'get_pesakast_birds') { if (!birds) throw new Error('offline'); return { data: birds, error: null }; }
       if (fn === 'get_pesakast_targets') return { data: targets, error: null };
       if (fn === 'get_pesakast_story') { if (!story) throw new Error('offline'); return { data: story, error: null }; }
       if (fn === 'get_pesakast_county') return { data: ['Metsvint', 'Merikotkas'], error: null };
@@ -839,7 +865,7 @@ describe('Pesakast page', () => {
   });
   it('tells a story in each yearly sheet', async () => {
     const now = sample();
-    server = { ...now, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)], years: [...now.years, { ...now.years[0], year: 2025, months: [0, 0, 0, 0, 0, 0, 5, 22, 13, 36, 0, 0], fresh: [] }] };
+    server = { ...now, defs: yearlyDefs, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)], years: [...now.years, { ...now.years[0], year: 2025, months: [0, 0, 0, 0, 0, 0, 5, 22, 13, 36, 0, 0], fresh: [] }] };
     render(<Page />);
     await openPage();
     fireEvent.click(await button('2026'));
@@ -874,7 +900,7 @@ describe('Pesakast page', () => {
     }
   });
   it('the yearly sheets claim nothing as new or missed from a part of the history', async () => {
-    server = sample({ partial: true, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)] });
+    server = sample({ partial: true, defs: yearlyDefs, claims: [claim('uued', 3, 2026), claim('kuud', 2, 2026)] });
     render(<Page />);
     await openPage();
     fireEvent.click(await button('2026'));
@@ -910,6 +936,72 @@ describe('Pesakast page', () => {
     details = YEAR;
     fireEvent.click(again);
     expect(await screen.findByText('Neli aastaaega')).toBeTruthy();
+  });
+  const counted = (over: Partial<PesakastData> = {}) => {
+    const d = sample();
+    return {
+      ...d,
+      defs: [...d.defs, { id: 'isendid', yearly: false, levels: [1000, 10000, 50000, 200000] }, { id: 'isendipaev', yearly: false, levels: [100, 500, 2500, 10000] }, { id: 'aastaisendid', yearly: true, levels: [500, 2500, 10000, 50000] }],
+      values: [...d.values, { id: 'isendid', period: 0, value: 8717 }, { id: 'isendipaev', period: 0, value: 621 }, { id: 'aastaisendid', period: 2025, value: 1362 }, { id: 'aastaisendid', period: 2026, value: 1140 }],
+      claims: [claim('isendid', 1), claim('isendipaev', 2), claim('aastaisendid', 1, 2026), claim('liigid', 3), claim('rahnid', 3), claim('uued', 3, 2026), claim('kuud', 2, 2026)],
+      ...over,
+    };
+  };
+  it('shows the title with the big numbers, and all titles in a sheet', async () => {
+    server = counted();
+    render(<Page />);
+    await openPage();
+    const card = await button(/^Sinu tiitel/);
+    expect(card.textContent).toContain('Linnus\u00f5ber');
+    expect(card.textContent).toContain('15/32 taset');
+    expect(card.textContent).toContain('Linnuvaatlejani 25');
+    expect(screen.getByText('lindu kokku').parentElement?.textContent).toBe('8\u00a0717lindu kokku');
+    fireEvent.click(card);
+    const sheet = await screen.findByRole('dialog', { name: 'Sinu tiitel' });
+    const rows = within(sheet).getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows).toHaveLength(8);
+    expect(rows.slice(-3)).toEqual(['LinnuvaatlejaPuudu 25 taset40', 'Linnus\u00f5berSiin oled praegu15', 'AlgajaK\u00e4es0']);
+    await back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+  it('tells about the birds as numbers: all, the biggest day and one year', async () => {
+    server = counted();
+    render(<Page />);
+    await openPage();
+    const told: [RegExp, string[], number][] = [
+      [/^Linde kokku/, ['Keda k\u00f5ige rohkem', 'Sookurg', '21 vaatlust', '1 vaatlus', '\u00fches vaatluses keskmiselt', '1\u00a0283', 'Aastate kaupa', '200\u00a0000 lindu'], 0],
+      [/^Linde \u00fchel p\u00e4eval/, ['30. jaanuar 2021', 'Tartumaa', 'K\u00fcnnivares', '03.10.2020', '1\u00a0879'], 0],
+      [/^Linde aastas/, ['parimal p\u00e4eval', 'Linde kuude kaupa', 'Aasta suurimad hulgad', '1\u00a0360'], 2026],
+    ];
+    for (const [name, texts, year] of told) {
+      if (year) fireEvent.click(await button('2026'));
+      fireEvent.click(await button(name));
+      const sheet = await screen.findByRole('dialog');
+      await within(sheet).findByText(texts[0]);
+      for (const text of [...texts, 'Tasemed']) expect(sheet.textContent).toContain(text);
+      expect(h.rpc).toHaveBeenCalledWith('get_pesakast_birds', { p_year: year });
+      await back();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+  it('leaves the bird counts out when the server does not know them', async () => {
+    render(<Page />);
+    await openPage();
+    expect(screen.queryByText(/^Linde/)).toBeNull();
+    fireEvent.click(await button('2026'));
+    expect(screen.queryByRole('button', { name: /^Linde aastas/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Uued liigid/ })).toBeTruthy();
+  });
+  it('offers a retry when the bird counts do not load', async () => {
+    server = counted();
+    birds = null;
+    render(<Page />);
+    await openPage();
+    fireEvent.click(await button(/^Linde kokku/));
+    const again = await screen.findByRole('button', { name: 'Proovi uuesti' }, { timeout: 4000 });
+    birds = BIRDS;
+    fireEvent.click(again);
+    expect(await screen.findByText('Keda k\u00f5ige rohkem')).toBeTruthy();
   });
   it('says which rarities to look for now and puts the finds on a shelf', async () => {
     server = sample({ rarities: [{ name: 'Veetallaja', date: '2026-05-23' }, { name: 'Halltsiitsitaja', date: '2024-06-06' }] });

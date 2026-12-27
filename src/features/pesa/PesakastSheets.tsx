@@ -8,11 +8,12 @@ import { aboutText, amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_N
 import { BirdGrid, ListNote } from './BirdGrid';
 import { hasStory, StoryView } from './Stories';
 import { hasYearStory, YearStoryView } from './YearStories';
+import { RankSheet } from './Rank';
 import { RaritySheet, useBigPhoto } from './Rarities';
 import { BirdPhoto, eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
-export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
+export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'rank' } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
 
 /** The species list as it is being asked for. */
 export type SpeciesQuery = { data: readonly SpeciesItem[] | undefined; isLoadingError: boolean; refetch: () => unknown };
@@ -199,6 +200,12 @@ export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsPro
             <Dialog.Content className="pk-sheet" onCloseAutoFocus={returnFocus} aria-describedby={undefined}>
               <RaritySheet data={props.data} counts={counts} name={opened.name} />
             </Dialog.Content>
+          </>
+        )}
+        {opened?.kind === 'rank' && (
+          <>
+            <Dialog.Overlay className="pk-shade" />
+            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><RankSheet data={props.data} /></Dialog.Content>
           </>
         )}
         {(opened?.kind === 'egg' || opened?.kind === 'all') && (

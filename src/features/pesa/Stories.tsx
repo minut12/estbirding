@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
+import { BirdCountStory } from './BirdCounts';
 import { BirdGrid, ListNote } from './BirdGrid';
 import { Numbers } from './Numbers';
 import { achievement, fetchStory, isReading, isWhole, rarestBirds, type Achievement, type AchievementId, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
@@ -15,7 +16,7 @@ import {
 } from './pesakastTexts';
 import { Bars, BigBird, Facts, GOLD, GREEN, Path, Ranked, Sub, Title, toNext, type Step } from './StoryParts';
 
-const IDS = ['liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv'] as const;
+const IDS = ['liigid', 'vaatlused', 'isendid', 'paevad', 'yhelpaeval', 'isendipaev', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv'] as const;
 type StoryId = (typeof IDS)[number];
 export const hasStory = (id: AchievementId): id is StoryId => (IDS as readonly string[]).includes(id);
 
@@ -252,6 +253,7 @@ function LoadedStory({ id, ...props }: StoryProps & { id: keyof typeof VIEWS }) 
 
 export function StoryView(props: StoryProps) {
   const { id } = props.a;
+  if (id === 'isendid' || id === 'isendipaev') return <BirdCountStory data={props.data} a={props.a} />;
   if (id === 'ringreis') return <Passport {...props} />;
   if (id === 'maakonnas') return <Podium {...props} />;
   return id in VIEWS ? <LoadedStory {...props} id={id as keyof typeof VIEWS} /> : null;

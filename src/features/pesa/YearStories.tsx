@@ -5,7 +5,7 @@ import { useMemo, type ReactNode } from 'react';
 import { BirdGrid, ListNote } from './BirdGrid';
 import { Numbers } from './Numbers';
 import {
-  achievement, firstYear, isWhole, rarestFirst, YEAR_IDS,
+  isWhole, rarestFirst, YEAR_IDS,
   type Achievement, type AchievementId, type PesakastData, type RarityCount, type YearDays, type YearDetails, type YearStory,
 } from './pesakastData';
 import { LEVEL_COLORS } from './PesakastArt';
@@ -14,7 +14,8 @@ import {
   newestText, newInLifeUnit, newSpeciesUnit, nextLevelText, observersSaw, onDayOfYear, rarityStepText, rarityUnit, shortMonth, speciesText, T,
   tooLateText, totalSpeciesUnit, unitText, WEEKDAY_LETTERS, weekdayText,
 } from './pesakastTexts';
-import { Bars, BigBird, Facts, GOLD, GREEN, Path, Ranked, Sub, Title, toNext } from './StoryParts';
+import { Bars, BigBird, ByYear, Facts, GOLD, GREEN, Path, Ranked, Sub, Title, toNext } from './StoryParts';
+import { BirdCountStory } from './BirdCounts';
 import { useYearDetails } from './useYearDetails';
 import { biggestDays, daysBetween, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, todayIso, weekdayOf } from './yearMath';
 
@@ -39,13 +40,6 @@ type Props = {
   end: string;
 };
 const next = ({ a, over }: Pick<Props, 'a' | 'over'>) => !over && toNext(a);
-
-function ByYear({ data, id, title = T.byYear, height = 90 }: { data: PesakastData; id: AchievementId; title?: string; height?: number }) {
-  const first = firstYear(data);
-  const years = Array.from({ length: data.year - first + 1 }, (_, i) => first + i).slice(-8);
-  if (years.length < 2) return null;
-  return <><Title>{title}</Title><Bars height={height} items={years.map((y) => ({ key: String(y), n: achievement(data, id, y).value, label: [String(y)] }))} /></>;
-}
 
 type Day = YearDays[number];
 /** The days of a month as squares, the week from Monday. big = with the date and the number of species. */
@@ -263,7 +257,7 @@ function RarityYear(props: Props) {
   );
 }
 
-const VIEWS = { aastaliigid: YearSpecies, aastapaevad: YearDaysStory, uued: NewSpecies, mai: May, harulaastas: RarityYear } satisfies Record<Exclude<YearStoryId, 'kuud'>, (props: Props) => ReactNode>;
+const VIEWS = { aastaliigid: YearSpecies, aastapaevad: YearDaysStory, uued: NewSpecies, mai: May, harulaastas: RarityYear } satisfies Record<Exclude<YearStoryId, 'kuud' | 'aastaisendid'>, (props: Props) => ReactNode>;
 
 export function YearStoryView({ data, a, counts }: { data: PesakastData; a: Achievement; counts: readonly RarityCount[] | undefined }) {
   const { asks, details, isLoadingError, refetch } = useYearDetails(data, a.period);
@@ -271,6 +265,7 @@ export function YearStoryView({ data, a, counts }: { data: PesakastData; a: Achi
   if (!hasYearStory(a.id) || !asks || !story) return null;
   const over = a.period < data.year;
   const shared = { data, a, story, over, whole: isWhole(data), end: lastDay(a.period, over, todayIso()) };
+  if (a.id === 'aastaisendid') return <BirdCountStory data={data} a={a} over={over} />;
   if (a.id === 'kuud') return <MonthsStory {...shared} />;
   if (!details) return <ListNote failed={isLoadingError} loading={T.hubReading} problem={T.hubFailed} onRetry={() => { void refetch(); }} />;
   const View = VIEWS[a.id];

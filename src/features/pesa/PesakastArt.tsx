@@ -14,7 +14,7 @@ const SPRITES = [
   'e4x', 'nest', 'lock', 'shell', 'kanalised', 'putid', 'kajakad', 'tiirud',
   'merelinnud', 'haigrud', 'ruiklased', 'tuvid', 'paasud', 'tihased', 'vareslased', 'vindid',
   'tsiitsitajad', 'lehelinnud', 'roolinnud', 'karbsenaplased', 'vastrikud', 'lookesed', 'jaalind', 'kablik',
-  'ogijad', 'kuldnokad',
+  'ogijad', 'kuldnokad', 'isendid', 'isendipaev', 'aastaisendid',
 ] as const;
 export type Sprite = AchievementId | 'nest' | 'lock' | `e${1 | 2 | 3 | 4}` | `e${1 | 2 | 3 | 4}x`;
 
@@ -45,6 +45,15 @@ export function LevelBird({ level, size, locked = level === 0, className }: { le
   return (
     <span aria-hidden="true" className={cn('pk-level', locked && 'pk-level-locked', className)} style={{ width: size + 10, height: size + 10, '--ring': locked ? '#7b6148' : LEVEL_COLORS[i] } as CSSProperties}>
       <span style={{ width: size, height: size, backgroundPosition: `${(i / 3) * 100}% 0` }} />
+    </span>
+  );
+}
+
+/** The hat of a title (0-7) with one more feather each time; locked = a dark shape. */
+export function Hat({ rank, size, locked = false }: { rank: number; size: number; locked?: boolean }) {
+  return (
+    <span aria-hidden="true" className={cn('pk-hat', locked && 'pk-hat-locked')} style={{ width: size + 12, height: size + 12 }}>
+      <span style={{ width: size, height: size, backgroundPosition: `${(rank / 7) * 100}% 0` }} />
     </span>
   );
 }

@@ -146,3 +146,9 @@
 .pk-flag { grid-template-columns: 62px minmax(0, 1fr); }
 .pk-flag:not(:last-child)::before { left: 29px; }
 .pk-flag .pk-step-n { width: 62px; height: 38px; font-size: 18px; }
+
+/* P218q: the hats of the titles (pesakast-hats.png: 8 pictures of 32 px, from the first title to the last). */
+.pk-hat { display: grid; place-items: center; flex: none; border-radius: 10px; background: #1c110a; box-shadow: 0 0 0 2px #0f0905; }
+.pk-hat > span { display: block; background-image: url('./pesakast-hats.png'); background-size: 800% 100%; image-rendering: pixelated; }
+.pk-hat-locked { background: #2a190d; }
+.pk-hat-locked > span { filter: brightness(0) opacity(.55); }

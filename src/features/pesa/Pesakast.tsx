@@ -5,12 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { loadElurikkusObserver, saveElurikkusObserver } from '@/lib/elurikkusObserver';
 import {
-  achievement, CAREER_IDS, fetchSpecies, firstYear, GROUP_IDS, totals, waitingEggs,
+  achievement, CAREER_IDS, fetchSpecies, firstYear, GROUP_IDS, waitingEggs,
   type Achievement, type AchievementId, type PesakastData,
 } from './pesakastData';
-import { eggLabel, eggsText, LEVEL_NAMES, levelsText, statusNote, T, tileName, timesText, updatedText } from './pesakastTexts';
-import { Bar, eggSprite, LevelBird, Picture, ringColor } from './PesakastArt';
+import { eggLabel, eggsText, LEVEL_NAMES, levelsText, num, statusNote, T, tileName, timesText, updatedText } from './pesakastTexts';
+import { eggSprite, LevelBird, Picture, ringColor } from './PesakastArt';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
+import { RankCard } from './Rank';
 import { Rarities, useRarityCounts } from './Rarities';
 import { YearView } from './YearView';
 import type { PesakastView } from './pesaNav';
@@ -89,7 +90,7 @@ function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpe
         </>
       ) : (
         <>
-          <span className="mt-[3px] text-[14px] tabular-nums text-[#ffe0a0]">{a.value}/{target}</span>
+          <span className="mt-[3px] text-center text-[14px] leading-tight tabular-nums text-[#ffe0a0]">{num(a.value)}/<wbr />{num(target)}</span>
           <span className="mt-1 min-h-[18px] text-[12px] font-bold" style={{ color: ringColor(a.shown) }}>{a.shown > 0 && LEVEL_NAMES[a.shown - 1]}</span>
         </>
       )}
@@ -198,7 +199,6 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
   const showResults = data && hasName && data.records > 0;
   const note = data && (hasName || problem) ? statusNote(data, problem) : null;
   const eggs = data ? waitingEggs(data) : [];
-  const sum = data ? totals(data) : { got: 0, all: 0 };
   const year = pickedYear ?? data?.year ?? 0;
   const minYear = data ? firstYear(data) : year;
 
@@ -217,9 +217,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
 
         {showResults && (
           <>
-            <p className="mt-2.5 flex items-center gap-2.5 text-[14px] font-semibold">
-              <Bar got={sum.got} all={sum.all} className="bg-[#0b1c15]" /><span className="whitespace-nowrap">{levelsText(sum.got, sum.all)}</span>
-            </p>
+            <RankCard data={data} onOpen={() => open({ kind: 'rank' })} />
             <div className="mt-3.5 grid max-w-[520px] grid-cols-3 gap-1.5">
               {([['career', T.career], ['year', String(year)], ['rarities', T.rarities]] as const).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`h-[46px] min-w-0 text-[13px] min-[360px]:text-[15px] ${tab === id ? 'pk-gold' : 'pk-dark'}`}>{label}</button>

@@ -11,9 +11,9 @@ export const GROUP_IDS = [
   'vareslased', 'kuldnokad', 'vindid', 'tsiitsitajad', 'kaitse',
 ] as const;
 export const CAREER_IDS = [
-  'liigid', 'vaatlused', 'paevad', 'yhelpaeval', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv', 'lemmik',
+  'liigid', 'vaatlused', 'isendid', 'paevad', 'yhelpaeval', 'isendipaev', 'maakonnas', 'ringreis', 'aastad', 'talv', 'saared', 'parv', 'lemmik',
 ] as const;
-export const YEAR_IDS = ['aastaliigid', 'aastapaevad', 'uued', 'mai', 'kuud', 'harulaastas'] as const;
+export const YEAR_IDS = ['aastaliigid', 'aastapaevad', 'uued', 'mai', 'kuud', 'aastaisendid', 'harulaastas'] as const;
 export type AchievementId =
   | (typeof CAREER_IDS)[number]
   | (typeof GROUP_IDS)[number]
@@ -176,6 +176,26 @@ export async function fetchStory(): Promise<Story> {
   return data as Story;
 }
 
+/** Birds as numbers, in all years or in one. A record without a count is one bird. */
+export type BirdCounts = {
+  birds: number;
+  records: number;
+  /** The five species with most birds. */
+  species: { name: string; n: number; times: number }[];
+  /** 12 numbers */
+  months: number[];
+  /** The five days with most birds, the best one first. */
+  days: { date: string; n: number; species: number; counties: string[] }[];
+  /** Who was there on the best day, five species at most. */
+  dayBirds: { name: string; n: number }[];
+};
+/** year 0 = all years */
+export async function fetchBirds(year: number): Promise<BirdCounts> {
+  const { data, error } = await rpc('get_pesakast_birds', { p_year: year });
+  if (error || !data) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as BirdCounts;
+}
+
 export const SEASON_IDS = ['talv', 'kevad', 'suvi', 'sygis'] as const;
 export type SeasonId = (typeof SEASON_IDS)[number];
 /** Every day of the year with sightings; fresh = species seen for the first time ever. */
@@ -305,16 +325,19 @@ export function waitingEggs(d: PesakastData): Achievement[] {
     .filter((a) => a.waiting);
 }
 
-/** Claimed levels out of all levels: career ones and this year's. */
+/** Claimed levels out of all levels: career ones and the best year of the yearly ones, so nothing is lost at New Year. */
 export function totals(d: PesakastData): { got: number; all: number } {
-  return d.defs.reduce(
-    (sum, def) => ({
-      got: sum.got + achievement(d, def.id as AchievementId, def.yearly ? d.year : 0).claimed,
-      all: sum.all + def.levels.length,
-    }),
-    { got: 0, all: 0 },
-  );
+  const claimed = (yearly: boolean, period: number) =>
+    d.defs.reduce((sum, def) => sum + (def.yearly === yearly ? achievement(d, def.id as AchievementId, period).claimed : 0), 0);
+  return {
+    got: claimed(false, 0) + Math.max(0, ...periodsOf(d, true).map((year) => claimed(true, year))),
+    all: d.defs.reduce((sum, def) => sum + def.levels.length, 0),
+  };
 }
+
+/** Levels needed for each title; the names are in pesakastTexts. */
+export const RANKS = [0, 15, 40, 70, 100, 130, 160, 190] as const;
+export const rankOf = (levels: number) => RANKS.filter((need) => need <= levels).length - 1;
 
 export function firstYear(d: PesakastData): number {
   return d.values.reduce((min, v) => (v.period > 0 && v.period < min ? v.period : min), d.year);

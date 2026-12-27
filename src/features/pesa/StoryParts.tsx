@@ -2,9 +2,9 @@
 // P218m/P218o: the pieces the stories of the sheets are made of: titles, bars, lists, one big bird and a line of birds.
 import type { CSSProperties, ReactNode } from 'react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
-import type { Achievement } from './pesakastData';
+import { achievement, firstYear, type Achievement, type AchievementId, type PesakastData } from './pesakastData';
 import { BirdPhoto } from './PesakastArt';
-import { T } from './pesakastTexts';
+import { num, T } from './pesakastTexts';
 import { useBigPhoto } from './Rarities';
 import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
 
@@ -25,13 +25,17 @@ export function toNext(a: Achievement): readonly [number, string] | null {
 export type BarItem = { key: string; n: number; label: readonly string[] };
 export function Bars({ items, height }: { items: readonly BarItem[]; height: number }) {
   const most = Math.max(1, ...items.map((x) => x.n));
+  // The numbers get smaller, then stand upright, when they do not fit side by side on a small phone.
+  const long = Math.max(...items.map((x) => num(x.n).length));
+  const slot = 266 / items.length;
+  const size = long * 8.2 <= slot ? 'text-[14px]' : long * 6.2 <= slot ? 'text-[11px]' : 'text-[11px] rotate-180 [writing-mode:vertical-rl]';
   return (
     <ul className="mt-3.5 flex items-end gap-1.5 rounded-lg bg-[#3d2514] px-2.5 pb-2.5 pt-3.5">
       {items.map(({ key, n, label }) => (
         <li key={key} className="flex min-w-0 flex-1 flex-col-reverse items-center text-center">
           <span className="mt-2 text-[12px] leading-tight text-[#f0d8ac]">{label.map((line) => <span key={line} className="block">{line} </span>)}</span>
           <span aria-hidden="true" className="pk-month mt-1 !max-w-[44px]" style={{ height: Math.max(5, (n / most) * height), background: n === most ? GOLD : GREEN }} />
-          <b className={`text-[14px] tabular-nums ${n === most ? 'text-[#ffd34d]' : ''}`}>{n}</b>
+          <b className={`${size} whitespace-nowrap tabular-nums ${n === most ? 'text-[#ffd34d]' : ''}`}>{num(n)}</b>
         </li>
       ))}
     </ul>
@@ -44,7 +48,7 @@ export function Ranked({ items }: { items: readonly { name: string; more: string
     <ul className="mt-3.5 rounded-lg bg-[#3d2514] px-3.5 py-1">
       {items.map(({ name, more, n }) => (
         <li key={name} className="border-t border-[#5b3a21] py-2.5 first:border-t-0">
-          <span className="flex justify-between gap-3 text-[15px] font-bold"><span>{name}</span><span className="tabular-nums text-[#ffd34d]">{n}</span></span>
+          <span className="flex justify-between gap-3 text-[15px] font-bold"><span>{name}</span><span className="tabular-nums text-[#ffd34d]">{num(n)}</span></span>
           <span aria-hidden="true" className="mt-1.5 block h-2 bg-[#1c110a]"><span className="block h-2" style={{ width: `${(n / most) * 100}%`, background: n === most ? GOLD : GREEN }} /></span>
           {more && <span className="mt-1.5 block text-[13px] text-[#f0d8ac]">{more}</span>}
         </li>
@@ -99,4 +103,12 @@ export function Path({ steps }: { steps: readonly Step[] }) {
       ))}
     </ol>
   );
+}
+
+/** One achievement in every year, eight at most. */
+export function ByYear({ data, id, title = T.byYear, height = 90 }: { data: PesakastData; id: AchievementId; title?: string; height?: number }) {
+  const first = firstYear(data);
+  const years = Array.from({ length: data.year - first + 1 }, (_, i) => first + i).slice(-8);
+  if (years.length < 2) return null;
+  return <><Title>{title}</Title><Bars height={height} items={years.map((y) => ({ key: String(y), n: achievement(data, id, y).value, label: [String(y)] }))} /></>;
 }

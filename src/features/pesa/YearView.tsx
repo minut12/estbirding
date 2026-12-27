@@ -198,7 +198,7 @@ type YearViewProps = { data: PesakastData; year: number; counts: readonly Rarity
 
 export function YearView({ data, year, counts, onOpen }: YearViewProps) {
   const story = data.years.find((y) => y.year === year);
-  const items = YEAR_IDS.map((id) => achievement(data, id, year));
+  const items = YEAR_IDS.map((id) => achievement(data, id, year)).filter((a) => a.levels.length > 0); // an older server does not count birds yet
   const got = items.reduce((n, a) => n + a.shown, 0);
   const all = items.reduce((n, a) => n + a.levels.length, 0);
   return (

@@ -768,6 +768,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-27', ref: 'P218p', kind: 'minor', text: 'Pesakasti \u201eOtsi praegu\u201c \u00fctleb, mis kuup\u00e4evadel ja mis kuus haruldust k\u00f5ige rohkem n\u00e4hakse.' },
       { date: '2026-12-27', ref: 'P218q', kind: 'minor', text: 'Pesakastis on n\u00fc\u00fcd tiitlid ja kolm uut saavutust: linde kokku, linde \u00fchel p\u00e4eval ja linde aastas. Kokku on 200 taset.' },
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Pesakast loeb kokku ka teise vaatlejanime vaatlused.' },
+      { date: '2026-12-28', ref: 'P228b', kind: 'patch', text: 'Pesakast ei j\u00e4ta enam vaatlusi vahele, kui sulged rakenduse esimese laadimise ajal.' },
     ],
   },
   {

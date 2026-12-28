@@ -1,3 +1,4 @@
+// redeploy-marker: P229 2026-12-28 (records that say "not found" (absent, count 0) are skipped everywhere; an empty count stays empty)
 // redeploy-marker: P210b 2026-12-24 (recent mode: unlisted_records with id and county for the alert groups, no place)
 // redeploy-marker: P210a 2026-12-24 (recent mode also returns real species outside DEFAULT_SPECIES: name and date only, no place)
 // redeploy-marker: P202 2026-12-15 (occ7 = max(page-0 count, elurikkus_observations count in the same 7-day window); fixes the 50 cap)
@@ -5,6 +6,7 @@
 // redeploy-marker: P143 2026-10-15 (same-Latin alias rows count for the card, e.g. Mongoolia k\u00f5nnu\u00f5gija for K\u00f5nnu\u00f5gija)
 // redeploy-marker: P141 2026-10-15 (Latin-name fallback search when the Estonian name finds no dated record)
 // redeploy-marker: P129 2026-10-12 (re-label rows whose Elurikkus name is another species)
+import { countOrNull, isAbsent } from "../_shared/absentRecords.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { tallinnYmd } from "../_shared/birdOfYear.ts";
 import { type FeedRecord, type UnlistedRecord, type UnlistedSighting, collectUnlisted, collectUnlistedRecords } from "../_shared/unlistedAlerts.ts";
@@ -166,6 +168,8 @@ interface ObservationParseResult {
   observations: ParsedObservation[];
   skippedNoDate: number;
   skippedFuture: number;
+  // P229: rows that say "looked for and not found"
+  skippedAbsent: number;
 }
 
 function delay(ms: number): Promise<void> {
@@ -305,11 +309,13 @@ function parseObservationsFromHtml(html: string, species?: string): ObservationP
   const observations: ParsedObservation[] = [];
   let skippedNoDate = 0;
   let skippedFuture = 0;
+  let skippedAbsent = 0;
   let colIndex: Record<string, number> = {};
 
   // JSON pre-pass: extract real GPS from SvelteKit-fetched JSON block
   const sveltekitRe = /<script type="application\/json" data-sveltekit-fetched data-url="https:\/\/elurikkus\.ee\/api\/occurrences\/search"[^>]*>([\s\S]*?)<\/script>/;
   const m = html.match(sveltekitRe);
+  const absentIds = new Set<string>();
   const coordsBySubId = new Map<string, { lat: number | null; lon: number | null; municipality: string | null; county: string | null; locality: string | null; precise: string | null; cn: string | null }>();
   if (m) {
     try {
@@ -318,6 +324,7 @@ function parseObservationsFromHtml(html: string, species?: string): ObservationP
       for (const r of (inner?.results ?? [])) {
         const id = r?.id != null ? String(r.id) : "";
         if (!id) continue;
+        if (isAbsent(r)) absentIds.add(id);
         const lat = Number(r.latitude);
         const lon = Number(r.longitude);
         coordsBySubId.set(id, {
@@ -392,6 +399,10 @@ function parseObservationsFromHtml(html: string, species?: string): ObservationP
     const countText = colIndex.individual_count !== undefined ? cellTexts[colIndex.individual_count] : "";
     const count = countText.match(/\d{1,4}/)?.[0];
     const individual_count = count ? parseInt(count, 10) : null;
+    if (individual_count === 0 || (sub_id && absentIds.has(String(sub_id)))) {
+      skippedAbsent++;
+      continue;
+    }
     const observer = colIndex.observer !== undefined ? cellTexts[colIndex.observer] || null : null;
     const locality = colIndex.locality !== undefined ? cellTexts[colIndex.locality] || null : null;
     const county = colIndex.county !== undefined ? cellTexts[colIndex.county] || null : null;
@@ -433,7 +444,7 @@ function parseObservationsFromHtml(html: string, species?: string): ObservationP
     });
   }
   console.log("[elu-parse]", species ?? "(unknown)", "jsonHits:", coordsBySubId.size, "rows:", observations.length);
-  return { observations, skippedNoDate, skippedFuture };
+  return { observations, skippedNoDate, skippedFuture, skippedAbsent };
 }
 
 function extractNewestIsoFromSearch(html: string): string | null {
@@ -843,7 +854,6 @@ Deno.serve(async (req) => {
       const county = typeof r.county === "string" ? r.county : null;
       let observer: string | null = null;
       if (Array.isArray(r.recorded_by)) observer = r.recorded_by.map((x: unknown) => String(x)).join(", ");
-      const ic = Number(r.individual_count);
       return {
         sub_id: String(r.id),
         species_name: name,
@@ -854,14 +864,15 @@ Deno.serve(async (req) => {
         locality: trunc(locRaw, 200),
         county: trunc(county, 100),
         observer: trunc(observer, 200),
-        individual_count: Number.isFinite(ic) ? ic : null,
+        individual_count: countOrNull(r.individual_count),
         behavior: r.behavior ?? null,
         observed_dt: preciseDateTime(r),
         fetched_at: new Date().toISOString(),
       };
     }
 
-    async function upsertBatch(rows: any[]) {
+    async function upsertBatch(allRows: any[]) {
+      const rows = allRows.filter((r) => !isAbsent(r));
       for (let i = 0; i < rows.length; i += 500) {
         const chunk = rows.slice(i, i + 500);
         const { error } = await supabase
@@ -1053,6 +1064,7 @@ Deno.serve(async (req) => {
     if (!feedJson) {
       return new Response(JSON.stringify({ ok: false, mode: "recent", error: feedProblem || "feed timeout" }), { status: 502, headers: corsHeaders });
     }
+    feedJson.results = (feedJson.results ?? []).filter((r) => !isAbsent(r as Record<string, unknown>)); // P229: also keeps them out of the alerts
     const canon = new Map<string, string>();
     for (const n of DEFAULT_SPECIES) canon.set(n.normalize("NFC").toLowerCase(), n);
     const newestBy = new Map<string, number>();
@@ -1191,6 +1203,7 @@ Deno.serve(async (req) => {
   let totalObsFailed = 0;
   let totalSkippedNoDate = 0;
   let totalSkippedFuture = 0;
+  let totalSkippedAbsent = 0;
   let coordsPreserved = 0;
   let totalObsInserted = 0;
   let totalObsUpdated = 0;
@@ -1255,19 +1268,36 @@ Deno.serve(async (req) => {
       const aliasObs = mySci
         ? relabeled.filter((r) => latinMap.get(r.species.normalize("NFC")) === mySci).map((r) => r.obs)
         : [];
-      const cardObs = aliasObs.length > 0 ? observations.concat(aliasObs) : observations;
+      let cardObs = aliasObs.length > 0 ? observations.concat(aliasObs) : observations;
+      // P229: the whole page says "not found", so the card shows the newest saved sighting instead.
+      if (cardObs.length === 0 && parseResult.skippedAbsent > 0) {
+        const { data: last } = await supabase
+          .from("elurikkus_observations")
+          .select("sub_id, observed_at, observed_dt, locality, county, lat, lon, observer, individual_count, behavior")
+          .eq("species_name", name)
+          .or("individual_count.is.null,individual_count.gt.0")
+          .order("observed_at", { ascending: false })
+          .limit(1);
+        cardObs = (last ?? []).map((r) => ({
+          sub_id: r.sub_id, observed_at: r.observed_at, locality: r.locality, municipality: null, county: r.county,
+          lat: r.lat, lon: r.lon, observer: r.observer, individual_count: r.individual_count, behavior: r.behavior,
+          precise_dt: r.observed_dt, common_name_est: null,
+        }));
+      }
       totalSkippedNoDate += parseResult.skippedNoDate;
       totalSkippedFuture += parseResult.skippedFuture;
+      totalSkippedAbsent += parseResult.skippedAbsent;
       // Sort by observed_at desc (string ISO sort works)
       cardObs.sort((a, b) => (a.observed_at < b.observed_at ? 1 : a.observed_at > b.observed_at ? -1 : 0));
       const mostRecent = cardObs[0] ?? null;
 
       // Existing summary fields
-      const t = (mostRecent?.observed_at) || extractNewestIsoFromSearch(html);
+      const t = (mostRecent?.observed_at) || (parseResult.skippedAbsent > 0 ? null : extractNewestIsoFromSearch(html));
       let occ7 = cardObs.length > 0
         ? countWithin7Days(cardObs)
         : (() => {
             // Fallback to legacy date-only counting if observation parsing yielded nothing
+            if (parseResult.skippedAbsent > 0) return 0; // P229: the page holds only "not found" records
             const now = Date.now();
             const sevenDays = 7 * 24 * 60 * 60 * 1000;
             let count = 0;
@@ -1305,7 +1335,8 @@ Deno.serve(async (req) => {
         occ7 = dbCount;
       }
 
-      const detailUrl = extractDetailUrl(html, name);
+      // The first link of the page may be a "not found" record.
+      const detailUrl = parseResult.skippedAbsent > 0 ? null : extractDetailUrl(html, name);
 
       const resolved = pickResolvedObs(cardObs);
       const picked = resolved?.obs ?? null;
@@ -1538,6 +1569,7 @@ Deno.serve(async (req) => {
     observations_failed: totalObsFailed,
     observations_skipped_no_date: totalSkippedNoDate,
     observations_skipped_future: totalSkippedFuture,
+    observations_skipped_absent: totalSkippedAbsent,
     observations_failed_upsert: totalObsFailed,
     observations_inserted: totalObsInserted,
     observations_updated: totalObsUpdated,

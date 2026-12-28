@@ -5255,6 +5255,8 @@ function _parseEluSearchJson(html){
 // P81: drop rows of other species from an Elurikkus search page (free-text search pollution).
 function _p81Norm(s){ try { return String(s || '').normalize('NFC').toLowerCase().trim(); } catch(e){ return String(s || '').toLowerCase().trim(); } }
 function _p81Binom(s){ var w = _p81Norm(s).split(/\s+/); return w.length >= 2 ? w[0] + ' ' + w[1] : (w[0] || ''); }
+// P229: Elurikkus also lists records that say "looked for and not found" (absent, count 0). An empty count is a sighting.
+function _eluAbsent(r){ return !!r && (r.occurrence_status === 'absent' || String(r.individual_count) === '0'); }
 function _p81KeepOwnRows(html, species){
   var out = { html: html, total: 0, kept: 0, mode: 'none' };
   if (!html || !species) return out;
@@ -5274,7 +5276,7 @@ function _p81KeepOwnRows(html, species){
     seenInJson[id] = true;
     var cn = _p81Norm(r.common_name_est);
     var ok = (cn && (cn === wantA || cn === wantB)) || (sci && _p81Binom(r.taxon_name) === sci);
-    if (ok) own[id] = true;
+    if (ok && !_eluAbsent(r)) own[id] = true;
   }
   out.mode = sci ? 'name+sci' : 'name';
   var filtered = html.replace(/<tr\b[\s\S]*?<\/tr>/gi, function(tr){
@@ -8971,13 +8973,15 @@ async function _loadElurikkusCacheFromSupabase(){
       var key = row.species_name;
       if(!key || SPECIES.indexOf(key) === -1) continue;
       var p = points[key] || {};
-      var existingTs = p.clientScannedAt ? new Date(p.clientScannedAt).getTime() : 0;
+      // P229: a saved point with the count 0 was "looked for and not found", so any server row wins over it.
+      var _pAbsent = /elurikkus/i.test(String(p.src || '')) && !!p.eluExtra && String(p.eluExtra.individualCount) === '0';
+      var existingTs = (p.clientScannedAt && !_pAbsent) ? new Date(p.clientScannedAt).getTime() : 0;
       var cacheTs = new Date(row.fetched_at).getTime();
       // P90a: newer SIGHTING wins, not newer fetch. A browser scan (clientScannedAt) newer than the server
       // fetch only blocks the server row when the browser already holds an equal-or-newer observation, so a
       // failed or stale browser scan can no longer hide a newer server record.
       var _rowObsMs = row.t_dt ? Date.parse(row.t_dt) : (row.t ? Date.parse(String(row.t).slice(0, 10) + 'T00:00:00Z') : NaN);
-      var _pObsMs = p.t_dt ? Date.parse(p.t_dt) : (p.t ? Date.parse(String(p.t).slice(0, 10) + 'T00:00:00Z') : NaN);
+      var _pObsMs = _pAbsent ? NaN : p.t_dt ? Date.parse(p.t_dt) : (p.t ? Date.parse(String(p.t).slice(0, 10) + 'T00:00:00Z') : NaN);
       var _serverObsNewer = Number.isFinite(_rowObsMs) && (!Number.isFinite(_pObsMs) || _rowObsMs > _pObsMs);
       if(cacheTs <= existingTs && !_serverObsNewer) continue;
       // P143: never mix two records. When the browser already holds a NEWER sighting than the server
@@ -8998,7 +9002,7 @@ async function _loadElurikkusCacheFromSupabase(){
       });
       if(hasCoords){ merged_OLD.lat = row.lat; merged_OLD.lon = row.lon; }
       */
-      var newerT = (row.t && (!p.t || String(row.t) > String(p.t))) ? row.t : (p.t || row.t || null);
+      var newerT = _pAbsent ? (row.t || null) : (row.t && (!p.t || String(row.t) > String(p.t))) ? row.t : (p.t || row.t || null);
       var merged = Object.assign({}, p, {
         occ7: typeof row.occ7 === 'number' ? row.occ7 : p.occ7,
         t: newerT,
@@ -11282,6 +11286,7 @@ function _bmEluThumbsHtml(x){
     return results
       .map(function(r, i){ return { r: r || {}, i: i }; })
       .filter(function(o){
+        if (_eluAbsent(o.r)) return false; // P229
         var cn = norm(o.r.common_name_est);
         return (cn && (cn === wantA || cn === wantB)) || (sci && _p81Binom(o.r.taxon_name) === sci);
       })
@@ -11294,7 +11299,7 @@ function _bmEluThumbsHtml(x){
         var r = o.r;
         var files = Array.isArray(r.files) ? r.files : [];
         var imgs = files.filter(function(f){ return f && f.media_type === 'Image'; });
-        var n = Number(r.individual_count);
+        var n = (r.individual_count === null || r.individual_count === undefined || r.individual_count === '') ? NaN : Number(r.individual_count);
         return {
           iso: String(r.event_date || '').slice(0, 10),
           loc: String(r.locality || r.municipality || r.county || ''),

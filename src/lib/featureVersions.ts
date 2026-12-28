@@ -163,6 +163,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb ka liikide nimekirja' },
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
       { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
+      { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Liigiinfo ja automaatne l\u00e4bikriipsutamine arvestavad ka teist vaatlejanime.' },
     ],
   },
   {
@@ -219,6 +220,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P220f', kind: 'minor', text: 'Administraator n\u00e4eb ka tundlike liikide asukohta ja saab kuulata nende salvestust' },
       { date: '2026-12-25', ref: 'P220g', kind: 'minor', text: 'L\u00fchikesi BirdWeatheri salvestusi m\u00e4ngitakse kuni kolm j\u00e4rjest' },
       { date: '2026-12-26', ref: 'P220h', kind: 'minor', text: 'Administraator saab BirdWeatheri linnu valeks m\u00e4rkida; telefonis avaneb m\u00e4rkide selgitus nupust' },
+      { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Automaatne l\u00e4bikriipsutamine arvestab ka teist vaatlejanime.' },
     ],
   },
   {
@@ -669,6 +671,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P210b', kind: 'minor', text: 'Uus jaotis Harulduste teated' },
       { date: '2026-12-24', ref: 'P218c', kind: 'minor', text: 'Seaded avanevad n\u00fc\u00fcd Pesast ja telefoni tagasinupp liigub samm-sammult tagasi.' },
       { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Kriipsuta n\u00e4htud liigid automaatselt l\u00e4bi: sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks (Premium).' },
+      { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Elurikkuse vaatlejale saab lisada teise nime, kui teda on kirja pandud kahel kujul.' },
     ],
   },
   {
@@ -761,6 +764,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-26', ref: 'P218o', kind: 'minor', text: 'Pesakasti aasta saavutused r\u00e4\u00e4givad n\u00fc\u00fcd lugu: p\u00e4evade kalender, kuud \u00f6\u00f6taevas, aasta teekond, uued liigid, maikuu ja harulduste aasta.' },
       { date: '2026-12-27', ref: 'P218p', kind: 'minor', text: 'Pesakasti \u201eOtsi praegu\u201c \u00fctleb, mis kuup\u00e4evadel ja mis kuus haruldust k\u00f5ige rohkem n\u00e4hakse.' },
       { date: '2026-12-27', ref: 'P218q', kind: 'minor', text: 'Pesakastis on n\u00fc\u00fcd tiitlid ja kolm uut saavutust: linde kokku, linde \u00fchel p\u00e4eval ja linde aastas. Kokku on 200 taset.' },
+      { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Pesakast loeb kokku ka teise vaatlejanime vaatlused.' },
     ],
   },
   {

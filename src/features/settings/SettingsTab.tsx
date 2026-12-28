@@ -24,6 +24,7 @@ import NewsSourcesSettings from './NewsSourcesSettings';
 import EventLog from './EventLog';
 import NotificationSettingsCard from './NotificationSettingsCard';
 import { RarityAlertsSection } from './RarityAlertsSection';
+import { SecondObserverName } from './SecondObserverName';
 import { AutoCrossoutRow } from './AutoCrossoutRow';
 import { type SubscriptionState } from './useNotificationSubscription';
 import { LlmStatusCard } from './LlmStatusCard';
@@ -465,7 +466,7 @@ export default function SettingsTab({ page, onPageChange: setSettingsPage, onBac
               <div className="flex-1 min-w-0 flex flex-col gap-2">
                 <RowText
                   title={<>Elurikkuse vaatleja nimi</>}
-                  sub={<>Liigiinfo n&auml;itab siis sinu viimast vaatlust. Nimi salvestatakse sinu kontole.</>}
+                  sub={<>Kirjuta nimi t&auml;pselt nii, nagu see on Elurikkuses. Nimi salvestatakse sinu kontole.</>}
                 />
                 <div className="flex gap-2">
                   <Input
@@ -491,6 +492,7 @@ export default function SettingsTab({ page, onPageChange: setSettingsPage, onBac
                   {observerNote === 'cleared' && <>Nimi eemaldatud.</>}
                   {observerNote === 'device' && <>Salvestatud ainult sellesse seadmesse. Kontole j&otilde;uab see j&auml;rgmisel avamisel.</>}
                 </p>
+                {user && savedObserver && <SecondObserverName key={user.id} userId={user.id} firstName={savedObserver} />}
               </div>
             </div>
             </>)}

@@ -1214,6 +1214,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           elurikkus_observer: string | null
+          elurikkus_observer_alias: string | null
           email: string | null
           id: string
           status: string
@@ -1224,6 +1225,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           elurikkus_observer?: string | null
+          elurikkus_observer_alias?: string | null
           email?: string | null
           id: string
           status?: string
@@ -1234,6 +1236,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           elurikkus_observer?: string | null
+          elurikkus_observer_alias?: string | null
           email?: string | null
           id?: string
           status?: string
@@ -1776,6 +1779,7 @@ export type Database = {
       }
       get_book_notes: { Args: never; Returns: Json }
       get_hotspots: { Args: { p_months?: number[] }; Returns: Json }
+      get_my_observer_alias: { Args: { p_retry?: boolean }; Returns: Json }
       get_my_seen_species: { Args: never; Returns: Json }
       get_prediction_track_record: {
         Args: { p_species?: string | null; p_min_n?: number }

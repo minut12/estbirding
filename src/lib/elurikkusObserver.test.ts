@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ ok: true, writes: [] as { id: string; name: string }[] }));
+const db = vi.hoisted(() => ({ ok: true, writes: [] as { id: string; name: string }[], aliases: [] as (string | null)[] }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: () => ({
-      update: (row: { elurikkus_observer: string }) => ({
+      update: (row: { elurikkus_observer?: string; elurikkus_observer_alias?: string | null }) => ({
         eq: (_col: string, id: string) => ({
           select: async () => {
             if (!db.ok) return { data: null, error: { message: 'offline' } };
-            db.writes.push({ id, name: row.elurikkus_observer });
+            if (row.elurikkus_observer_alias !== undefined) db.aliases.push(row.elurikkus_observer_alias);
+            else db.writes.push({ id, name: row.elurikkus_observer ?? '' });
             return { data: [{ id }], error: null };
           },
         }),
@@ -19,12 +20,14 @@ vi.mock('@/integrations/supabase/client', () => ({
 
 import {
   ELURIKKUS_OBSERVER_KEY, beginObserverSync, forgetElurikkusObserver, loadElurikkusObserver, saveElurikkusObserver,
+  ELURIKKUS_OBSERVER_SAVED_EVENT, loadElurikkusObserverAlias, saveElurikkusObserverAlias,
 } from '@/lib/elurikkusObserver';
 
 beforeEach(() => {
   localStorage.clear();
   db.ok = true;
   db.writes = [];
+  db.aliases = [];
 });
 
 describe('elurikkusObserver (P211b)', () => {
@@ -92,5 +95,40 @@ describe('elurikkusObserver (P211b)', () => {
     await saveElurikkusObserver('Mari Mets', 'u1');
     await saveElurikkusObserver('', 'u1');
     expect(db.writes[1]).toEqual({ id: 'u1', name: '' });
+  });
+});
+
+describe('second observer name (P228)', () => {
+  it('saves to the account, keeps a device copy and tells the others', async () => {
+    const heard = vi.fn();
+    window.addEventListener(ELURIKKUS_OBSERVER_SAVED_EVENT, heard);
+    expect(await saveElurikkusObserverAlias('  Mari Mets ', 'u1')).toBe(true);
+    expect(db.aliases).toEqual(['Mari Mets']);
+    expect(loadElurikkusObserverAlias()).toBe('Mari Mets');
+    expect(await saveElurikkusObserverAlias('', 'u1')).toBe(true);
+    expect(db.aliases).toEqual(['Mari Mets', null]);
+    expect(loadElurikkusObserverAlias()).toBe('');
+    expect(heard).toHaveBeenCalledTimes(2);
+    window.removeEventListener(ELURIKKUS_OBSERVER_SAVED_EVENT, heard);
+  });
+  it('changes nothing when the account cannot be reached', async () => {
+    db.ok = false;
+    expect(await saveElurikkusObserverAlias('Mari Mets', 'u1')).toBe(false);
+    expect(loadElurikkusObserverAlias()).toBe('');
+  });
+  it('comes with the account, goes at sign-out and never passes to another account', async () => {
+    await beginObserverSync('u1')('Mari Maasikas', 'Mari Mets');
+    expect(loadElurikkusObserverAlias()).toBe('Mari Mets');
+    await beginObserverSync('u2')('Jaan Tamm', null);
+    expect(loadElurikkusObserverAlias()).toBe('');
+    await beginObserverSync('u1')('Mari Maasikas', 'Mari Mets');
+    forgetElurikkusObserver();
+    expect(loadElurikkusObserverAlias()).toBe('');
+  });
+  it('a slower sign-in answer does not bring back an older second name', async () => {
+    const apply = beginObserverSync('u1');
+    await saveElurikkusObserverAlias('Mari Mets', 'u1');
+    await apply('Mari Maasikas', null);
+    expect(loadElurikkusObserverAlias()).toBe('Mari Mets');
   });
 });

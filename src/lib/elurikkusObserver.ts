@@ -12,10 +12,15 @@ export const ELURIKKUS_OBSERVER_SAVED_EVENT = 'estbirding:elurikkus-observer-sav
 // Whose name the device copy is, and whether the account still has to receive it.
 const META_KEY = 'estbirding.elurikkusObserverMeta.v1';
 
+// P228: a second spelling of the same person's name (profiles.elurikkus_observer_alias). Saved only online;
+// this device copy is for the map iframe and Seaded.
+export const ELURIKKUS_OBSERVER_ALIAS_KEY = 'estbirding.elurikkusObserverAlias.v1';
+
 type ObserverMeta = { userId: string; pending: boolean };
 export type ObserverSaveResult = 'account' | 'device';
 
 let rev = 0; // bumped by every local save, so a slower answer never overwrites a newer name
+let aliasRev = 0;
 
 export function loadElurikkusObserver(): string {
   try {
@@ -23,6 +28,47 @@ export function loadElurikkusObserver(): string {
   } catch {
     return '';
   }
+}
+
+export function loadElurikkusObserverAlias(): string {
+  try {
+    return localStorage.getItem(ELURIKKUS_OBSERVER_ALIAS_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeAlias(name: string): void {
+  try {
+    if (name) localStorage.setItem(ELURIKKUS_OBSERVER_ALIAS_KEY, name);
+    else localStorage.removeItem(ELURIKKUS_OBSERVER_ALIAS_KEY);
+  } catch {
+    // storage unavailable (private mode): only the account copy remains
+  }
+}
+
+const cleanName = (name: string) => name.trim().normalize('NFC');
+
+/** The server compares names without capital letters. */
+export const sameObserverName = (a: string, b: string): boolean => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
+
+/** '' removes the second name. false = nothing was changed. */
+export async function saveElurikkusObserverAlias(name: string, userId: string): Promise<boolean> {
+  const v = cleanName(name);
+  aliasRev += 1;
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ elurikkus_observer_alias: v || null })
+      .eq('id', userId)
+      .select('id');
+    if (error || !data || data.length === 0) return false;
+  } catch {
+    return false;
+  }
+  writeAlias(v);
+  window.dispatchEvent(new Event(ELURIKKUS_OBSERVER_SAVED_EVENT)); // Pesakast and the crossouts ask again
+  return true;
 }
 
 function readMeta(): ObserverMeta | null {
@@ -72,7 +118,7 @@ async function pushName(userId: string, name: string): Promise<boolean> {
 
 /** Saves on the device at once, then to the account. 'device' = the account gets it at the next start. */
 export async function saveElurikkusObserver(name: string, userId: string): Promise<ObserverSaveResult> {
-  const v = name.trim().normalize('NFC');
+  const v = cleanName(name);
   const meta = readMeta();
   // Unchanged: nothing to send. An empty field without meta only means the account's name has not arrived yet.
   if (v === loadElurikkusObserver() && !meta?.pending && (!v || meta?.userId === userId)) return 'account';
@@ -81,10 +127,15 @@ export async function saveElurikkusObserver(name: string, userId: string): Promi
   return (await pushName(userId, v)) ? 'account' : 'device';
 }
 
-/** Call before the profile request; call the result with the account's value from that request. */
-export function beginObserverSync(userId: string): (accountName: string | null) => Promise<void> {
+/** Call before the profile request; call the result with the account's values from that request. */
+export function beginObserverSync(userId: string): (accountName: string | null, accountAlias?: string | null) => Promise<void> {
   const at = rev;
-  return async (accountName) => {
+  const aliasAt = aliasRev;
+  return async (accountName, accountAlias = null) => {
+    if (aliasAt === aliasRev && (accountAlias ?? '') !== loadElurikkusObserverAlias()) {
+      writeAlias(accountAlias ?? '');
+      window.dispatchEvent(new Event(ELURIKKUS_OBSERVER_EVENT));
+    }
     if (at !== rev) return;
     const local = loadElurikkusObserver();
     const meta = readMeta();
@@ -105,4 +156,5 @@ export function beginObserverSync(userId: string): (accountName: string | null) 
 export function forgetElurikkusObserver(): void {
   const meta = readMeta();
   if (meta && !meta.pending) writeDevice('', null);
+  writeAlias('');
 }

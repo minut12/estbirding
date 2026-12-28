@@ -37,10 +37,10 @@ async function ensureProfileAndRole(user: User): Promise<void> {
       },
       { onConflict: 'id' }
     )
-    .select('elurikkus_observer')
+    .select('elurikkus_observer, elurikkus_observer_alias')
     .maybeSingle();
   if (profileError) console.warn('[auth] profile upsert error:', profileError.message);
-  else if (profile) void applyObserver(profile.elurikkus_observer);
+  else if (profile) void applyObserver(profile.elurikkus_observer, profile.elurikkus_observer_alias);
 
   // Check if user already has a role
   const { data: existingRoles } = await supabase

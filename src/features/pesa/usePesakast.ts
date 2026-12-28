@@ -9,6 +9,7 @@ import {
 
 const POLL_MS = 4000;
 const MAX_POLLS = 45; // about three minutes, then the page offers a retry
+const LONG_POLL_MS = 30_000; // a long history is read by the server on its own, so the page only looks how far it is
 const MAX_MISSES = 3; // lost answers in a row while the history is being read
 
 /** One answer and whose it is: the user and the observer name at the time of asking. */
@@ -51,6 +52,7 @@ export function usePesakast(userId: string | null): PesakastStore {
     let polls = 0;
     let misses = 0;
     let reading = false;
+    let wait = POLL_MS;
     setLoaded(cachedFor(userId));
     setProblem(null);
     const ask = async () => {
@@ -65,14 +67,15 @@ export function usePesakast(userId: string | null): PesakastStore {
         setLoaded(cache);
         reading = isReading(data);
         if (reading) {
-          polls += 1;
-          if (polls < MAX_POLLS) timer = window.setTimeout(ask, POLL_MS);
+          wait = data.progress ? LONG_POLL_MS : POLL_MS;
+          if (!data.progress) polls += 1;
+          if (polls < MAX_POLLS) timer = window.setTimeout(ask, wait);
           else setProblem('slow');
         }
       } catch {
         if (mine !== seq.current) return;
         misses += 1;
-        if (reading && misses < MAX_MISSES) timer = window.setTimeout(ask, POLL_MS);
+        if (reading && misses < MAX_MISSES) timer = window.setTimeout(ask, wait);
         else setProblem('failed');
       } finally {
         if (mine === seq.current) asking.current = false;

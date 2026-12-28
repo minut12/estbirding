@@ -73,6 +73,10 @@ export type PesakastData = {
   };
   records: number;
   updatedAt: string | null;
+  /** The earliest time the server asks Elurikkus again. An older server does not send it. */
+  nextAt?: string | null;
+  /** Set while a history of more than 5000 records is read for the first time; the results come after that. */
+  progress?: { read: number; total: number; readyAt: string } | null;
   partial: boolean;
   claims: Claim[];
 };
@@ -122,6 +126,8 @@ export async function fetchPesakast(): Promise<PesakastData> {
     notes: d.notes ?? { bestDay: null, topCounty: null, flock: null, favourite: null },
     records: d.records ?? 0,
     updatedAt: d.updatedAt ?? null,
+    nextAt: d.nextAt ?? null,
+    progress: d.progress ?? null,
     partial: d.partial ?? false,
     claims: d.claims ?? [],
   };

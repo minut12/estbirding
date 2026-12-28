@@ -251,7 +251,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
                 onOpenRarity={(name) => open({ kind: 'rarity', name })}
               />
             )}
-            {data.updatedAt && <p className="mt-6 text-[13px] leading-snug text-[#cfe0d3]">{updatedText(data.updatedAt)}</p>}
+            {data.updatedAt && <p className="mt-6 text-[13px] leading-snug text-[#cfe0d3]">{updatedText(data.updatedAt, data.nextAt)}</p>}
           </>
         )}
       </div>

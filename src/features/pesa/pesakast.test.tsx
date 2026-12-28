@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PesaTab } from './PesaTab';
 import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rankOf, RANKS, rarestBirds, rarestFirst, totals, waitingEggs, type BirdCounts, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
-import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, num, plainName, rangeText, RANK_NAMES, missedText, raceText, raceTitle, shortRange, tileName } from './pesakastTexts';
+import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, num, plainName, rangeText, RANK_NAMES, missedText, raceText, raceTitle, shortRange, tileName, updatedText } from './pesakastTexts';
 import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, monthsAhead, raceOf, todayIso, weekdayOf } from './yearMath';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
@@ -319,6 +319,25 @@ describe('Pesakast page', () => {
     aastad: ['Aasta esimene lind', 'Hall\u00f5gija', '01.01, aasta jooksul 119 liiki'], talv: ['Jaanuar', '34', 'N\u00e4htud 6 talvisel p\u00e4eval.', 'Kirjuhahk'],
     saared: ['Saaremaal', '54', 'V\u00e4iketiir'], parv: ['Siin on 500 lindu, just nii palju neid oli.', '500 isendit. 30.01.2021, Tartumaa', 'Sookurg'],
   };
+  it('tells how far a long history is and keeps looking without a limit until it is ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const done = collected({ updatedAt: '2026-12-28T13:41:00Z', nextAt: '2026-12-28T19:41:00Z' });
+    server = sample({ state: 'loading', records: 0, values: [], updatedAt: null, progress: { read: 85000, total: 234797, readyAt: new Date(2026, 11, 28, 16, 40).toISOString() } });
+    render(<Page />);
+    await openPage();
+    expect(await screen.findByText('Loen sinu vaatlusi Elurikkusest: 85 000 / 234 797. Valmis umbes kell 16.40. V\u00f5id lehe sulgeda, lugemine j\u00e4tkub.')).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000 * 60); });
+    expect(screen.queryByText('Elurikkus vastab praegu aeglaselt.')).toBeNull();
+    server = done;
+    await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+    expect(screen.queryByText(/Loen sinu vaatlusi/)).toBeNull();
+    expect(screen.getByText(/^Uuendatud /)).toBeTruthy();
+  });
+  it('tells when the sightings were read and when they are read again', () => {
+    const at = (h: number, m: number, d = 28) => new Date(2026, 11, d, h, m);
+    expect(updatedText(at(15, 41).toISOString(), at(21, 41).toISOString(), at(16, 0))).toBe('Uuendatud t\u00e4na kell 15.41. J\u00e4rgmine uuendus p\u00e4rast kella 21.41. Tulemusi n\u00e4ed ainult sina.');
+    expect(updatedText(at(9, 5, 27).toISOString(), at(15, 5, 27).toISOString(), at(16, 0))).toBe('Uuendatud 27.12.2026 kell 9.05. Tulemusi n\u00e4ed ainult sina.');
+  });
   it.each(STORY_IDS)('tells the story of %s above the levels', async (id) => {
     server = collected();
     render(<Page />);

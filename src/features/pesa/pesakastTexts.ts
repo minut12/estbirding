@@ -300,8 +300,17 @@ export const eggsText = (n: number) =>
   n === 0 ? T.allHatched : n === 1 ? '\u00dcks muna on valmis kooruma' : `${n} muna on valmis kooruma`;
 export const eggLabel = (a: Achievement) => `${T.claim}: ${fullName(a)}`;
 export const dateText = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
-export const updatedText = (iso: string) =>
-  `Vaatlused on loetud Elurikkusest ${new Date(iso).toLocaleString('et-EE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. Tulemusi n\u00e4ed ainult sina.`;
+const clock = (d: Date) => `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')}`;
+/** A long history, read in the background. */
+export const progressText = (p: { read: number; total: number; readyAt: string }) =>
+  `Loen sinu vaatlusi Elurikkusest: ${num(p.read)} / ${num(p.total)}. Valmis umbes kell ${clock(new Date(p.readyAt))}. V\u00f5id lehe sulgeda, lugemine j\u00e4tkub.`;
+/** When the sightings were read and when they are read again; a next time that has passed is not told. */
+export function updatedText(iso: string, nextIso?: string | null, now = new Date()): string {
+  const at = new Date(iso);
+  const day = at.toDateString() === now.toDateString() ? 't\u00e4na' : at.toLocaleDateString('et-EE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const next = nextIso ? new Date(nextIso) : null;
+  return `Uuendatud ${day} kell ${clock(at)}.${next && next > now ? ` J\u00e4rgmine uuendus p\u00e4rast kella ${clock(next)}.` : ''} Tulemusi n\u00e4ed ainult sina.`;
+}
 
 /** What the achievement counts, without the user's own numbers. */
 export const aboutText = (id: AchievementId) => INFO[id].text;
@@ -338,6 +347,7 @@ export function describe(d: PesakastData, a: Achievement): string {
 /** What to tell above the results; retry = with a button to try again. */
 export function statusNote(d: PesakastData, problem: 'failed' | 'slow' | null): { text: string; retry: boolean } | null {
   if (problem === 'failed') return { text: d.records ? T.refreshFailed : T.failed, retry: true };
+  if (isReading(d) && d.progress) return { text: progressText(d.progress), retry: false };
   if (problem === 'slow') return { text: T.slow, retry: true };
   if (isReading(d)) return { text: d.records ? T.reading : T.readingFirst, retry: false };
   if (d.state === 'failed') return { text: d.records ? T.elurikkusFailed : T.noAnswer, retry: true };

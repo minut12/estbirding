@@ -47,7 +47,7 @@ function GameMap({ rows, waiting, onOpen }: { rows: readonly Row[]; waiting: boo
                 : (
                   <>
                     <svg x={c.x - BIRD / 2} y={c.y - BIRD} width={BIRD} height={BIRD} viewBox={`${(level - 1) * 32} 0 32 32`}>
-                      <image href={levelSheet} width="128" height="32" style={{ imageRendering: 'pixelated' }} />
+                      <image href={levelSheet} width="192" height="32" style={{ imageRendering: 'pixelated' }} />
                     </svg>
                     <text x={c.x} y={c.y + 9} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff" stroke="#0f1d18" strokeWidth="2.6" paintOrder="stroke">{species}</text>
                   </>

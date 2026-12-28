@@ -10,7 +10,7 @@ import {
   achievement, fetchRarityCounts, isRarest, isWhole, missingRarities, rarestFirst,
   type Achievement, type PesakastData, type Rarity, type RarityCount,
 } from './pesakastData';
-import { countyName, dateText, newThisYearUnit, observersText, seenTimesText, T, timesText, whenWhere } from './pesakastTexts';
+import { countyName, dateText, newThisYearUnit, observersText, seenTimesText, T, timesText, whenWhere, showAllText } from './pesakastTexts';
 import { cn } from '@/lib/utils';
 import { AchievementRow } from './AchievementRow';
 import { Numbers } from './Numbers';
@@ -62,6 +62,7 @@ type RaritiesProps = {
   onOpenRarity: (name: string) => void;
 };
 
+const FEW_MISSING = 12;
 export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: RaritiesProps) {
   const [newest, setNewest] = useState(false);
   const avatars = useAvatars();
@@ -74,7 +75,8 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
   // A part of the history would list birds the user has seen.
   const whole = isWhole(data);
   const lacking = known && whole ? missingRarities(data.rarities, known) : [];
-  const missing = lacking.slice(0, 6);
+  const [allMissing, setAllMissing] = useState(false);
+  const missing = allMissing ? lacking : lacking.slice(0, FEW_MISSING);
   const found = data.rarities.length;
   const fresh = data.rarities.filter((r) => r.date.startsWith(String(data.year))).length;
   const levels = levelsIn([...data.rarities, ...missing].map((r) => levelOf(r.name)));
@@ -141,7 +143,7 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
 
       {missing.length > 0 && (
         <section>
-          <h2 className="pk-font mt-[30px] text-[24px]">{T.missing}</h2>
+          <h2 className="pk-font mt-[30px] text-[24px]">{T.missing} <span className="font-sans tabular-nums text-[#ffd34d]">{lacking.length}</span></h2>
           <p className="mt-1.5 text-[15px] leading-snug text-[#cfe0d3]">{T.missingText}</p>
           <ul className="pk-photos">
             {missing.map((r) => (
@@ -151,6 +153,7 @@ export function Rarities({ data, counts, onOpenAchievement, onOpenRarity }: Rari
               </li>
             ))}
           </ul>
+          {lacking.length > FEW_MISSING && <button type="button" aria-expanded={allMissing} onClick={() => setAllMissing(!allMissing)} className="pk-dark mt-3.5 h-[46px] w-full text-[15px]">{allMissing ? T.showLess : showAllText(lacking.length)}</button>}
         </section>
       )}
     </>

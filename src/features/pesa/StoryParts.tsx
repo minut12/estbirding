@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { achievement, firstYear, type Achievement, type AchievementId, type PesakastData } from './pesakastData';
 import { BirdPhoto } from './PesakastArt';
-import { num, T } from './pesakastTexts';
+import { mostInYearText, num, T } from './pesakastTexts';
 import { useBigPhoto } from './Rarities';
 import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
 
@@ -23,7 +23,28 @@ export function toNext(a: Achievement): readonly [number, string] | null {
 }
 
 export type BarItem = { key: string; n: number; label: readonly string[] };
+const MOST_WIDE = 12;
+/** Many years: thin bars, a year under every fifth one, and the biggest number in words. */
+function LongBars({ items, height }: { items: readonly BarItem[]; height: number }) {
+  const best = items.reduce((a, b) => (b.n > a.n ? b : a));
+  return (
+    <div className="mt-3.5 rounded-lg bg-[#3d2514] px-3 pb-2.5 pt-3.5">
+      <p className="mb-3 text-[14px] text-[#ffd34d]">{mostInYearText(best.key, best.n)}</p>
+      <ul className="flex items-end gap-0.5">
+        {items.map(({ key, n }) => (
+          <li key={key} title={`${key}: ${num(n)}`} className="flex min-w-0 flex-1 flex-col items-center">
+            <span aria-hidden="true" className="w-full shadow-[0_0_0_1px_#0f0905]" style={{ height: Math.max(2, (n / Math.max(1, best.n)) * height), background: key === best.key ? GOLD : GREEN }} />
+            <span aria-hidden="true" className="mt-1.5 h-4 whitespace-nowrap text-[11px] leading-none text-[#f0d8ac]">{Number(key) % 5 === 0 ? key : ''}</span>
+            <span className="sr-only">{key}: {num(n)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Bars({ items, height }: { items: readonly BarItem[]; height: number }) {
+  if (items.length > MOST_WIDE) return <LongBars items={items} height={height} />;
   const most = Math.max(1, ...items.map((x) => x.n));
   // The numbers get smaller, then stand upright, when they do not fit side by side on a small phone.
   const long = Math.max(...items.map((x) => num(x.n).length));
@@ -105,10 +126,10 @@ export function Path({ steps }: { steps: readonly Step[] }) {
   );
 }
 
-/** One achievement in every year, eight at most. */
+/** One achievement in every year of the career. */
 export function ByYear({ data, id, title = T.byYear, height = 90 }: { data: PesakastData; id: AchievementId; title?: string; height?: number }) {
   const first = firstYear(data);
-  const years = Array.from({ length: data.year - first + 1 }, (_, i) => first + i).slice(-8);
+  const years = Array.from({ length: data.year - first + 1 }, (_, i) => first + i);
   if (years.length < 2) return null;
   return <><Title>{title}</Title><Bars height={height} items={years.map((y) => ({ key: String(y), n: achievement(data, id, y).value, label: [String(y)] }))} /></>;
 }

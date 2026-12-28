@@ -69,7 +69,7 @@ function Records({ a, story }: LoadedProps) {
   return (
     <>
       <Numbers items={[[a.value, unitText(a.value, 'vaatlused')], days > 0 && [Math.round(a.value / days), T.perDay], toNext(a)]} />
-      {story.years.length > 1 && <><Title>{T.byYear}</Title><Bars height={110} items={story.years.slice(-8).map((y) => ({ key: String(y.year), n: y.records, label: [String(y.year)] }))} /></>}
+      {story.years.length > 1 && <><Title>{T.byYear}</Title><Bars height={110} items={story.years.map((y) => ({ key: String(y.year), n: y.records, label: [String(y.year)] }))} /></>}
       {story.busyDays.length > 0 && <><Title>{T.busyDays}</Title><Ranked items={story.busyDays.map((d) => ({ name: dateText(d.date), more: placesText(d.counties), n: d.n }))} /></>}
     </>
   );
@@ -165,13 +165,14 @@ function Podium({ data, onOpenCounties }: StoryProps) {
 
 function Years({ a, story, whole }: LoadedProps) {
   const best = Math.max(0, ...story.years.map((y) => y.species));
-  const rows = story.years.slice(-10);
+  const rows = story.years;
   const steps = rows.flatMap((y, i): Step[] => (y.bird && y.date
     ? [{ key: String(y.year), label: String(y.year), color: LEVEL_COLORS[Math.min(2, Math.floor((i * 3) / rows.length))], bird: y.bird, name: y.bird, text: yearFirstMore(y.date, y.species) }]
     : []));
   return (
     <>
       <Numbers items={[[a.value, `${unitText(a.value, 'aastad')} ${T.inRow}`], best > 0 && [best, `${unitText(best, 'liigid')} ${T.bestYear}`], toNext(a)]} />
+      {rows.length > 1 && <><Title>{T.byYear}</Title><Bars height={90} items={rows.map((y) => ({ key: String(y.year), n: y.records, label: [String(y.year)] }))} /></>}
       {whole && steps.length > 0 && <><Title>{T.yearFirst}</Title><Sub>{T.yearFirstText}</Sub><Path steps={steps} /></>}
     </>
   );

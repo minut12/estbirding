@@ -14,14 +14,15 @@ const SPRITES = [
   'e4x', 'nest', 'lock', 'shell', 'kanalised', 'putid', 'kajakad', 'tiirud',
   'merelinnud', 'haigrud', 'ruiklased', 'tuvid', 'paasud', 'tihased', 'vareslased', 'vindid',
   'tsiitsitajad', 'lehelinnud', 'roolinnud', 'karbsenaplased', 'vastrikud', 'lookesed', 'jaalind', 'kablik',
-  'ogijad', 'kuldnokad', 'isendid', 'isendipaev', 'aastaisendid',
+  'ogijad', 'kuldnokad', 'isendid', 'isendipaev', 'aastaisendid', 'e5', 'e5x', 'e6',
+  'e6x',
 ] as const;
-export type Sprite = AchievementId | 'nest' | 'lock' | `e${1 | 2 | 3 | 4}` | `e${1 | 2 | 3 | 4}x`;
+export type Sprite = AchievementId | 'nest' | 'lock' | `e${1 | 2 | 3 | 4 | 5 | 6}` | `e${1 | 2 | 3 | 4 | 5 | 6}x`;
 
-export const LEVEL_COLORS = ['#d98f52', '#d5dee5', '#ffd34d', '#7fe6cd'] as const;
+export const LEVEL_COLORS = ['#d98f52', '#d5dee5', '#ffd34d', '#7fe6cd', '#6fb4ff', '#ff8a70'] as const;
 export const ringColor = (level: number) => LEVEL_COLORS[level - 1] ?? '#7b6148';
-/** The egg of a level (1-4); cracked just before it hatches. */
-export const eggSprite = (level: number, cracked = false) => `e${Math.min(4, Math.max(1, level))}${cracked ? 'x' : ''}` as Sprite;
+/** The egg of a level (1-6); cracked just before it hatches. */
+export const eggSprite = (level: number, cracked = false) => `e${Math.min(6, Math.max(1, level))}${cracked ? 'x' : ''}` as Sprite;
 
 export function Picture({ name, size, className, delay }: { name: Sprite; size?: number; className?: string; delay?: number }) {
   const i = SPRITES.indexOf(name);
@@ -32,28 +33,28 @@ export function Picture({ name, size, className, delay }: { name: Sprite; size?:
       style={{
         width: size,
         height: size,
-        backgroundPosition: `${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / 7) * 100}%`,
+        backgroundPosition: `${((i % 8) / 7) * 100}% ${(Math.floor(i / 8) / 8) * 100}%`,
         animationDelay: delay ? `${delay}s` : undefined,
       }}
     />
   );
 }
 
-/** The bird of a level (1-4) in its ring; level 0 = the first bird as a dark shape. */
+/** The bird of a level (1-6) in its ring; level 0 = the first bird as a dark shape. */
 export function LevelBird({ level, size, locked = level === 0, className }: { level: number; size: number; locked?: boolean; className?: string }) {
-  const i = Math.min(3, Math.max(0, level - 1));
+  const i = Math.min(5, Math.max(0, level - 1));
   return (
     <span aria-hidden="true" className={cn('pk-level', locked && 'pk-level-locked', className)} style={{ width: size + 10, height: size + 10, '--ring': locked ? '#7b6148' : LEVEL_COLORS[i] } as CSSProperties}>
-      <span style={{ width: size, height: size, backgroundPosition: `${(i / 3) * 100}% 0` }} />
+      <span style={{ width: size, height: size, backgroundPosition: `${(i / 5) * 100}% 0` }} />
     </span>
   );
 }
 
-/** The hat of a title (0-7) with one more feather each time; locked = a dark shape. */
+/** The hat of a title (0-8) with one more feather each time; locked = a dark shape. */
 export function Hat({ rank, size, locked = false }: { rank: number; size: number; locked?: boolean }) {
   return (
     <span aria-hidden="true" className={cn('pk-hat', locked && 'pk-hat-locked')} style={{ width: size + 12, height: size + 12 }}>
-      <span style={{ width: size, height: size, backgroundPosition: `${(rank / 7) * 100}% 0` }} />
+      <span style={{ width: size, height: size, backgroundPosition: `${(rank / 8) * 100}% 0` }} />
     </span>
   );
 }

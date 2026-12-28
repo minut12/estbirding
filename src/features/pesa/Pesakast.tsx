@@ -74,7 +74,7 @@ function Note({ text, onRetry }: { text: string; onRetry?: () => void }) {
 
 /** bird = the name of the favourite bird; it takes the place of the level name, which is a bird too. */
 function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpen: (next: Opened) => void }) {
-  const target = a.levels.find((need) => need > a.value) ?? a.levels[a.levels.length - 1];
+  const target = a.levels.find((need, i) => need > a.value && i >= a.shown); // a claimed level stays
   return (
     <button type="button" onClick={() => onOpen({ kind: a.waiting ? 'egg' : 'info', item: a })} className="pk-wood pk-tile">
       <span className="pk-hole pk-ring relative" style={{ '--ring': ringColor(a.shown) } as CSSProperties}>
@@ -90,7 +90,7 @@ function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpe
         </>
       ) : (
         <>
-          <span className="mt-[3px] text-center text-[14px] leading-tight tabular-nums text-[#ffe0a0]">{num(a.value)}/<wbr />{num(target)}</span>
+          <span className="mt-[3px] text-center text-[14px] leading-tight tabular-nums text-[#ffe0a0]">{num(a.value)}{target !== undefined && <>/<wbr />{num(target)}</>}</span>
           <span className="mt-1 min-h-[18px] text-[12px] font-bold" style={{ color: ringColor(a.shown) }}>{a.shown > 0 && LEVEL_NAMES[a.shown - 1]}</span>
         </>
       )}

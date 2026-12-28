@@ -4,11 +4,13 @@ import { COUNTY_MAP } from './countyMap';
 import type { Race } from './yearMath';
 import { COUNTY_LEVELS, isReading, isWhole, type Achievement, type AchievementId, type PesakastData, type Rarity, type YearDay } from './pesakastData';
 
-export const LEVEL_NAMES = ['P\u00f6ialpoiss', 'Paskn\u00e4\u00e4r', 'Ronk', 'Merikotkas'] as const;
-export const LEVEL_FACTS = ['Eesti v\u00e4ikseim lind', 'Metsa valvur', 'Eesti suurim v\u00e4rvuline', 'Eesti suurim r\u00f6\u00f6vlind'] as const;
+export const LEVEL_NAMES = ['P\u00f6ialpoiss', 'Paskn\u00e4\u00e4r', 'Ronk', 'Merikotkas', 'Kassikakk', 'Suitsup\u00e4\u00e4suke'] as const;
+export const LEVEL_FACTS = ['Eesti v\u00e4ikseim lind', 'Metsa valvur', 'Eesti suurim v\u00e4rvuline', 'Eesti suurim r\u00f6\u00f6vlind', 'Eesti suurim kakk', 'Eesti rahvuslind'] as const;
 
 export const T = {
   title: 'Pesakast',
+  subspecies: 'Alamliik',
+  subspeciesText: 'Mustvares on varese alamliik ja l\u00e4heb liikide arvus varese alla.',
   back: 'Tagasi Pessa',
   toMap: 'Kaardile',
   close: 'Sulge',
@@ -493,10 +495,11 @@ export const newestText = (n: number | undefined, date: string) => [n && `${life
 export const rarityStepText = (county: string | null | undefined, first: boolean) => [county && `${countyName(county)}.`, first && `${T.firstEver}.`].filter(Boolean).join(' ');
 export const dayLabel = (iso: string, n: number) => `${dayMonth(iso)}: ${speciesText(n)}`;
 /** The titles of RANKS, and "up to" each of them. */
-export const RANK_NAMES = ['Algaja', 'Linnus\u00f5ber', 'Linnuvaatleja', 'Kogenud vaatleja', 'Linnutundja', 'Meister', 'Suurmeister', 'Legend'] as const;
-const UP_TO_RANK = ['Algajani', 'Linnus\u00f5brani', 'Linnuvaatlejani', 'Kogenud vaatlejani', 'Linnutundjani', 'Meistrini', 'Suurmeistrini', 'Legendini'];
+export const RANK_NAMES = ['Algaja', 'Linnus\u00f5ber', 'Linnuvaatleja', 'Kogenud vaatleja', 'Linnutundja', 'Meister', 'Suurmeister', 'Legend', 'Elav legend'] as const;
+const UP_TO_RANK = ['Algajani', 'Linnus\u00f5brani', 'Linnuvaatlejani', 'Kogenud vaatlejani', 'Linnutundjani', 'Meistrini', 'Suurmeistrini', 'Legendini', 'Elava legendini'];
 /** "Meistrini 4" */
 export const toRankText = (rank: number, left: number) => `${UP_TO_RANK[rank]} ${left}`;
+export const mostInYearText = (year: string, n: number) => `K\u00f5ige rohkem aastal ${year}: ${num(n)}`;
 export const levelsLeftText = (n: number) => `Puudu ${n} ${n === 1 ? 'tase' : 'taset'}`;
 /** One of the numbers on top of Pesakast. */
 export const statText = (n: number, id: AchievementId) =>

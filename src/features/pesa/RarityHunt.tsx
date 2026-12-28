@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
+import { cn } from '@/lib/utils';
 import { ListNote } from './BirdGrid';
 import { fetchTargets, type PesakastData, type Rarity } from './pesakastData';
 import { monthsLabel, MONTH_LETTERS, mostlyIn, plainMonth, shortRange, T } from './pesakastTexts';
@@ -61,30 +62,37 @@ export function LookNow({ data }: { data: PesakastData }) {
   );
 }
 
-const MOST_YEARS = 7;
-const MOST_BIRDS = 8;
+const ONE_PLANK = 7; // years side by side on a phone; a longer career gets a plank for every ten years, five on a phone
+const MANY = 6;
 /** Every find stands on the shelf in the year it was first seen. */
 export function Shelf({ finds, year, frameOf }: { finds: readonly Rarity[]; year: number; frameOf: (name: string) => string }) {
   const avatars = useAvatars();
-  const from = Math.max(year - MOST_YEARS + 1, Math.min(year, ...finds.map((r) => Number(r.date.slice(0, 4)))));
+  const first = Math.min(year, ...finds.map((r) => Number(r.date.slice(0, 4))));
+  const long = year - first >= ONE_PLANK;
+  const from = long ? first - (first % 10) : first;
   const years = Array.from({ length: year - from + 1 }, (_, i) => from + i);
   const byYear = years.map((y) => finds.filter((r) => r.date.startsWith(String(y))).reverse());
   const most = Math.max(...byYear.map((x) => x.length));
   if (finds.length < 2 || most === 0) return null;
+  // The last plank goes on to the end; the second half of it is not needed on a phone when it is empty.
+  const rest = long ? (10 - (years.length % 10)) % 10 : 0;
   return (
     <section>
       <h2 className="pk-font mt-[30px] text-[24px]">{T.shelf}</h2>
       <p className="mt-1.5 text-[15px] leading-snug text-[#cfe0d3]">{T.shelfText}</p>
-      <ul className="pk-wood pk-shelf mt-3.5">
+      <ul className={cn('pk-wood pk-shelf mt-3.5', long && 'pk-shelf-long', (long || most > MANY) && 'pk-shelf-small')}>
         {byYear.map((birds, i) => (
           <li key={years[i]}>
             <b className={`tabular-nums ${birds.length === most ? 'text-[#ffd34d]' : birds.length ? '' : 'text-[#c9a987]'}`}>{birds.length || '\u2013'}</b>
             <span aria-hidden="true" className="pk-shelf-birds">
-              {birds.slice(0, MOST_BIRDS).map((r) => <span key={r.name} title={r.name} className="pk-shelf-bird" style={{ backgroundImage: avatars[r.name] ? `url("${avatars[r.name]}")` : undefined, '--frame': frameOf(r.name) } as CSSProperties} />)}
+              {birds.map((r) => <span key={r.name} title={r.name} className="pk-shelf-bird" style={{ backgroundImage: avatars[r.name] ? `url("${avatars[r.name]}")` : undefined, '--frame': frameOf(r.name) } as CSSProperties} />)}
             </span>
             <span className="sr-only">{birds.map((r) => r.name).join(', ')}</span>
             <span className="pk-shelf-year">{years[i]}</span>
           </li>
+        ))}
+        {Array.from({ length: rest }, (_, i) => (
+          <li key={`end-${i}`} aria-hidden="true" className={rest - i <= 5 && rest >= 5 ? 'pk-shelf-far' : undefined}><span className="pk-shelf-year">{'\u00a0'}</span></li>
         ))}
       </ul>
     </section>

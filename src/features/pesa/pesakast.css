@@ -1,6 +1,6 @@
 /* src/features/pesa/pesakast.css
    P218d: the look of Pesakast (wood, nest box, pixel pictures). Class names start with pk-.
-   pesakast.png: 8 x 8 pictures of 32 px, in the order of SPRITES in PesakastArt.tsx. */
+   pesakast.png: 8 x 9 pictures of 32 px, in the order of SPRITES in PesakastArt.tsx. */
 @font-face {
   font-family: 'Pixelify Sans';
   font-weight: 700;
@@ -8,7 +8,7 @@
   src: url('./pixelify-sans-700.woff2') format('woff2');
 }
 .pk-font { font-family: 'Pixelify Sans', system-ui, sans-serif; font-weight: 700; }
-.pk-ic { display: block; flex: none; background-image: url('./pesakast.png'); background-size: 800% 800%; image-rendering: pixelated; }
+.pk-ic { display: block; flex: none; background-image: url('./pesakast.png'); background-size: 800% 900%; image-rendering: pixelated; }
 .pk-page { background: #17332a; color: #ffeec9; }
 .pk-page button:focus-visible, .pk-sheet button:focus-visible, .pk-claim button:focus-visible,
 .pk-hero:focus-visible, .pk-page input:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
@@ -73,9 +73,9 @@
   button.pk-card:hover, .pk-rarest:hover { background: #684427; }
 }
 
-/* P218h: level birds (pesakast-levels.png: 4 pictures of 32 px, small to big), the year page and the county map. */
+/* P218h: level birds (pesakast-levels.png: 6 pictures of 32 px, small to big), the year page and the county map. */
 .pk-level { display: grid; place-items: center; flex: none; border-radius: 50%; background: #7d9f86; box-shadow: 0 0 0 2px #0f0905, 0 0 0 5px var(--ring), 0 0 0 7px #0f0905; }
-.pk-level > span { display: block; background-image: url('./pesakast-levels.png'); background-size: 400% 100%; image-rendering: pixelated; }
+.pk-level > span { display: block; background-image: url('./pesakast-levels.png'); background-size: 600% 100%; image-rendering: pixelated; }
 .pk-level-locked { background: #2a190d; }
 .pk-rarity { display: inline-grid; place-items: center; flex: none; min-width: 26px; height: 22px; padding: 0 5px 1px; font: 700 14px/1 'Pixelify Sans', system-ui, sans-serif; color: #fff; background: var(--mark); box-shadow: 0 0 0 2px #0f0905, inset 2px 2px 0 var(--light), inset -2px -2px 0 var(--dark); }
 .pk-rarity-rare { --mark: #f59e0b; --light: #ffd27a; --dark: #a86405; color: #20140b; }
@@ -147,8 +147,22 @@
 .pk-flag:not(:last-child)::before { left: 29px; }
 .pk-flag .pk-step-n { width: 62px; height: 38px; font-size: 18px; }
 
-/* P218q: the hats of the titles (pesakast-hats.png: 8 pictures of 32 px, from the first title to the last). */
+/* P218q: the hats of the titles (pesakast-hats.png: 9 pictures of 32 px, from the first title to the last). */
 .pk-hat { display: grid; place-items: center; flex: none; border-radius: 10px; background: #1c110a; box-shadow: 0 0 0 2px #0f0905; }
-.pk-hat > span { display: block; background-image: url('./pesakast-hats.png'); background-size: 800% 100%; image-rendering: pixelated; }
+.pk-hat > span { display: block; background-image: url('./pesakast-hats.png'); background-size: 900% 100%; image-rendering: pixelated; }
 .pk-hat-locked { background: #2a190d; }
 .pk-hat-locked > span { filter: brightness(0) opacity(.55); }
+
+/* P231: a long career on the shelf: a plank for every ten years, five on a phone, and smaller photos. */
+.pk-shelf-long { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 14px; align-items: end; }
+.pk-shelf-small .pk-shelf-bird { width: 23px; }
+.pk-shelf-small .pk-shelf-birds { gap: 7px 6px; }
+.pk-shelf-small li { font-size: 14px; }
+.pk-shelf-far { display: none !important; }
+@media (max-width: 359px) { .pk-shelf-small .pk-shelf-bird { width: 19px; } }
+@media (min-width: 720px) {
+  .pk-shelf-long { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .pk-shelf-small .pk-shelf-bird { width: 36px; }
+  .pk-shelf-small .pk-shelf-birds { gap: 9px; }
+  .pk-shelf-far { display: flex !important; }
+}

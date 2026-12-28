@@ -29,7 +29,7 @@ export function RankCard({ data, onOpen }: { data: PesakastData; onOpen: () => v
         {stats.map((a) => (
           <li key={a.id} className="flex min-w-0 items-center gap-2.5 rounded-lg bg-[#24483b] px-2.5 py-2.5">
             <Picture name={a.id} size={36} />
-            <span className="min-w-0"><b className="block text-[18px] leading-tight tabular-nums text-[#ffd34d] min-[360px]:text-[21px]">{num(a.value)}</b><span className="block hyphens-auto break-words text-[12px] leading-tight min-[360px]:text-[13px]">{statText(a.value, a.id)}</span></span>
+            <span className="min-w-0"><b className={`block leading-tight tabular-nums text-[#ffd34d] min-[901px]:text-[21px] ${a.value < 10_000_000 ? 'text-[18px] min-[360px]:text-[21px]' : 'text-[12px] min-[360px]:text-[16px]'}`}>{num(a.value)}</b><span className="block hyphens-auto break-words text-[12px] leading-tight min-[360px]:text-[13px]">{statText(a.value, a.id)}</span></span>
           </li>
         ))}
       </ul>

@@ -8,6 +8,8 @@ import { PesaTab } from './PesaTab';
 import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rankOf, RANKS, rarestBirds, rarestFirst, totals, waitingEggs, type BirdCounts, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
 import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, num, plainName, rangeText, RANK_NAMES, missedText, raceText, raceTitle, shortRange, tileName, updatedText } from './pesakastTexts';
 import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, monthsAhead, raceOf, todayIso, weekdayOf } from './yearMath';
+import { Shelf } from './RarityHunt';
+import { Bars } from './StoryParts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
 
 const h = vi.hoisted(() => ({
@@ -332,6 +334,20 @@ describe('Pesakast page', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
     expect(screen.queryByText(/Loen sinu vaatlusi/)).toBeNull();
     expect(screen.getByText(/^Uuendatud /)).toBeTruthy();
+  });
+  it('puts every find of a long career on the shelf, a plank for every ten years', () => {
+    const finds = [...Array.from({ length: 20 }, (_, i) => ({ name: `Lind ${i}`, date: '2002-05-01', times: 1, days: 1, county: null })), { name: 'Roher\u00e4hn', date: '1992-05-01', times: 1, days: 1, county: null }];
+    const { container } = render(<QueryClientProvider client={new QueryClient()}><Shelf finds={finds} year={2026} frameOf={() => '#fff'} /></QueryClientProvider>);
+    const years = [...container.querySelectorAll('.pk-shelf-year')].map((x) => x.textContent?.trim());
+    expect(years.length).toBe(40);
+    expect([years[0], years[36], years[37]]).toEqual(['1990', '2026', '']);
+    expect(container.querySelectorAll('.pk-shelf-bird').length).toBe(21);
+    expect(container.querySelectorAll('.pk-shelf-far').length).toBe(0);
+  });
+  it('shows thin bars and the best year for a long career', () => {
+    render(<Bars height={90} items={Array.from({ length: 37 }, (_, i) => ({ key: String(1990 + i), n: i === 30 ? 18819 : i, label: [] }))} />);
+    expect(screen.getByText('K\u00f5ige rohkem aastal 2020: 18\u00a0819', { normalizer: (x) => x })).toBeTruthy();
+    expect(screen.getAllByRole('listitem').length).toBe(37);
   });
   it('tells when the sightings were read and when they are read again', () => {
     const at = (h: number, m: number, d = 28) => new Date(2026, 11, d, h, m);
@@ -978,7 +994,7 @@ describe('Pesakast page', () => {
     fireEvent.click(card);
     const sheet = await screen.findByRole('dialog', { name: 'Sinu tiitel' });
     const rows = within(sheet).getAllByRole('listitem').map((li) => li.textContent);
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(9);
     expect(rows.slice(-3)).toEqual(['LinnuvaatlejaPuudu 25 taset40', 'Linnus\u00f5berSiin oled praegu15', 'AlgajaK\u00e4es0']);
     await back();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

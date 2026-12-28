@@ -5,8 +5,8 @@ import { fetchSharedAvatars, getMergedAvatars, type AvatarMap } from '@/lib/avat
 import { getSpeciesMeta } from '@/lib/speciesMeta';
 import { speciesPhotos, type SpeciesPhoto } from './findsApi';
 
-/** Elurikkus calls this species by another name than the photos do. */
-const PHOTO_NAMES: Record<string, string> = { Vares: 'Hallvares' };
+/** Elurikkus calls these species by another name than the photos do. */
+const PHOTO_NAMES: Record<string, string> = { Vares: 'Hallvares', Rabahani: 'Taiga-rabahani', Lepalind: 'Aed-lepalind' };
 const photoName = (name: string) => PHOTO_NAMES[name] ?? name;
 const withAliases = (avatars: AvatarMap): AvatarMap => {
   const out = { ...avatars };

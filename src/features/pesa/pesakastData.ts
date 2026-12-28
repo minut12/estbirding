@@ -342,7 +342,7 @@ export function totals(d: PesakastData): { got: number; all: number } {
 }
 
 /** Levels needed for each title; the names are in pesakastTexts. */
-export const RANKS = [0, 15, 40, 70, 100, 130, 160, 190] as const;
+export const RANKS = [0, 15, 40, 70, 100, 130, 160, 190, 230] as const;
 export const rankOf = (levels: number) => RANKS.filter((need) => need <= levels).length - 1;
 
 export function firstYear(d: PesakastData): number {

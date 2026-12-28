@@ -106,6 +106,7 @@ function InfoSheet({ data, species, item, counts, onOpen, onOpenCounties }: Shee
         })}
       </ul>
       <BirdGrid title={T.seen} names={seen} frame="#c79a5f" tone="#ffeec9" />
+      {a.id === 'vareslased' && data.rarities.some((r) => r.name === 'Mustvares') && <BirdGrid title={T.subspecies} text={T.subspeciesText} names={['Mustvares']} frame="#c79a5f" tone="#ffeec9" />}
     </>
   );
 }

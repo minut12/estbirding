@@ -164,6 +164,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
       { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Liigiinfo ja automaatne l\u00e4bikriipsutamine arvestavad ka teist vaatlejanime.' },
+      { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Ka sinu eBirdi vaatlused Eestist m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
     ],
   },
   {
@@ -221,6 +222,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P220g', kind: 'minor', text: 'L\u00fchikesi BirdWeatheri salvestusi m\u00e4ngitakse kuni kolm j\u00e4rjest' },
       { date: '2026-12-26', ref: 'P220h', kind: 'minor', text: 'Administraator saab BirdWeatheri linnu valeks m\u00e4rkida; telefonis avaneb m\u00e4rkide selgitus nupust' },
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Automaatne l\u00e4bikriipsutamine arvestab ka teist vaatlejanime.' },
+      { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Ka sinu eBirdi vaatlused Eestist m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
     ],
   },
   {
@@ -672,6 +674,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P218c', kind: 'minor', text: 'Seaded avanevad n\u00fc\u00fcd Pesast ja telefoni tagasinupp liigub samm-sammult tagasi.' },
       { date: '2026-12-25', ref: 'P221', kind: 'minor', text: 'Kriipsuta n\u00e4htud liigid automaatselt l\u00e4bi: sinu Elurikkuse vaatlused m\u00e4rgivad liigid kaardil ise n\u00e4htuks (Premium).' },
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Elurikkuse vaatlejale saab lisada teise nime, kui teda on kirja pandud kahel kujul.' },
+      { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Kriipsuta n\u00e4htud liigid automaatselt l\u00e4bi: arvesse l\u00e4hevad ka sinu eBirdi vaatlused, kui lisad oma eBirdi nime (Premium).' },
     ],
   },
   {

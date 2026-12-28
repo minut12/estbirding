@@ -37,14 +37,19 @@ describe('Seaded: Kaart (P221)', () => {
     expect(screen.getByRole('button', { name: `${TITLE}: ainult Premium` })).toBeTruthy();
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
     expect(screen.queryByLabelText('Elurikkuse vaatleja nimi')).toBeNull();
+    expect(screen.queryByLabelText('eBirdi nimi')).toBeNull(); // P222d
     expect(db.from).not.toHaveBeenCalled();
     expect(db.rpc).not.toHaveBeenCalled();
   });
-  it('shows Premium the GPS switch, the name and the new switch', async () => {
+  it('shows Premium the GPS switch, both names and the new switch, in this order', async () => {
     await show('user_level_2');
     expect(screen.getAllByRole('switch')).toHaveLength(2);
-    expect(screen.getByLabelText('Elurikkuse vaatleja nimi')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: TITLE })).toBeTruthy();
+    const rows = [
+      screen.getByLabelText('Elurikkuse vaatleja nimi'), screen.getByLabelText('eBirdi nimi'), screen.getByRole('switch', { name: TITLE }),
+    ];
+    rows.slice(1).forEach((row, i) => {
+      expect(rows[i].compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
   it('is hidden while the role is not known', async () => {
     await show(null);

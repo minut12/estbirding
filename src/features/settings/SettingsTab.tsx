@@ -26,6 +26,7 @@ import NotificationSettingsCard from './NotificationSettingsCard';
 import { RarityAlertsSection } from './RarityAlertsSection';
 import { SecondObserverName } from './SecondObserverName';
 import { AutoCrossoutRow } from './AutoCrossoutRow';
+import { EbirdNameRow } from './EbirdNameRow';
 import { type SubscriptionState } from './useNotificationSubscription';
 import { LlmStatusCard } from './LlmStatusCard';
 import { FeatureVersionsPage, formatShortDate, latestFeatureChangeDate } from './FeatureVersionsPage';
@@ -495,6 +496,7 @@ export default function SettingsTab({ page, onPageChange: setSettingsPage, onBac
                 {user && savedObserver && <SecondObserverName key={user.id} userId={user.id} firstName={savedObserver} />}
               </div>
             </div>
+            <EbirdNameRow userId={user?.id ?? null} icon={<IconTile icon={User} variant="accent" />} />
             </>)}
             <AutoCrossoutRow locked={isFree} userId={user?.id ?? null} icon={<IconTile icon={Bird} variant="accent" />} />
           </div>

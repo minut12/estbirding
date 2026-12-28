@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { beginEbirdSync } from '@/lib/ebirdObserver';
 import { beginObserverSync, forgetElurikkusObserver } from '@/lib/elurikkusObserver';
 import { forgetProtectedExact } from '@/lib/protectedExact';
 import { syncPushOwner } from '@/lib/pushDeviceOwner';
@@ -24,9 +25,10 @@ interface AuthState {
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 async function ensureProfileAndRole(user: User): Promise<void> {
-  // Upsert profile. P211b: the same request returns the Elurikkus observer name; a separate GET could be
+  // Upsert profile. P211b, P222d: the same request returns the Elurikkus and eBird names; a separate GET could be
   // answered by the service worker's older copy on a slow network.
   const applyObserver = beginObserverSync(user.id);
+  const applyEbird = beginEbirdSync(user.id);
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .upsert(
@@ -37,10 +39,11 @@ async function ensureProfileAndRole(user: User): Promise<void> {
       },
       { onConflict: 'id' }
     )
-    .select('elurikkus_observer, elurikkus_observer_alias')
+    .select('elurikkus_observer, elurikkus_observer_alias, ebird_observer')
     .maybeSingle();
   if (profileError) console.warn('[auth] profile upsert error:', profileError.message);
   else if (profile) void applyObserver(profile.elurikkus_observer, profile.elurikkus_observer_alias);
+  applyEbird(profileError ? undefined : profile?.ebird_observer);
 
   // Check if user already has a role
   const { data: existingRoles } = await supabase

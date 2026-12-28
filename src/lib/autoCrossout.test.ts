@@ -6,8 +6,9 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: db }));
 
 import {
   AUTO_CROSSOUT_LIST_EVENT, clearAutoCrossout, getAutoCrossoutNames, getAutoCrossoutSnapshot,
-  refreshAutoCrossout, refreshAutoCrossoutIfStale, watchAutoCrossout,
+  refreshAutoCrossout, refreshAutoCrossoutIfStale, subscribeAutoCrossoutStatus, watchAutoCrossout,
 } from './autoCrossout';
+import { EBIRD_OBSERVER_CHANGED_EVENT } from './ebirdObserver';
 import { ELURIKKUS_OBSERVER_EVENT, ELURIKKUS_OBSERVER_KEY, ELURIKKUS_OBSERVER_SAVED_EVENT } from './elurikkusObserver';
 
 const HOUR = 60 * 60 * 1000;
@@ -46,7 +47,7 @@ describe('automatic crossout list (P221)', () => {
     watch();
     await refreshAutoCrossout('u1');
     expect(names()).toEqual(['Kiivitaja', 'Sinitihane']);
-    expect(getAutoCrossoutSnapshot('u1')).toEqual({ state: 'ok', count: 2, problem: null });
+    expect(getAutoCrossoutSnapshot('u1')).toEqual({ state: 'ok', count: 2, problem: null, sources: null, ebirdDays: null });
     expect(names('u2')).toEqual([]);
     expect(getAutoCrossoutSnapshot('u2').state).toBeNull();
     expect(db.from).not.toHaveBeenCalled();
@@ -200,5 +201,185 @@ describe('automatic crossout list (P221)', () => {
     rename('Jaan Tamm', ELURIKKUS_OBSERVER_SAVED_EVENT);
     await settle();
     expect(db.rpc).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('automatic crossout with an eBird name (P222d)', () => {
+  const MIN = 60 * 1000;
+  /** An answer with the state of both sources. */
+  const both = (all: string, elurikkus: string, ebird: string, list: string[] = [], done = 120) => state(all, {
+    count: list.length, names: list, sources: { elurikkus, ebird }, ebirdDays: { done, total: 361 },
+  });
+  const snapshot = () => getAutoCrossoutSnapshot('u1');
+
+  it.each([
+    ['no sources', {}],
+    ['sources that are not an object', { sources: 'x', ebirdDays: 3 }],
+    ['an unknown source state', { sources: { elurikkus: 'ok', ebird: 'new_state' }, ebirdDays: { done: '1', total: 2 } }],
+  ])('%s: the answer still counts, as before', async (_name, more) => {
+    db.rpc.mockResolvedValue(state('ok', { count: 1, names: ['Kiivitaja'], ...more }));
+    watch();
+    await refreshAutoCrossout('u1');
+    expect(snapshot()).toEqual({ state: 'ok', count: 1, problem: null, sources: null, ebirdDays: null });
+    expect(names()).toEqual(['Kiivitaja']);
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['ok', 'no_name', 'not_found', 'invalid_name'])('Elurikkus %s: the names replace the list while eBird loads', async (elurikkus) => {
+    watch();
+    await refreshAutoCrossout('u1');
+    db.rpc.mockResolvedValue(both('loading', elurikkus, 'loading', ['Rasvatihane']));
+    await refreshAutoCrossout('u1');
+    expect(names()).toEqual(['Rasvatihane']);
+    db.rpc.mockResolvedValue(both('loading', elurikkus, 'loading', []));
+    await refreshAutoCrossout('u1');
+    expect(names()).toEqual([]);
+  });
+  it.each(['loading', 'busy', 'failed'])('Elurikkus %s: only a list with names replaces the old one', async (elurikkus) => {
+    watch();
+    await refreshAutoCrossout('u1');
+    db.rpc.mockResolvedValue(both(elurikkus === 'failed' ? 'ok' : elurikkus, elurikkus, 'ok', []));
+    await refreshAutoCrossout('u1');
+    expect(names()).toEqual(['Kiivitaja', 'Sinitihane']);
+    db.rpc.mockResolvedValue(both(elurikkus === 'failed' ? 'ok' : elurikkus, elurikkus, 'ok', ['Rasvatihane']));
+    await refreshAutoCrossout('u1');
+    expect(names()).toEqual(['Rasvatihane']);
+  });
+  it('works without an Elurikkus name and keeps the shape of the device cache', async () => {
+    localStorage.removeItem(ELURIKKUS_OBSERVER_KEY);
+    db.rpc.mockResolvedValue(both('ok', 'no_name', 'ok', ['Kiivitaja'], 361));
+    watch();
+    await refreshAutoCrossout('u1');
+    expect(names()).toEqual(['Kiivitaja']);
+    expect(JSON.parse(localStorage.getItem('estbirding.autoCrossout.v1.u1') ?? '')).toEqual({ name: '', year: 2026, names: ['Kiivitaja'] });
+  });
+
+  it('asks once a minute while only eBird loads, also when the state is ok, and says when just the days moved', async () => {
+    const redraw = vi.fn();
+    const stop = subscribeAutoCrossoutStatus(redraw);
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja'], 1));
+    watch();
+    await refreshAutoCrossout('u1');
+    expect(redraw).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(MIN - 1);
+    expect(db.rpc).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    expect(redraw).toHaveBeenCalledTimes(1); // the same answer
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja'], 2));
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(redraw).toHaveBeenCalledTimes(2);
+    expect(snapshot().ebirdDays).toEqual({ done: 2, total: 361 });
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'ok', ['Kiivitaja'], 361));
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(4);
+    stop();
+  });
+  it('stops quietly after 60 questions about eBird', async () => {
+    db.rpc.mockResolvedValue(both('loading', 'no_name', 'loading'));
+    watch();
+    await refreshAutoCrossout('u1');
+    await vi.advanceTimersByTimeAsync(200 * MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(1 + 60);
+    expect(snapshot()).toMatchObject({ state: 'loading', problem: null, sources: { ebird: 'loading' } });
+  });
+  it('lost answers while only eBird loads change nothing', async () => {
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja']));
+    watch();
+    await refreshAutoCrossout('u1');
+    const before = snapshot();
+    db.rpc.mockRejectedValue(new Error('offline'));
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    await refreshAutoCrossout('u1');
+    expect(db.rpc).toHaveBeenCalledTimes(7);
+    expect(snapshot()).toBe(before);
+    expect(names()).toEqual(['Kiivitaja']);
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'ok', ['Kiivitaja'], 361));
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(snapshot().sources?.ebird).toBe('ok');
+  });
+  it('asks every 4 s for Elurikkus first, then once a minute for eBird', async () => {
+    db.rpc.mockResolvedValue(both('loading', 'loading', 'loading'));
+    watch();
+    await refreshAutoCrossout('u1');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja']));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(db.rpc).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(MIN - 1);
+    expect(db.rpc).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(db.rpc).toHaveBeenCalledTimes(4);
+  });
+  it('after 45 questions Elurikkus is slow, and eBird is still asked about', async () => {
+    db.rpc.mockResolvedValue(both('loading', 'loading', 'loading'));
+    watch();
+    await refreshAutoCrossout('u1');
+    await vi.advanceTimersByTimeAsync(44 * 4000);
+    expect(db.rpc).toHaveBeenCalledTimes(45);
+    expect(snapshot().problem).toBe('slow');
+    await vi.advanceTimersByTimeAsync(MIN - 1);
+    expect(db.rpc).toHaveBeenCalledTimes(45);
+    db.rpc.mockRejectedValueOnce(new Error('x'));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(snapshot()).toMatchObject({ state: 'loading', problem: 'slow' });
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja']));
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(47);
+    expect(snapshot().problem).toBeNull();
+  });
+  it('questions about eBird do not use up those of Elurikkus', async () => {
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja']));
+    watch();
+    await refreshAutoCrossout('u1');
+    db.rpc.mockRejectedValue(new Error('x'));
+    await vi.advanceTimersByTimeAsync(50 * MIN);
+    db.rpc.mockClear().mockResolvedValue(both('loading', 'loading', 'loading'));
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(snapshot()).toMatchObject({ state: 'loading', problem: null });
+    await vi.advanceTimersByTimeAsync(44 * 4000);
+    expect(db.rpc).toHaveBeenCalledTimes(45);
+    expect(snapshot().problem).toBeNull();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(snapshot().problem).toBe('slow');
+  });
+  it('three lost answers in a row still fail while Elurikkus loads', async () => {
+    db.rpc.mockResolvedValueOnce(both('loading', 'loading', 'loading')).mockRejectedValue(new Error('x'));
+    watch();
+    await refreshAutoCrossout('u1');
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(4);
+    expect(snapshot()).toMatchObject({ state: null, problem: 'failed', sources: null });
+  });
+  it('a lost permission ends the eBird polling too', async () => {
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'loading', ['Kiivitaja']));
+    watch();
+    await refreshAutoCrossout('u1');
+    db.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'premium required' } });
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    expect(names()).toEqual([]);
+    expect(snapshot().problem).toBe('failed');
+  });
+
+  it('a new eBird name drops the list and status, tells the map and asks again', async () => {
+    const stop = watch();
+    db.rpc.mockResolvedValue(both('ok', 'ok', 'ok', ['Kiivitaja'], 361));
+    await refreshAutoCrossout('u1');
+    listChanged.mockClear();
+    db.rpc.mockClear().mockResolvedValue(both('ok', 'ok', 'loading', ['Rasvatihane'], 0));
+    window.dispatchEvent(new Event(EBIRD_OBSERVER_CHANGED_EVENT));
+    expect(names()).toEqual([]);
+    expect(snapshot().state).toBeNull();
+    expect(listChanged).toHaveBeenCalled();
+    await settle();
+    expect(db.rpc).toHaveBeenCalledTimes(1);
+    expect(names()).toEqual(['Rasvatihane']);
+    stop();
+    window.dispatchEvent(new Event(EBIRD_OBSERVER_CHANGED_EVENT));
+    await settle();
+    expect(db.rpc).toHaveBeenCalledTimes(1);
   });
 });

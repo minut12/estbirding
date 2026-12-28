@@ -1213,6 +1213,7 @@ export type Database = {
           auto_crossout: boolean
           created_at: string
           display_name: string | null
+          ebird_observer: string | null
           elurikkus_observer: string | null
           elurikkus_observer_alias: string | null
           email: string | null
@@ -1224,6 +1225,7 @@ export type Database = {
           auto_crossout?: boolean
           created_at?: string
           display_name?: string | null
+          ebird_observer?: string | null
           elurikkus_observer?: string | null
           elurikkus_observer_alias?: string | null
           email?: string | null
@@ -1235,6 +1237,7 @@ export type Database = {
           auto_crossout?: boolean
           created_at?: string
           display_name?: string | null
+          ebird_observer?: string | null
           elurikkus_observer?: string | null
           elurikkus_observer_alias?: string | null
           email?: string | null

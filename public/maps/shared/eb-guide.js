@@ -1,10 +1,10 @@
 /* public/maps/shared/eb-guide.js - P207 EstBirds juhend (help guide), shared by the maps (Linnuliigid, Euroopa, Rariliin)
    and the Ulevaade, Uudised and Uritused tabs (P207c).
-   Swipeable tour (8 topics, looping SVG/CSS animations) + searchable feature reference + Miks EstBirds + Kontakt.
+   Swipeable tour (10 topics, looping SVG/CSS animations) + searchable feature reference + Miks EstBirds + Kontakt.
    Standalone: needs no map closures (uses window.getDisplayAvatar when the map has one).
    Scenes draw real OpenStreetMap tiles and real species avatars (bird-avatars bucket); the sightings are examples. Built lazily on first open and appended to <body> as #ebGuide.
    API: window.EBGuide.open(topic, opener) / close() / isOpen() / setPremium(bool).
-   topic: 'core' | 'rand' | 'eu' | 'rl' | 'ulevaade' | 'uudised' | 'uritused' | 'app'.
+   topic: 'core' | 'rand' | 'eu' | 'rl' | 'ulevaade' | 'uudised' | 'uritused' | 'ideed' | 'app'.
    Premium-only topics, steps and reference items carry a lock + "Premium" tag; setPremium(true) hides the tags.
    Buttons with data-eb-guide="<topic>" are wired automatically. In the classic sidebar (html.sb-classic) it never opens.
    File is ASCII only: Estonian text is written as HTML entities and decoded where it is used as data. */
@@ -580,6 +580,45 @@ const uritused=[
    `<rect x="96" y="252" width="140" height="30" rx="8" fill="#2d7a4b" ${an('colB','--c0:#2d7a4b;--c1:#1f5a36')}/>${T(166,271,10,'Lisa kalendrisse',`${B} ${M} fill="#fff"`)}<rect x="244" y="252" width="140" height="30" rx="8" fill="#fff" stroke="#dde4df"/>${T(314,271,10,'Ava kaardil',`${B} ${M}`)}</g>`+F2(240,130,166,267)}},
 ];
 
+/* ===== Ideed ja vead (P226h): Pesa, list, forms and answer as they look in the app; the items are examples ===== */
+const IST={k:['Kaalumisel','#fbeec5','#5c4400'],p:['Plaanis','#dbe8f8','#1b4a80'],a:['Arenduses','#e7dff7','#4b2e83']};
+const ichip=(x,y,k)=>pill(x,y,IST[k][0],IST[k][1],IST[k][2]);
+const ivote=(x,y,n,on)=>`<rect x="${x}" y="${y}" width="32" height="40" rx="8" fill="${on?'#2d7a4b':'#fff'}" stroke="${on?'#2d7a4b':'#9aa8a0'}"/><path d="M${x+11} ${y+15}l5-5 5 5" fill="none" stroke="${on?'#fff':'#222a26'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`+T(x+16,y+31,11.5,n,`${B} ${M} ${on?'style="fill:#fff"':''}`);
+const icard=(y,n,title,meta,st,o={})=>`<g ${o.attr||''}><rect x="96" y="${y}" width="288" height="56" rx="10" fill="#fff" stroke="#dde4df"/>${ivote(104,y+8,n,o.on)}${o.dot?`<circle cx="149" cy="${y+16.5}" r="4" fill="#2d7a4b"/>`:''}${T(o.dot?158:145,y+20,11,title,B)}${T(145,y+33,8.5,meta,G)}${ichip(145,y+37,st)}</g>`;
+const IHEAD=(btn,act=0,o={})=>PAGE('')+T(96,30,9,'&lsaquo;',B)+T(108,31,15,'Ideed ja vead',B)+`<rect x="308" y="14" width="76" height="25" rx="7" fill="#2d7a4b"/>`+T(346,30,9.5,btn,`${B} ${M} style="fill:#fff"`)+
+  `<rect x="96" y="48" width="288" height="26" rx="8" fill="#eef2ef"/><rect x="${act?241:99}" y="51" width="140" height="20" rx="6" fill="#fff"/>`+T(169,65,9.5,'Ideed',`font-weight="600" ${M} ${act?G:''}`)+T(311,65,9.5,'Vead',`font-weight="600" ${M} ${act?'':G}`);
+const IL=[['14','Linnu h&auml;&auml;l liigi juurde','Linnuliigid &middot; 3 kommentaari','k'],['10','Lemmikpaigad kaardile','Kaart &middot; 1 kommentaar','p'],['7','Tumedam kaart &ouml;&ouml;sel','Kaart &middot; 0 kommentaari','a']];
+const ibox=(y,h,txt='',o={})=>`<rect x="96" y="${y}" width="288" height="${h}" rx="8" fill="#fff" stroke="#9aa8a0"/>`+(txt?`<g ${o.attr||''}>${T(106,y+17,10.5,txt)}</g>`:'');
+const IBUB='<path d="M12 21a9 9 0 1 0-8-4.900L3 21l4.900-1A9 9 0 0 0 12 21zM12 8.500v7M8.500 12h7" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+const prow=(y,t,m,ic,x='')=>`<rect x="96" y="${y}" width="288" height="50" rx="10" fill="#fff" stroke="#dde4df"/><rect x="105" y="${y+9}" width="32" height="32" rx="8" fill="#e4f1e8"/>${ic}${T(147,y+22,11.5,t,B)}${T(147,y+37,9,m,G)}<path d="M370 ${y+20}l5 5-5 5" fill="none" stroke="#6c7f74" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>${x}`;
+const ideed=[
+ {t:'Ideed ja vead on Pesas',p:'Ava Pesa ja vajuta real &bdquo;Ideed ja vead&ldquo;. Arv rea l&otilde;pus n&auml;itab, mitu uut asja seal on.',vb:'90 0 300 300',
+  d:()=>PAGE('Pesa')+`<rect x="96" y="44" width="288" height="66" rx="10" fill="#5c3a22"/>`+T(112,82,17,'Pesakast',`${B} style="fill:#ffd34d"`)+
+   prow(120,'Minu liigid maakonniti','Sinu n&auml;htud liigid',`<path d="M121 137v20M113 140h14l3 3-3 3h-14zM129 149h-14l-3 3 3 3h14z" fill="none" stroke="#2d7a4b" stroke-width="1.7" stroke-linejoin="round"/>`)+
+   prow(178,'Ideed ja vead','Paku ideid ja teata vigadest',`<g transform="translate(111 193) scale(.83)">${IBUB}</g>`,`<rect x="322" y="195" width="38" height="16" rx="8" fill="#2d7a4b"/>`+T(341,206.5,9,'2 uut',`${B} ${M} style="fill:#fff"`))+
+   prow(236,'Seaded','Teavitused ja konto',`<circle cx="121" cy="261" r="4" fill="none" stroke="#2d7a4b" stroke-width="1.8"/><circle cx="121" cy="261" r="8.500" fill="none" stroke="#2d7a4b" stroke-width="2.600" stroke-dasharray="3.300 3.375"/>`)+
+   `<g ${an('inA')}>${IHEAD('Lisa idee')}${icard(84,...IL[0],{dot:1})}${icard(146,...IL[1])}${icard(208,...IL[2],{dot:1})}</g>`+F1(240,203)},
+ {t:'Anna oma h&auml;&auml;l',p:'Meeldib idee v&otilde;i on sul sama viga? Vajuta noolega nuppu. Uuesti vajutades v&otilde;tad h&auml;&auml;le tagasi.',vb:'90 0 300 300',
+  d:()=>IHEAD('Lisa idee')+icard(84,...IL[0])+icard(146,...IL[1])+icard(208,...IL[2])+`<g ${an('inA')}>${ivote(104,92,'15',1)}</g>`+F1(120,112)},
+ {t:'Lisa oma idee',p:'Kirjuta pealkiri &uuml;he lausega. Kui sarnane idee on juba olemas, n&auml;ed seda kohe ja saad anda sellele oma h&auml;&auml;le.',vb:'90 0 300 300',
+  d:()=>PAGE('')+T(96,30,9,'&lsaquo;',B)+T(108,31,15,'Lisa idee',B)+T(96,58,10,'Pealkiri','font-weight="600"')+ibox(64,27)+`<g ${an('outA')}>${T(106,81,10.5,'&Uuml;he lausega',G)}</g><g ${an('inA')}>${T(106,81,10.5,'Linnulaulu kuulamine')}</g>`+
+   `<g ${an('outA')}>${T(96,114,10,'Kirjeldus','font-weight="600"')}${ibox(120,62)}${T(96,204,10,'Teema','font-weight="600"')}${ibox(210,27,'Linnuliigid')}</g>`+
+   `<g ${an('inA')}><rect x="96" y="100" width="288" height="78" rx="10" fill="#e4efe7"/>${T(107,118,10.5,'Sarnased ideed',`${B} style="fill:#1d3f2b"`)}${T(107,131,8.5,'Kui sama asi on juba siin, anna sellele oma h&auml;&auml;l.','style="fill:#1d3f2b"')}${T(107,157,10,'Linnu h&auml;&auml;l liigi juurde','font-weight="600" text-decoration="underline" style="fill:#1d3f2b"')}<rect x="330" y="140" width="44" height="28" rx="7" fill="#fff" stroke="#7d9385"/><path d="M340 156l4-4 4 4" fill="none" stroke="#1d3f2b" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>${T(361,158,10,'14',`${B} ${M}`)}${T(96,200,10,'Kirjeldus','font-weight="600"')}${ibox(206,40)}</g>`+
+   `<rect x="96" y="256" width="288" height="32" rx="9" fill="#2d7a4b"/>`+T(240,276.5,11.5,'Saada idee',`${B} ${M} style="fill:#fff"`)+F1(170,78)},
+ {t:'Teata veast',p:'Kirjuta, mis juhtus, ja lisa kuni kolm pilti. Pilte n&auml;evad ainult sina ja administraatorid. Veateksti n&auml;evad k&otilde;ik.',vb:'90 0 300 300',
+  d:()=>PAGE('')+T(96,30,9,'&lsaquo;',B)+T(108,31,15,'Teata veast',B)+T(96,56,10,'Pealkiri','font-weight="600"')+ibox(62,27,'Kaart ei avane')+T(96,108,10,'Mis juhtus?','font-weight="600"')+ibox(114,46,'Vajutasin kaardile, aga leht j&auml;i halliks.')+
+   T(96,179,10,'Pildid','font-weight="600"')+T(127,179,9,'kuni 3',G)+
+   `<g ${an('slideA','--dx:62px')}><rect x="96" y="186" width="54" height="54" rx="9" fill="#fff" stroke="#9aa8a0" stroke-dasharray="4 3"/>${T(123,216,8.5,'Lisa pilt',`font-weight="600" ${M} style="fill:#2d7a4b"`)}</g>`+
+   `<g ${an('popA','','ctr')}><rect x="96" y="186" width="54" height="54" rx="9" fill="#cfd8d3"/><rect x="111" y="191" width="24" height="44" rx="4" fill="#8b9991"/><rect x="113" y="196" width="20" height="33" fill="#b9c4be"/><circle cx="143" cy="193" r="7" fill="#14231b"/><path d="M140.500 190.500l5 5M145.500 190.500l-5 5" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/></g>`+
+   `<rect x="96" y="252" width="288" height="32" rx="9" fill="#2d7a4b"/>`+T(240,272.5,11.5,'Saada veateade',`${B} ${M} style="fill:#fff"`)+F1(123,213)},
+ {t:'Vastus ja olek',p:'Olek n&auml;itab, kuidas asi edeneb. Kui teavitused on lubatud, saad vastuse, uue oleku ja kommentaari kohta teate.',vb:'90 0 300 300',
+  d:()=>PAGE('')+T(96,30,9,'&lsaquo;',B)+`<g ${an('outA')}>${ichip(108,20,'k')}</g><g ${an('inA')}>${ichip(108,20,'p')}</g>`+ivote(96,48,'15',1)+T(138,64,14,'Linnu h&auml;&auml;l liigi juurde',B)+T(138,80,9,'Sina, 3 p&auml;eva tagasi',G)+
+   `<g ${an('inA')}><rect x="96" y="102" width="288" height="48" rx="10" fill="#e4efe7"/>${T(107,120,9.5,'Ametlik vastus',`${B} style="fill:#1d3f2b"`)}${T(107,137,10,'Ait&auml;h, hea idee! V&otilde;tsime selle plaani.','style="fill:#1d3f2b"')}</g>`+
+   `<g ${an('slideA','--dy:58px')}>${T(96,118,10.5,'Kommentaarid',B)}<rect x="96" y="128" width="190" height="34" rx="10" fill="#f2f5f3"/>${T(106,142,9,'Mari',B)}${T(106,155,9.5,'V&auml;ga hea m&otilde;te!')}</g>`+
+   `<rect x="96" y="256" width="250" height="30" rx="15" fill="#fff" stroke="#9aa8a0"/>`+T(110,275,10,'Kirjuta kommentaar',G)+`<circle cx="369" cy="271" r="15" fill="#2d7a4b"/><path d="M363 271l13-6-5 13-2-5z" fill="none" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/>`+
+   `<g ${an('popA','','ctr')}><rect x="90" y="6" width="300" height="39" rx="11" fill="#222a26"/><rect x="109" y="15" width="22" height="22" rx="6" fill="#2d7a4b"/><path d="M116 28v-3a4 4 0 0 1 8 0v3l1.500 2h-11z" fill="#fff"/>${T(140,23,10,'Sinu ideele vastati',`${B} style="fill:#fff"`)}${T(140,37,9,'Linnu h&auml;&auml;l liigi juurde','style="fill:#d5dcd8"')}</g>`},
+];
+
 /* ===== Rakendus ===== */
 const app=[
  {t:'Vaheta kaarti',p:'Kaardi &uuml;laservas vahetad kaarti: Linnuliigid, Euroopa v&otilde;i Rariliin.',vb:'200 0 280 290',
@@ -590,7 +629,7 @@ const app=[
     `<g ${an('midA')}>${osm('eu')}${PIN('eu','Helsinki','Siidisaba')+PIN('eu','Stockholm','Habekakk')+PIN('eu','Gdansk','Stepikotkas')}</g>`)+
    `<rect x="226" y="12" width="232" height="28" rx="14" fill="#fff" stroke="#dde4df"/><g ${an('slideA','--dx:77px')}><g ${an('slideB','--dx:77px')}><rect x="229" y="15" width="74" height="22" rx="11" fill="#e4f1e8" stroke="#2d7a4b"/></g></g>`+
    T(266,30,10,'Linnuliigid',`font-weight="600" ${M}`)+T(342,30,10,'Euroopa',`font-weight="600" ${M}`)+T(419,30,10,'Rariliin',`font-weight="600" ${M}`)+F2(342,26,419,26)},
- {t:'Juhend igal vahekaardil',p:'Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi. See on olemas kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.',vb:'90 0 300 300',
+ {t:'Juhend igal vahekaardil',p:'Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi. See on olemas kaartidel, &uuml;levaates, uudistes, &uuml;ritustes ning ideede ja vigade lehel.',vb:'90 0 300 300',
   d:()=>PAGE('Uudised')+srcChips(44,-1)+NCARD(76,'Rasvatihane','Talvine linnuvaatlus algab jaanuaris','EO&Uuml; &middot; 2 p')+NCARD(138,'Siidisaba','Siidisabasid on Soomes tavalisest rohkem','BirdLife Suomi &middot; 3 p')+
    `<circle cx="370" cy="24" r="13" fill="#e4f1e8"/><g transform="translate(360.4 14.4) scale(.8)" fill="none" stroke="#2d7a4b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="#2d7a4b" stroke="none" d="M15.6 12.6l-1.9-.6c-.5-1.2-1.7-1.9-3-1.8-1.9.2-3.3 1.8-3.4 3.7L2.4 19.6l4.3-1.4c.9 1 2.3 1.6 3.7 1.5 2.9-.2 4.9-2.9 4.6-5.9z"/><path d="M14 2.5h7a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 0 1-1.5 1.5h-3.5l-2.3 2v-2H14a1.5 1.5 0 0 1-1.5-1.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M16.2 5.1a1.3 1.3 0 1 1 1.9 1.1c-.4.2-.6.5-.6.9" stroke-width="1.8"/></g><circle cx="370" cy="24" r="13" fill="none" stroke="#2d7a4b" stroke-width="2" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/>`+
    panel(110,60,264,170,`<rect x="124" y="74" width="30" height="30" rx="8" fill="#2d7a4b"/>`+T(164,88,12,'EstBirds &mdash; juhend',B)+T(164,101,8.5,'P&otilde;hit&otilde;ed saad selgeks minutiga.',G)+
@@ -607,7 +646,7 @@ const app=[
    MAP('ee',stdPins(4)+`<g ${an('inA')}><circle cx="${ux}" cy="${uy}" r="10" fill="#2a7de1" class="an ctr" style="animation:eg-pulseL 1.6s ease-out infinite"/></g><circle cx="${ux}" cy="${uy}" r="7" fill="#2a7de1" stroke="#fff" stroke-width="2.5" ${an('popA','','ctr')}/>`)+F1(171,98)}},
 ];
 
-const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'hs',n:'Linnukohad',s:hs,pr:1,cam:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'app',n:'Rakendus',s:app}];
+const TOPICS=[{id:'core',n:'P&otilde;hit&otilde;ed',s:core,pr:1},{id:'rand',n:'Ennustus ja r&auml;nne',s:rand,pr:1},{id:'hs',n:'Linnukohad',s:hs,pr:1,cam:1},{id:'eu',n:'Euroopa',s:eu,pr:1},{id:'rl',n:'Rariliin',s:rl},{id:'ulevaade',n:'&Uuml;levaade',s:ulevaade},{id:'uudised',n:'Uudised',s:uudised},{id:'uritused',n:'&Uuml;ritused',s:uritused},{id:'ideed',n:'Ideed ja vead',s:ideed},{id:'app',n:'Rakendus',s:app}];
 
 const IC={
  map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
@@ -618,6 +657,7 @@ const IC={
  news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'};
+IC.idea='<path d="M12 21a9 9 0 1 0-8-4.900L3 21l4.900-1A9 9 0 0 0 12 21z"/><path d="M12 8.500v7M8.500 12h7"/>';
 IC.pin='<path d="M12 21c-4.500-4.600-7-8-7-11a7 7 0 0 1 14 0c0 3-2.500 6.400-7 11z"/><circle cx="12" cy="10" r="2.500"/>';
 const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const REF=[
@@ -687,9 +727,21 @@ const REF=[
   ['Tulevased ja m&ouml;&ouml;dunud','Valik &bdquo;Tulevased&ldquo; v&otilde;i &bdquo;M&ouml;&ouml;dunud&ldquo; vahetab vaadet. &Uuml;ritused on kuude kaupa.'],
   ['Allikas','Nupud &bdquo;EstBirding&ldquo;, &bdquo;EO&Uuml;&ldquo; ja &bdquo;Muu&ldquo; j&auml;tavad alles &uuml;he allika &uuml;ritused.'],
   ['&Uuml;rituse leht','Aeg, koht, kirjeldus ja kaart. &bdquo;Lisa kalendrisse&ldquo; salvestab &uuml;rituse kalendrisse, &bdquo;Ava kaardil&ldquo; n&auml;itab kohta.']]],
+ ['idea','Ideed ja vead','H&auml;&auml;letamine, sinu idee, veateade, olekud',[
+  ['Kus see on','Pesas on rida &bdquo;Ideed ja vead&ldquo;. Arv rea l&otilde;pus n&auml;itab, mitu uut asja seal on. Loendis on uue asja ees roheline t&auml;pp.'],
+  ['H&auml;&auml;letamine','Igal inimesel on &uuml;ks h&auml;&auml;l iga idee ja vea kohta. Uuesti vajutades v&otilde;tad h&auml;&auml;le tagasi.'],
+  ['Sinu idee','Nupp &bdquo;Lisa idee&ldquo; avab vormi. Pealkirja kirjutades n&auml;ed sarnaseid ideid.'],
+  ['Veateade','Nupp &bdquo;Teata veast&ldquo; on vigade loendis. Rakendus lisab ise versiooni, viimase lehe, seadme ja sinu taseme. Asukohta ega e-posti see ei lisa.'],
+  ['Pildid','Veateatele saad lisada kuni kolm pilti. Neid n&auml;evad ainult sina ja administraatorid.'],
+  ['Ideede olekud','Uus, Kaalumisel, Plaanis, Arenduses, Valmis, Juba olemas ja Ei tee.'],
+  ['Vigade olekud','Uus, Vajab infot, Kinnitatud, Parandamisel, Parandatud, Ei ole viga ja Ei tee.'],
+  ['Kommentaarid','Kommenteerida saavad k&otilde;ik, kes on sisse loginud. Teised n&auml;evad sinu nime, mille valid ise. E-posti ei n&auml;idata.'],
+  ['Teavitused','Kui teavitused on lubatud, saad teate, kui sinu ideele v&otilde;i veateatele vastatakse, selle olek muutub v&otilde;i keegi seda kommenteerib.'],
+  ['Sobimatu sisu','Kolme punktiga nupp avab valiku &bdquo;Teata sobimatust sisust&ldquo;. Oma idee, veateate ja kommentaari saad sealt kustutada.'],
+  ['Kaitsealused liigid','Teksti n&auml;evad k&otilde;ik. &Auml;ra kirjuta kaitsealuse liigi ega pesa t&auml;pset asukohta.']]],
  ['bell','Rakendus ja seaded','Kaardi valik, teavitused, v&otilde;rguta kasutus',[
   ['Kaardi valik','Kaartide vahel liigud kaardi &uuml;laservas olevate nuppudega.'],
-  ['Juhend','Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes ja &uuml;ritustes.'],
+  ['Juhend','Linnu ja k&uuml;sim&auml;rgiga nupp avab selle juhendi kaartidel, &uuml;levaates, uudistes, &uuml;ritustes ning ideede ja vigade lehel.'],
   ['Premium','Lukuga t&auml;histatud funktsioonid on Premium-kasutajatele.'],
   ['Teavitused','Kell liigi real l&uuml;litab teavituse sisse. Teade tuleb, kui liiki on n&auml;htud uuel p&auml;eval, ka siis, kui rakendus on suletud.'],
   ['Brauseri luba','Esimesel korral k&uuml;sib brauser luba. Teavituste olekut n&auml;ed seadetes.'],
@@ -720,7 +772,7 @@ const whyIll=[
   var EMAIL = 'estbirds@gmail.com', INSTAGRAM = 'estbirds';
   var ICO_LOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var PR = ' <em class="pr">' + ICO_LOCK + 'Premium</em>';
-  var REF_OPEN = { core: 0, rand: 1, hs: 2, eu: 3, rl: 4, ulevaade: 5, uudised: 6, uritused: 7, app: 8 };
+  var REF_OPEN = { core: 0, rand: 1, hs: 2, eu: 3, rl: 4, ulevaade: 5, uudised: 6, uritused: 7, ideed: 8, app: 9 };
   var ICO_MAIL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   var ICO_IG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
 
@@ -754,7 +806,7 @@ const whyIll=[
         '<div class="clist">' +
         '<a class="cl" href="mailto:' + EMAIL + '"><i>' + ICO_MAIL + '</i><div><strong>E-post</strong><small>' + EMAIL + '</small></div></a>' +
         '<a class="cl" href="https://www.instagram.com/' + INSTAGRAM + '/" target="_blank" rel="noopener"><i>' + ICO_IG + '</i><div><strong>Instagram</strong><small>@' + INSTAGRAM + '</small></div></a>' +
-        '<div class="best"><b>Kirjuta julgelt:</b> ideed, vead ja meediap&auml;ringud.</div>' +
+        '<div class="best"><b>Ideed ja vead</b> saad saata Pesas, real &bdquo;Ideed ja vead&ldquo;. Seal n&auml;ed ka vastust. <b>Meediap&auml;ringud</b> saada e-kirjaga.</div>' +
         '</div></div></div>' +
       '</div></div>';
   }

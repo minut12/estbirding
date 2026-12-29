@@ -2,7 +2,10 @@
 // P226d: the list of ideas and bugs with sorting, search and filters.
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronUp, MessageCircle, Search, SlidersHorizontal } from 'lucide-react';
+import { GuideButton } from '@/components/GuideButton';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/features/auth/AuthContext';
+import { PERMISSIONS } from '@/features/auth/permissions';
 import { cn } from '@/lib/utils';
 import type { Board, BoardItem, BoardKind } from './boardApi';
 import { FORM, hiddenText, NO_FILTER, pickItems, reportsText, searchLabel, T, TOPICS, voteLabel, type BoardSort } from './boardText';
@@ -27,6 +30,7 @@ type BoardListProps = {
 };
 
 export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew, filterOpen, onFilterOpen, onBack }: BoardListProps) {
+  const { permissions } = useAuth();
   const [sort, setSort] = useState<BoardSort>('top');
   const [query, setQuery] = useState<string | null>(null); // null = the search box is closed
   const [filter, setFilter] = useState(NO_FILTER);
@@ -44,8 +48,9 @@ export function BoardList({ board, kind, onKind, selected, onOpen, onVote, onNew
       <header className="flex flex-col gap-3 px-4 pt-3">
         <div className="flex items-center gap-0.5">
           <button type="button" aria-label={T.back} onClick={onBack} className={cn(ROUND, '-ml-3')}><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>
-          <h1 id="board-title" className="min-w-0 flex-1 whitespace-nowrap text-xl font-bold">{T.title}</h1>
-          <Button className="h-11 shrink-0 rounded-[10px] px-3.5 text-[14.5px]" onClick={onNew}>{FORM[kind].open}</Button>
+          <h1 id="board-title" className="whitespace-nowrap text-xl font-bold">{T.title}</h1>
+          <span className="flex-1"><GuideButton topic="ideed" premium={permissions.includes(PERMISSIONS.overviewPremium)} /></span>
+          <Button className="h-11 shrink-0 rounded-[10px] px-3.5 text-[14.5px] max-[359px]:px-2" onClick={onNew}>{FORM[kind].open}</Button>
         </div>
         <div className="flex rounded-xl bg-muted p-[3px]">
           {([['idea', T.ideas], ['bug', T.bugs]] as const).map(([k, label]) => {

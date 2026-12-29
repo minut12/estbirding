@@ -40,7 +40,7 @@ function countiesLineOf(d: PesakastData | null): string {
 
 export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
   const { role, permissions, user, loading } = useAuth();
-  const board = canSeeBoard(role, permissions);
+  const board = canSeeBoard(permissions);
   const boardStep = view === 'ideed' || view === 'ideed/filter';
   const [lockOpen, setLockOpen] = useState(false);
   const [county, setCounty] = useState<string>(); // the one a Pesakast sheet asked to open

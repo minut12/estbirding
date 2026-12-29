@@ -26,7 +26,7 @@ export const T = {
   back: 'Tagasi',
   gone: 'Seda enam ei ole. V\u00f5ib-olla kustutas autor selle.',
   pick: 'Vali loendist, mida lugeda.',
-  soon: 'Ideed ja vead avanevad peagi.',
+  noAccess: 'Sa ei saa seda lehte avada.',
   noName: 'Kustutatud konto',
   hidden: 'Peidetud',
   what: 'Mis juhtus?',

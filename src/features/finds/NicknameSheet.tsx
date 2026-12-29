@@ -68,7 +68,7 @@ export function NicknameSheet({ current, forMark = false, forBoard = false, onCl
           </div>
           <input
             ref={input}
-            aria-label="Nimi vestluses"
+            aria-label={forBoard ? 'Sinu nimi' : 'Nimi vestluses'}
             aria-invalid={!!problem}
             aria-describedby="nickname-problem"
             value={name}

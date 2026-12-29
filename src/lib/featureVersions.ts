@@ -471,6 +471,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216b', kind: 'minor', text: 'Linnuliikide kaardil sulgeb telefoni tagasinupp juhendi' },
       { date: '2026-12-24', ref: 'P212n', kind: 'minor', text: 'Uus teema: Linnukohad' },
       { date: '2026-12-25', ref: 'P212o', kind: 'patch', text: 'Juhend: Linnukohtade pildid n\u00e4itavad telefonis ka kogu kaarti' },
+      { date: '2026-12-29', ref: 'P226h', kind: 'minor', text: 'Uus teema: Ideed ja vead' },
     ],
   },
   {
@@ -786,6 +787,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-27', ref: 'P226e', kind: 'minor', text: 'Saata saab ideid, veateateid kuni kolme pildiga ja kommentaare.' },
       { date: '2026-12-27', ref: 'P226f', kind: 'minor', text: 'Administraator saab vastata, olekut muuta ning ideid ja vigu \u00fchendada, peita ja kustutada.' },
       { date: '2026-12-27', ref: 'P226g', kind: 'minor', text: 'Telefoni tuleb teade, kui sinu idee v\u00f5i veateade saab vastuse, uue oleku v\u00f5i kommentaari. Pesas on n\u00e4ha, mitu uut asja on.' },
+      { date: '2026-12-29', ref: 'P226h', kind: 'minor', text: 'Leht on avatud k\u00f5igile, kes on sisse loginud. Juhendis on uus teema.' },
     ],
   },
   {

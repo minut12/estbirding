@@ -45,9 +45,10 @@ export function BoardScreen({ id }: { id: string }) {
           <Button className="min-h-11" onClick={() => { void refreshRole(); }}>{T.retry}</Button>
           <Button variant="ghost" className="min-h-11" onClick={back}>{T.back}</Button>
         </div>
-      ) : !canSeeBoard(role, permissions) ? (
+      ) : !canSeeBoard(permissions) ? (
         <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-          <p>{T.soon}</p>
+          <p>{T.noAccess}</p>
+          <Button variant="outline" className="min-h-11" onClick={() => { void refreshRole(); }}>{T.retry}</Button>
           <Button className="min-h-11" onClick={() => navigate('/', { replace: true })}>{T.back}</Button>
         </div>
       ) : wide ? (

@@ -102,19 +102,36 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('who sees it', () => {
-  it.each([['user_level_1', ['board.view']], ['user_level_2', ['board.view']], ['admin', []]] as const)('no row for %s %j', async (role, permissions) => {
+  it.each(['user_level_1', 'user_level_2', 'admin'])('a row for %s', async (role) => {
     auth.role = role;
-    auth.permissions = [...permissions];
+    show();
+    await openList();
+    expect(screen.getByRole('button', { name: 'Juhend' })).toBeTruthy();
+  });
+  it('Back takes an open guide along', async () => {
+    const guide = { open: vi.fn(), close: vi.fn(), isOpen: () => true, setPremium: vi.fn() };
+    window.EBGuide = guide;
+    show();
+    await openList();
+    click('Juhend');
+    await waitFor(() => expect(guide.open).toHaveBeenCalledWith('ideed', expect.anything()));
+    expect(guide.close).not.toHaveBeenCalled();
+    await back();
+    await waitFor(() => expect(guide.close).toHaveBeenCalled());
+    delete window.EBGuide;
+  });
+  it('no row without the permission', async () => {
+    auth.permissions = [];
     show();
     fireEvent.click(screen.getAllByRole('button', { name: 'Pesa' })[0]);
     expect(await screen.findByRole('heading', { name: 'Pesa' })).toBeTruthy();
     expect(screen.queryByText('Ideed ja vead')).toBeNull();
   });
-  it('a link does not open it for others either', async () => {
-    auth.role = 'user_level_1';
+  it('a link does not open it without the permission either', async () => {
+    auth.permissions = [];
     window.history.pushState(null, '', `/ideed/${A}`);
     show();
-    expect(await screen.findByText('Ideed ja vead avanevad peagi.')).toBeTruthy();
+    expect(await screen.findByText('Sa ei saa seda lehte avada.')).toBeTruthy();
     expect(rpc).not.toHaveBeenCalled();
   });
 });
@@ -253,7 +270,7 @@ describe('voting', () => {
     show();
     await openList();
     fireEvent.click(voteButton());
-    fireEvent.change(await screen.findByLabelText('Nimi vestluses'), { target: { value: 'Mari' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Sinu nimi' }), { target: { value: 'Mari' } });
     click('Salvesta');
     await waitFor(() => expect(voteButton().textContent).toBe('3'));
     expect(calls('board_set_nickname')[0][1]).toEqual({ p_name: 'Mari' });
@@ -388,7 +405,7 @@ describe('sending', () => {
     await openForm('idea');
     type('Pealkiri', 'Nimega idee');
     click('Saada idee');
-    fireEvent.change(await screen.findByLabelText('Nimi vestluses'), { target: { value: 'Mari' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Sinu nimi' }), { target: { value: 'Mari' } });
     expect(calls('board_add')).toHaveLength(0);
     click('Salvesta');
     expect(await screen.findByRole('heading', { name: 'Nimega idee' })).toBeTruthy();
@@ -585,7 +602,7 @@ describe('what is new', () => {
     await waitFor(() => expect(screen.queryByText(/^\d+ uu/)).toBeNull());
   });
   it('is not asked for people who do not see the board', async () => {
-    auth.role = 'user_level_1';
+    auth.permissions = [];
     show();
     fireEvent.click(screen.getAllByRole('button', { name: 'Pesa' })[0]);
     await screen.findByRole('heading', { name: 'Pesa' });

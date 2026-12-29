@@ -10,6 +10,8 @@ export const LEVEL_FACTS = ['Eesti v\u00e4ikseim lind', 'Metsa valvur', 'Eesti s
 export const T = {
   title: 'Pesakast',
   subspecies: 'Alamliik',
+  newOne: 'Uus liik',
+  newMany: 'Uued liigid',
   subspeciesText: 'Mustvares on varese alamliik ja l\u00e4heb liikide arvus varese alla.',
   back: 'Tagasi Pessa',
   toMap: 'Kaardile',

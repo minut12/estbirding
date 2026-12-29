@@ -29,6 +29,7 @@
 .pk-tile { display: flex; flex-direction: column; align-items: center; padding: 13px 4px 10px; border-radius: 8px; box-shadow: inset 2px 2px 0 #8a5f38, inset -2px -2px 0 #3d2514; }
 .pk-tile .pk-hole { width: 72px; height: 72px; }
 .pk-tile .pk-ic { width: 58px; height: 58px; }
+.pk-new { position: absolute; top: -10px; right: -12px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e5432f; color: #fff; font-size: 21px; line-height: 1; box-shadow: 0 0 0 2px #0f0905, 0 0 0 4px #fff, 0 0 0 6px #0f0905; }
 .pk-tile-name { margin-top: 18px; min-height: 34px; display: flex; align-items: center; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: center; }
 @media (min-width: 720px) {
   .pk-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

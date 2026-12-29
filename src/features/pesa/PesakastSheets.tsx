@@ -4,8 +4,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { achievement, CAREER_IDS, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
-import { aboutText, amount, countyName, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, tileName, timesText } from './pesakastTexts';
+import { aboutText, amount, countyName, dateText, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, tileName, timesText } from './pesakastTexts';
+import { useAvatars } from '@/features/finds/useBirdPictures';
 import { BirdGrid, ListNote } from './BirdGrid';
+import type { NewBird } from './newBirds';
+import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
 import { hasStory, StoryView } from './Stories';
 import { hasYearStory, YearStoryView } from './YearStories';
 import { RankSheet } from './Rank';
@@ -54,7 +57,30 @@ function Favourite({ name, times, places }: { name: string; times: number; place
   );
 }
 
-function InfoSheet({ data, species, item, counts, onOpen, onOpenCounties }: SheetProps & { item: Achievement; counts: readonly RarityCount[] | undefined }) {
+/** P232: what is new in a bird group since it was last opened. */
+function NewBirds({ birds }: { birds: readonly NewBird[] }) {
+  const avatars = useAvatars();
+  const levelOf = useRarityLevels();
+  if (birds.length === 0) return null;
+  return (
+    <section className="mt-4 rounded-lg bg-[#3d2514] px-3.5 pb-4 pt-3.5 shadow-[0_0_0_2px_#ffd34d]">
+      <h3 className="pk-font text-[19px] text-[#ffd34d]">{birds.length > 1 ? T.newMany : T.newOne}</h3>
+      <ul className="mt-4 grid gap-5 px-2">
+        {birds.map(({ name, date }) => {
+          const level = levelOf(name);
+          return (
+            <li key={name} className="flex items-center gap-5">
+              <span className="w-[104px] shrink-0"><MarkedPhoto level={level} src={avatars[name]} frame={LEVEL_COLORS[2]} /></span>
+              <span className="min-w-0"><b className="block hyphens-auto text-[18px] leading-tight">{name}<RarityText level={level} /></b><span className="mt-1 block text-[14px] leading-snug text-[#f0d8ac]">{T.firstSeen} {dateText(date)}</span></span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function InfoSheet({ data, species, item, counts, news, onOpen, onOpenCounties }: SheetProps & { item: Achievement; counts: readonly RarityCount[] | undefined; news: readonly NewBird[] }) {
   const a = achievement(data, item.id, item.period);
   const seen = data.seen[a.id] ?? [];
   const missing = missingSpecies(data, a.id, species.data);
@@ -72,6 +98,7 @@ function InfoSheet({ data, species, item, counts, onOpen, onOpenCounties }: Shee
         </Dialog.Close>
       </div>
       {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
+      <NewBirds birds={news} />
       {a.id === 'lemmik' && data.notes.favourite && <Favourite name={data.notes.favourite} times={a.value} places={data.notes.favouritePlaces ?? []} />}
       {hasStory(a.id) && <StoryView data={data} a={a} pool={species.data} onOpenCounties={onOpenCounties} />}
       {hasYearStory(a.id) && <YearStoryView data={data} a={a} counts={counts} />}
@@ -179,9 +206,9 @@ function EggSheet({ data, opened, claim, onOpen, onClose, onOpenMap }: EggProps)
   );
 }
 
-type SheetsProps = SheetProps & { opened: Opened | null; claim: EggProps['claim']; onOpenMap: () => void; onClosed: () => void; counts: readonly RarityCount[] | undefined };
+type SheetsProps = SheetProps & { news: readonly NewBird[]; opened: Opened | null; claim: EggProps['claim']; onOpenMap: () => void; onClosed: () => void; counts: readonly RarityCount[] | undefined };
 
-export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsProps) {
+export function PesakastSheets({ opened, onClosed, counts, news, ...props }: SheetsProps) {
   const isOpen = useRef(false);
   isOpen.current = opened !== null;
   // Also runs when the info sheet turns into an egg; then the focus belongs to the egg.
@@ -192,7 +219,7 @@ export function PesakastSheets({ opened, onClosed, counts, ...props }: SheetsPro
         {opened?.kind === 'info' && (
           <>
             <Dialog.Overlay className="pk-shade" />
-            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} counts={counts} item={opened.item} /></Dialog.Content>
+            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} counts={counts} news={news} item={opened.item} /></Dialog.Content>
           </>
         )}
         {opened?.kind === 'rarity' && (

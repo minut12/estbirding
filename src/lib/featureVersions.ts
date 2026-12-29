@@ -774,6 +774,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-28', ref: 'P218r', kind: 'patch', text: 'Vaatlus, kus lindude arv on 0, ei l\u00e4he enam Pesakastis arvesse. Haruldused aastas tasemed on n\u00fc\u00fcd 1, 5, 15 ja 25 liiki.' },
       { date: '2026-12-28', ref: 'P230', kind: 'minor', text: 'Pesakast loeb n\u00fc\u00fcd ka v\u00e4ga pikad vaatluste nimekirjad l\u00f5puni ja n\u00e4itab, kui kaugel lugemine on ja millal andmed uuenevad. Arvesse l\u00e4hevad Eestis n\u00e4htud linnud.' },
       { date: '2026-12-28', ref: 'P231', kind: 'minor', text: 'Pesakastis on kaks uut taset, Kassikakk ja Suitsup\u00e4\u00e4suke, ning uus tiitel. Harulduste riiul ja aastate \u00fclevaated n\u00e4itavad kogu karj\u00e4\u00e4ri. Eesti liikideks loetakse A-, B- ja C-kategooria linnud.' },
+      { date: '2026-12-29', ref: 'P232', kind: 'minor', text: 'Linnur\u00fchma kaart n\u00e4itab m\u00e4rki, kui r\u00fchmast on pool koos ja sinna lisandub uus liik.' },
     ],
   },
   {

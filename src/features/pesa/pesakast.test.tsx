@@ -8,6 +8,7 @@ import { PesaTab } from './PesaTab';
 import { achievement, countyLevel, GROUP_IDS, missingRarities, missingSpecies, nearestCounty, rankOf, RANKS, rarestBirds, rarestFirst, totals, waitingEggs, type BirdCounts, type Claim, type PesakastData, type SpeciesItem, type Story, type Target, type YearDetails } from './pesakastData';
 import { countyList, dayWhere, describe as describeAchievement, discoveredText, leadText, levelStatus, monthsText, mostText, flockText, nextLevelText, num, plainName, rangeText, RANK_NAMES, missedText, raceText, raceTitle, shortRange, tileName, updatedText } from './pesakastTexts';
 import { biggestDays, dayOfYear, daysInMonth, daysLeft, lastDay, longestBreak, longestStreak, milestones, missedMonths, monthsAhead, raceOf, todayIso, weekdayOf } from './yearMath';
+import { newBirds } from './newBirds';
 import { Shelf } from './RarityHunt';
 import { Bars } from './StoryParts';
 import { goToPesaView, readPesaView, type PesaView } from './pesaNav';
@@ -343,6 +344,28 @@ describe('Pesakast page', () => {
     expect([years[0], years[36], years[37]]).toEqual(['1990', '2026', '']);
     expect(container.querySelectorAll('.pk-shelf-bird').length).toBe(21);
     expect(container.querySelectorAll('.pk-shelf-far').length).toBe(0);
+  });
+  it('marks a group with a new species until the group is opened', async () => {
+    localStorage.clear();
+    const base = sample();
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    const fresh = [{ name: 'Tamme-kirjur\u00e4hn', date: day(10), rare: false }, { name: 'V\u00e4\u00e4nkael', date: day(200), rare: false }, { name: 'Urvalind', date: day(5), rare: false }];
+    server = sample({ seen: { rahnid: ['V\u00e4\u00e4nkael', 'Tamme-kirjur\u00e4hn'] }, years: [{ ...base.years[0], fresh }], claims: [1, 2, 3].map((n) => claim('rahnid', n)) });
+    expect(newBirds(server, 'rahnid', []).map((b) => b.name)).toEqual(['Tamme-kirjur\u00e4hn']); // old finds and other groups are no news
+    expect(newBirds({ ...server, values: [{ id: 'rahnid', period: 0, value: 4 }] }, 'rahnid', [])).toEqual([]); // 4 of 9 is not half
+    expect(newBirds({ ...server, partial: true }, 'rahnid', [])).toEqual([]);
+    const { container, unmount } = render(<Page />);
+    await openPage();
+    await waitFor(() => expect(container.querySelectorAll('.pk-new').length).toBe(1));
+    fireEvent.click(container.querySelector('.pk-new')!.closest('button')!);
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Uus liik')).toBeTruthy();
+    expect(sheet.getByText(`Esimest korda n\u00e4htud ${day(10).split('-').reverse().join('.')}`)).toBeTruthy();
+    expect(container.querySelectorAll('.pk-new').length).toBe(0);
+    unmount();
+    const again = render(<Page />); // still on Pesakast
+    await screen.findByText('Linnur\u00fchmad');
+    expect(again.container.querySelectorAll('.pk-new').length).toBe(0);
   });
   it('shows thin bars and the best year for a long career', () => {
     render(<Bars height={90} items={Array.from({ length: 37 }, (_, i) => ({ key: String(1990 + i), n: i === 30 ? 18819 : i, label: [] }))} />);

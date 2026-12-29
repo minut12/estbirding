@@ -10,6 +10,7 @@ import {
 } from './pesakastData';
 import { eggLabel, eggsText, LEVEL_NAMES, levelsText, num, statusNote, T, tileName, timesText, updatedText } from './pesakastTexts';
 import { eggSprite, LevelBird, Picture, ringColor } from './PesakastArt';
+import { useNewBirds, type NewBird } from './newBirds';
 import { claimErrorText, PesakastSheets, type Opened } from './PesakastSheets';
 import { RankCard } from './Rank';
 import { Rarities, useRarityCounts } from './Rarities';
@@ -73,16 +74,18 @@ function Note({ text, onRetry }: { text: string; onRetry?: () => void }) {
 }
 
 /** bird = the name of the favourite bird; it takes the place of the level name, which is a bird too. */
-function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpen: (next: Opened) => void }) {
+function Tile({ a, bird, news = 0, onOpen }: { a: Achievement; bird?: string | null; /** New species of a bird group. */ news?: number; onOpen: (next: Opened) => void }) {
   const target = a.levels.find((need, i) => need > a.value && i >= a.shown); // a claimed level stays
   return (
     <button type="button" onClick={() => onOpen({ kind: a.waiting ? 'egg' : 'info', item: a })} className="pk-wood pk-tile">
       <span className="pk-hole pk-ring relative" style={{ '--ring': ringColor(a.shown) } as CSSProperties}>
         <Picture name={a.waiting ? eggSprite(a.earned) : a.id} className={a.waiting ? 'pk-wob' : a.shown ? undefined : 'pk-unseen'} />
         {a.shown > 0 && <LevelBird level={a.shown} size={24} className="absolute -bottom-3 -right-3" />}
+        {news > 0 && <span aria-hidden="true" className="pk-new pk-font">!</span>}
       </span>
       <span className="pk-tile-name">{tileName(a.id)}</span>
       {a.waiting && <span className="sr-only">{T.eggWaiting}</span>}
+      {news > 0 && <span className="sr-only">{news > 1 ? T.newMany : T.newOne}</span>}
       {bird ? (
         <>
           <span className="mt-[3px] max-w-full hyphens-auto text-[14px] font-bold leading-tight">{bird}</span>
@@ -98,7 +101,7 @@ function Tile({ a, bird, onOpen }: { a: Achievement; bird?: string | null; onOpe
   );
 }
 
-function Group({ data, title, text, ids, onOpen }: { data: PesakastData; title: string; text?: string; ids: readonly AchievementId[]; onOpen: (next: Opened) => void }) {
+function Group({ data, title, text, ids, newsOf, onOpen }: { data: PesakastData; newsOf?: (id: AchievementId) => number; title: string; text?: string; ids: readonly AchievementId[]; onOpen: (next: Opened) => void }) {
   // An older server does not know every group yet.
   const items = ids.map((id) => achievement(data, id)).filter((a) => a.levels.length > 0);
   const got = items.reduce((n, a) => n + a.shown, 0);
@@ -110,7 +113,7 @@ function Group({ data, title, text, ids, onOpen }: { data: PesakastData; title: 
         <span className="text-[14px] text-[#cfe0d3]">{levelsText(got, all)}</span>
       </div>
       {text && <p className="-mt-1 mb-3 text-[15px] leading-snug text-[#cfe0d3]">{text}</p>}
-      <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} bird={a.id === 'lemmik' ? data.notes.favourite : null} onOpen={onOpen} />)}</div>
+      <div className="pk-tiles">{items.map((a) => <Tile key={a.id} a={a} bird={a.id === 'lemmik' ? data.notes.favourite : null} news={newsOf?.(a.id)} onOpen={onOpen} />)}</div>
     </section>
   );
 }
@@ -155,6 +158,8 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
   const [tab, setTab] = useState<TabId>('career');
   const [pickedYear, setPickedYear] = useState<number | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
+  const news = useNewBirds(userId, data);
+  const [shownNew, setShownNew] = useState<NewBird[]>([]); // stays in the open sheet; the card has lost its mark
   const sheetStep = view === 'pesakast/leht';
 
   // The browser remembers the step, not what was open: after a reload or Forward there is nothing to show.
@@ -176,6 +181,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
   };
   const open = (next: Opened) => {
     if (!opened) opener.current = document.activeElement;
+    if (next.kind === 'info') setShownNew(news.take(next.item.id));
     setOpened(next);
     onNavigate('pesakast/leht');
   };
@@ -228,7 +234,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
             {tab === 'career' && (
               <>
                 <Group data={data} title={T.collecting} ids={CAREER_IDS} onOpen={open} />
-                <Group data={data} title={T.groups} text={T.groupsText} ids={GROUP_IDS} onOpen={open} />
+                <Group data={data} title={T.groups} text={T.groupsText} ids={GROUP_IDS} newsOf={(id) => news.of(id).length} onOpen={open} />
                 <button ref={countiesButton} type="button" onClick={() => { fromSheet.current = false; onOpenCounties(); }} className="mt-[22px] flex min-h-16 w-full items-center gap-3 rounded-[10px] bg-[#24483b] px-3.5 py-2 text-left text-[16px] font-semibold">
                   <Picture name="maakonnas" size={44} /><span className="flex-1">{T.counties}</span><ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -256,7 +262,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
         )}
       </div>
       {data && (
-        <PesakastSheets counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap}
+        <PesakastSheets news={shownNew} counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap}
           onOpenCounties={(county) => { fromSheet.current = true; onOpenCounties(county); }}
         />
       )}

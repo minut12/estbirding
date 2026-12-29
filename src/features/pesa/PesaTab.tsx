@@ -80,7 +80,7 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
         {/* Stays mounted under the county page, so Back finds the same place. */}
         <div className={counties ? 'invisible' : undefined}>
           <Pesakast
-            store={store} userId={user.id} covered={counties} view={view === 'pesakast/leht' ? view : 'pesakast'} onNavigate={onNavigate}
+            key={user.id} store={store} userId={user.id} covered={counties} view={view === 'pesakast/leht' ? view : 'pesakast'} onNavigate={onNavigate}
             onBack={() => onNavigate('hub')} onOpenMap={onOpenMap} onOpenCounties={(county) => { setCounty(county); onNavigate('pesakast/maakonnad'); }}
           />
         </div>

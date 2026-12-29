@@ -167,6 +167,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Ka sinu eBirdi vaatlused Eestist m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
       { date: '2026-12-28', ref: 'P218r', kind: 'patch', text: 'Liigiinfo \u201eSinu viimane vaatlus\u201c ei n\u00e4ita enam vaatlust, kus lindude arv on 0.' },
       { date: '2026-12-28', ref: 'P229', kind: 'patch', text: 'Kaart ei n\u00e4ita enam Elurikkuse kirjeid, kus lindu otsiti, aga ei leitud (arv 0). N\u00e4htaval on viimane p\u00e4ris vaatlus.' },
+      { date: '2026-12-29', ref: 'P234', kind: 'patch', text: 'Lepalind on n\u00fc\u00fcd kaardil. J\u00e4\u00e4linnu, rabahane, turteltuvi ja l\u00f5unatirgu Elurikkuse vaatlused uuenevad n\u00fc\u00fcd ise.' },
     ],
   },
   {

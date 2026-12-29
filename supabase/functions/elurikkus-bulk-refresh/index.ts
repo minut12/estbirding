@@ -1,3 +1,4 @@
+// redeploy-marker: P234 2026-12-29 (Aed-lepalind, Taiga-rabahani, Jaalind, Turteltuvi and Lounatirk are read too, see _shared/eluNames.ts)
 // redeploy-marker: P229 2026-12-28 (records that say "not found" (absent, count 0) are skipped everywhere; an empty count stays empty)
 // redeploy-marker: P210b 2026-12-24 (recent mode: unlisted_records with id and county for the alert groups, no place)
 // redeploy-marker: P210a 2026-12-24 (recent mode also returns real species outside DEFAULT_SPECIES: name and date only, no place)
@@ -7,6 +8,7 @@
 // redeploy-marker: P141 2026-10-15 (Latin-name fallback search when the Estonian name finds no dated record)
 // redeploy-marker: P129 2026-10-12 (re-label rows whose Elurikkus name is another species)
 import { countOrNull, isAbsent } from "../_shared/absentRecords.ts";
+import { canonByEluName, eluSearchText, isOwnRecord, placeHidden, withoutPlace } from "../_shared/eluNames.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { tallinnYmd } from "../_shared/birdOfYear.ts";
 import { type FeedRecord, type UnlistedRecord, type UnlistedSighting, collectUnlisted, collectUnlistedRecords } from "../_shared/unlistedAlerts.ts";
@@ -21,6 +23,8 @@ const corsHeaders = {
 
 const DEFAULT_SPECIES: string[] = [
   "Aed-põõsalind","Aed-roolind","Aedporr","Alk","Ameerika piilpart","Atlantise tormilind","Aul","Baleaari tormilind","Euroopa kaelustäks","Habekakk","Habeviires","Hahk","Hakk","Hall-kärbsenäpp","Hallhaigur","Hallhani","Hallkibu","Hallpea-rähn","Hallpõsk-pütt","Hallrästas","Hallrüdi","Halltsiitsitaja","Hallvares","Hallõgija","Hangelind","Harakas","Haugaskotkas","Hele-urvalind","Heletilder","Herilaseviu","Hiireviu","Hoburästas","Händkakk","Hänilane","Hõbehaigur","Hõbehaugas","Hõbekajakas","Hüüp","Ida-mustvaeras","Jahipistrik","Jämejalg","Järvekaur","Jääkajakas","Jääkaur","Jääkoskel","Jõgi-ritsiklind","Jõgitiir","Jõgivästrik","Kadakatäks","Kaelus-kärbsenäpp","Kaelus-turteltuvi","Kaeluskotkas","Kaelusrästas","Kaelustuvi","Kalakajakas","Kalakotkas","Kalda-rädilind","Kaldapääsuke","Kaljukajakas","Kaljukotkas","Kanada lagle","Kanakull","Kanepilind","Karbuskajakas","Karkjalg","Karmiinleevike","Karvasjalg-kakk","Karvasjalg-viu","Kassikakk","Kiivitaja","Kiripugu-rüdi","Kirjuhahk","Kivikakk","Kivirullija","Kivitäks","Kodukakk","Kodutuvi","Koduvarblane","Koldhaigur","Koldjalg-hõbekajakas","Koldvint","Kormoran","Krüüsel","Kukkurtihane","Kuld-lehelind","Kuldhänilane","Kuldnokk","Kuldtsiitsitaja","Kuninghahk","Kuuse-käbilind","Käblik","Kägu","Käharpelikan","Käosulane","Kääbuskormoran","Kääbuskotkas","Kõnnuõgija","Kõrbe-kivitäks","Kõrbe-põõsalind","Kõrkja-roolind","Kõrvukräts","Kõvernokk-rüdi","Kühmnokk-luik","Künnivares","Laanenäär","Laanepüü","Laanerähn","Laisaba-änn","Lammitilder","Lapi tsiitsitaja","Lasuurtihane","Lauk","Laululuik","Laulurästas","Leeterüdi","Leevike","Liiv-kivitäks","Liivatüll","Linavästrik","Loorkakk","Luitsnokk-iibis","Luitsnokk-part","Lumehani","Lumekakk","Lääne-lehelind","Lääne-pöialpoiss","Lõopistrik","Lõuna-hõbekajakas","Lühinokk-hani","Madukotkas","Mandariinpart","Merikajakas","Merikotkas","Merirüdi","Merisk","Merivart","Mesilasenäpp","Mets-lehelind","Metsis","Metskiur","Metskurvits","Metstilder","Metsvint","Mudanepp","Mudatilder","Must-harksaba","Must-kärbsenäpp","Must-lepalind","Must-toonekurg","Mustjalg-tüll","Mustkael-pütt","Mustkurk-raat","Mustlagle","Mustlauk-õgija","Mustpea-põõsalind","Mustpea-tsiitsitaja","Mustpugu-rästas","Musträhn","Musträstas","Mustsaba-vigle","Musttihane","Mustvaeras","Mustvares","Mustviires","Mägi-kanepilind","Mägikiur","Männi-käbilind","Männileevike","Männitalvike","Mänsak","Naaskelnokk","Naerukajakas","Naerutiir","Niidu-kaelustäks","Niidu-ritsiklind","Niidukiur","Nunn-kivitäks","Nurmkana","Nõgipart","Nõlva-lehelind","Nõmmekiur","Nõmmelõoke","Ohakalind","Ohhoota hõbekajakas","Padu-roolind","Pasknäär","Peegel-tormilind","Pelikan","Peoleo","Piilpart","Piiritaja","Pikksaba-änn","Plütt","Plüü","Polaarkajakas","Porr","Prillvaeras","Pruunselg-põõsalind","Puna-harksaba","Puna-veetallaja","Punajalg-pistrik","Punajalg-tilder","Punakael-lagle","Punakurk-kaur","Punanokk-vart","Punapea-vart","Punapea-õgija","Punarind","Punasaba-õgija","Punaselg-õgija","Purpurhaigur","Puukoristaja","Põhja-kirjurästas","Põhja-lehelind","Põhja-tormipääsu","Põhjatihane","Põhjatsiitsitaja","Põhjavint","Põldlõoke","Põldtsiitsitaja","Põldvarblane","Põldvutt","Pöialpoiss","Rabapistrik","Rabapüü","Raisakotkas","Randkajakas","Randkiur","Randtiir","Rasvatihane","Raudkull","Ristpart","Roherähn","Rohevint","Rohukoskel","Rohunepp","Ronk","Roo-loorkull","Roo-ritsiklind","Roohabekas","Rooruik","Roosa-kuldnokk","Roosakajakas","Roosatiir","Roostepääsuke","Roosterind-tüll","Rootsiitsitaja","Rubiinööbik","Rukkirääk","Ruugerüdi","Rägapart","Rästas-roolind","Räusktiir","Rääkspart","Räästapääsuke","Rüüt","Sabatihane","Salu-lehelind","Salupäll","Salutihane","Sarviklõoke","Sarvikpütt","Siberi lehelind","Siberi raat","Siidhaigur","Siidisaba","Siisike","Sinikael-part","Siniraag","Sinirind","Sinisaba","Sinitihane","Soo-loorkull","Soo-roolind","Sookiur","Sookurg","Soopart","Sooräts","Soorüdi","Stepi-loorkull","Stepikajakas","Stepikiivitaja","Stepikotkas","Stepipistrik","Stepiviu","Suitsupääsuke","Suula","Suur-kirjurähn","Suur-konnakotkas","Suur-laukhani","Suurkoovitaja","Suurnokk-vint","Suurrüdi","Suuränn","Sõtkas","Söödikänn","Tait","Talvike","Tamme-kirjurähn","Teder","Tiigi-roolind","Tikutaja","Triip-ritsiklind","Tuhk-lehelind","Tumetilder","Tundra-rabahani","Tundrakaur","Tundrakiur","Tutkas","Tutt-tihane","Tutt-tiir","Tuttlõoke","Tuttpütt","Tuttvart","Tuuletallaja","Täpikhuik","Tõmmu-lehelind","Tõmmuiibis","Tõmmukajakas","Tõmmuvaeras","Urvalind","Vaaraohani","Vaenukägu","Vainurästas","Valge-toonekurg","Valgepõsk-lagle","Valgeselg-kirjurähn","Valgesilm-vart","Valgetiib-viires","Veetallaja","Veisehaigur","Vesipapp","Vihitaja","Viupart","Väike-kirjurähn","Väike-konnakotkas","Väike-käosulane","Väike-kärbsenäpp","Väike-laukhani","Väike-lehelind","Väike-põõsalind","Väikealk","Väikehuik","Väikehüüp","Väikekajakas","Väikekoovitaja","Väikekoskel","Väikeluik","Väikepistrik","Väikepütt","Väikerüdi","Väiketiir","Väiketrapp","Väiketsiitsitaja","Väiketüll","Välja-loorkull","Välja-väikelõoke","Värbkakk","Värbrüdi","Väänkael","Võsa-ritsiklind","Võsaraat","Vööt-käbilind","Vööt-põõsalind","Vööthani","Vöötkakk","Vöötnokk-kajakas","Vöötsaba-vigle","Õõnetuvi","Ööbik","Ööhaigur","Öösorr","Väike-lumehani","Tulipart","Siberi tõmmuvaeras","Lannuvart","Sini-rägapart","Ameerika viupart","Suurtrapp","Stepivuril","Suur-turteltuvi","Kanada kurg","Neitsikurg","Värbhuik","Tundrarüüt","Valgesaba-kiivitaja","Kõrbetüll","Tundra-neppvigle","Ameerika vihitaja","Suur-veetallaja","Älverüdi","Pikkjalg-rüdi","Stepi-pääsujooksur","Kõnnu-pääsujooksur","Harksaba-kajakas","Vandelkajakas","Põhja-tormilind","Vahemere tormilind","Suurpiiritaja","Randpiiritaja","Raipekotkas","Kumai-kaeluskotkas","Kääpakotkas","Stepi-tuuletallaja","Mongoolia kõnnuõgija","Punasaba-kõnnuõgija","Taigatihane","Stepilõoke","Leet-käosulane","Tarna-roolind","Kivipääsuke","Vööt-lehelind","Punakurk-põõsalind","Ruskerästas","Kivisiirak","Mägiraat","Idahänilane","Mongoolia kiur","Taigakiur","Kõrbeleevike","Punapea-tsiitsitaja","Rebassidrik","Ameerika väikeluik","Lääne-mustlagle","Kirde-mustlagle","Grööni suur-laukhani","Aafrika harksaba","Stepi-hallõgija","Lääne-sabatihane","Siseaasia must-lepalind","Mustpea-hänilane","Tõmmu-linavästrik","Mustluik","Eskimo lagle","Mõrsjapart","Sõnnpea-sõtkas","Läänesõtkas","Kübarkoskel","Kuupart","Puna-rägapart","Heleflamingo","Hiid-merikotkas","Tutt-karakaara","Ameerika tuuletallaja",
+  // P234: left out until now
+  "Aed-lepalind", "Taiga-rabahani", "J\u00e4\u00e4lind", "Turteltuvi", "L\u00f5unatirk",
 ];
 
 const DELAY_MS = 1000; // P88d: pg_net fetch itself takes ~1.5-2.5 s, so ~3 s/species = ~20 req/min
@@ -236,8 +240,7 @@ function otherKnownSpecies(commonNameEst: string | null, searched: string): stri
   const cn = String(commonNameEst ?? "").trim().normalize("NFC").toLowerCase();
   if (!cn || cn === searched.normalize("NFC").toLowerCase()) return null;
   if (!canonSpeciesByLc) {
-    canonSpeciesByLc = new Map<string, string>();
-    for (const n of DEFAULT_SPECIES) canonSpeciesByLc.set(n.normalize("NFC").toLowerCase(), n);
+    canonSpeciesByLc = canonByEluName(DEFAULT_SPECIES);
   }
   const other = canonSpeciesByLc.get(cn) ?? null;
   return other && other !== searched ? other : null;
@@ -1065,8 +1068,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: false, mode: "recent", error: feedProblem || "feed timeout" }), { status: 502, headers: corsHeaders });
     }
     feedJson.results = (feedJson.results ?? []).filter((r) => !isAbsent(r as Record<string, unknown>)); // P229: also keeps them out of the alerts
-    const canon = new Map<string, string>();
-    for (const n of DEFAULT_SPECIES) canon.set(n.normalize("NFC").toLowerCase(), n);
+    const canon = canonByEluName(DEFAULT_SPECIES);
     const newestBy = new Map<string, number>();
     const unmatched = new Set<string>();
     for (const r of (feedJson.results ?? []) as { common_name_est?: string | null; event_datetime_point?: string | null; event_date?: string | null }[]) {
@@ -1217,10 +1219,11 @@ Deno.serve(async (req) => {
     if (i > 0 && Date.now() - t0 > 30000) { attemptedCount = i; break; }
     const name = species[i];
     try {
-      let searchUrl = `https://elurikkus.ee/app/occurrences/search?text=${encodeURIComponent(name)}`;
+      const searchText = eluSearchText(name); // P234
+      let searchUrl = `https://elurikkus.ee/app/occurrences/search?text=${encodeURIComponent(searchText)}`;
       let html: string;
       try {
-        html = await fetchViaPgnet(name, 12000);
+        html = await fetchViaPgnet(searchText, 12000);
       } catch (pe) {
         if (!String(pe).includes("PGNET_RPC")) throw pe;
         console.log("[elu-pgnet] rpc unavailable, direct fetch", name, String(pe).slice(0, 160));
@@ -1254,9 +1257,9 @@ Deno.serve(async (req) => {
       // kept out of this species' card/count and saved under the other name. Rows without a name,
       // or with a name outside the list, stay with the searched species as before.
       const relabeled: { obs: ParsedObservation; species: string }[] = [];
-      const observations = parseResult.observations.filter((o) => {
+      const observations = parseResult.observations.map((o) => withoutPlace(name, o)).filter((o) => {
         const other = otherKnownSpecies(o.common_name_est, name);
-        if (!other) return true;
+        if (!other) return isOwnRecord(name, o.common_name_est); // P234
         if (o.sub_id) relabeled.push({ obs: o, species: other });
         return false;
       });
@@ -1291,13 +1294,15 @@ Deno.serve(async (req) => {
       cardObs.sort((a, b) => (a.observed_at < b.observed_at ? 1 : a.observed_at > b.observed_at ? -1 : 0));
       const mostRecent = cardObs[0] ?? null;
 
+      // P234: the page of a Latin-name search holds only other birds, so its dates say nothing about this one.
+      const foreignPage = searchText !== name && parseResult.observations.length > 0 && cardObs.length === 0;
       // Existing summary fields
-      const t = (mostRecent?.observed_at) || (parseResult.skippedAbsent > 0 ? null : extractNewestIsoFromSearch(html));
+      const t = (mostRecent?.observed_at) || (parseResult.skippedAbsent > 0 || foreignPage ? null : extractNewestIsoFromSearch(html));
       let occ7 = cardObs.length > 0
         ? countWithin7Days(cardObs)
         : (() => {
             // Fallback to legacy date-only counting if observation parsing yielded nothing
-            if (parseResult.skippedAbsent > 0) return 0; // P229: the page holds only "not found" records
+            if (parseResult.skippedAbsent > 0 || foreignPage) return 0; // P229: the page holds only "not found" records
             const now = Date.now();
             const sevenDays = 7 * 24 * 60 * 60 * 1000;
             let count = 0;
@@ -1336,7 +1341,7 @@ Deno.serve(async (req) => {
       }
 
       // The first link of the page may be a "not found" record.
-      const detailUrl = parseResult.skippedAbsent > 0 ? null : extractDetailUrl(html, name);
+      const detailUrl = parseResult.skippedAbsent > 0 || placeHidden(name) ? null : extractDetailUrl(html, name);
 
       const resolved = pickResolvedObs(cardObs);
       const picked = resolved?.obs ?? null;

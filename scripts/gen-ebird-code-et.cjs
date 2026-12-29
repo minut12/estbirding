@@ -14,6 +14,8 @@ const INDEX_HTML = path.join(ROOT, "public/maps/linnuliigid/index.html");
 const META_JSON = path.join(ROOT, "public/maps/linnuliigid/species-meta.json");
 const OUT_JSON = path.join(ROOT, "supabase/functions/_shared/ebird-code-et.json");
 const PREFIX = "var SPECIES_EBIRD_CODES = ";
+// P234: birds of the app list that neither source has.
+const EXTRA = { comred2: "Aed-lepalind", taibeg1: "Taiga-rabahani", comkin1: "J\u00e4\u00e4lind", commur: "L\u00f5unatirk", eutdov: "Turteltuvi" };
 
 function readSpeciesEbirdCodes() {
   const lines = fs.readFileSync(INDEX_HTML, "utf8").split(/\r?\n/);
@@ -46,6 +48,8 @@ function main() {
       conflicts.push(code + ": SPECIES_EBIRD_CODES=" + map.get(code) + " vs meta=" + name);
     }
   }
+
+  for (const [code, name] of Object.entries(EXTRA)) if (!map.has(code)) map.set(code, name);
 
   const sorted = {};
   for (const code of [...map.keys()].sort()) sorted[code] = map.get(code);

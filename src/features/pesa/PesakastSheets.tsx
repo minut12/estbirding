@@ -3,20 +3,22 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { achievement, CAREER_IDS, hasSpeciesList, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
+import { achievement, CAREER_IDS, hasSpeciesList, isWhole, missingSpecies, PesakastError, totals, waitingEggs, type Achievement, type OwnBird, type PesakastData, type RarityCount, type SpeciesItem } from './pesakastData';
 import { aboutText, amount, countyName, dateText, describe, fullName, LEVEL_FACTS, LEVEL_NAMES, levelStatus, levelsText, nextLevelText, seenTimesText, T, tileName, timesText } from './pesakastTexts';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { BirdGrid, ListNote } from './BirdGrid';
 import type { NewBird } from './newBirds';
+import { OwnList, OwnSheet } from './OwnBirds';
 import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
 import { hasStory, StoryView } from './Stories';
 import { hasYearStory, YearStoryView } from './YearStories';
 import { RankSheet } from './Rank';
 import { RaritySheet, useBigPhoto } from './Rarities';
+import type { PesakastStore } from './usePesakast';
 import { BirdPhoto, eggSprite, LEVEL_COLORS, LevelBird, Picture, ringColor } from './PesakastArt';
 
 /** What is open. 'all' = every egg was claimed at once. */
-export type Opened = { kind: 'info'; item: Achievement } | { kind: 'rarity'; name: string } | { kind: 'rank' } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
+export type Opened = { kind: 'info'; item: Achievement } | { kind: 'own'; edit?: OwnBird } | { kind: 'rarity'; name: string } | { kind: 'rank' } | { kind: 'egg'; item: Achievement } | { kind: 'all' };
 
 /** The species list as it is being asked for. */
 export type SpeciesQuery = { data: readonly SpeciesItem[] | undefined; isLoadingError: boolean; refetch: () => unknown };
@@ -28,7 +30,7 @@ const TONES = { got: 'text-[#a8e6bd]', egg: 'text-[#ffd34d]', left: 'text-[#f0d8
 const kindOf = (e: unknown) => (e instanceof PesakastError ? e.kind : 'other');
 export const claimErrorText = (e: unknown) => ({ loading: T.claimLoading, changed: T.claimChanged, other: T.claimFailed })[kindOf(e)];
 
-type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void; /** The county page, with one county open. */ onOpenCounties: (county?: string) => void };
+type SheetProps = { data: PesakastData; species: SpeciesQuery; onOpen: (next: Opened) => void; onClose: () => void; /** The county page, with one county open. */ onOpenCounties: (county?: string) => void; saveOwn: PesakastStore['saveOwn']; deleteOwn: PesakastStore['deleteOwn'] };
 
 /** The most recorded bird: its photo, how many times and in which counties. */
 function Favourite({ name, times, places }: { name: string; times: number; places: readonly { county: string | null; times: number }[] }) {
@@ -80,11 +82,14 @@ function NewBirds({ birds }: { birds: readonly NewBird[] }) {
   );
 }
 
-function InfoSheet({ data, species, item, counts, news, onOpen, onOpenCounties }: SheetProps & { item: Achievement; counts: readonly RarityCount[] | undefined; news: readonly NewBird[] }) {
+function InfoSheet({ data, species, item, counts, news, onOpen, onOpenCounties, deleteOwn }: SheetProps & { item: Achievement; counts: readonly RarityCount[] | undefined; news: readonly NewBird[] }) {
   const a = achievement(data, item.id, item.period);
   const seen = data.seen[a.id] ?? [];
   const missing = missingSpecies(data, a.id, species.data);
   const next = a.levels.findIndex((need, i) => need > a.value && i >= a.shown);
+  // While the history is not whole it is not known which birds are missing.
+  const own = a.id === 'liigid' && data.own && isWhole(data)
+    ? <OwnList birds={data.own} onAdd={() => onOpen({ kind: 'own' })} onEdit={(edit) => onOpen({ kind: 'own', edit })} onDelete={deleteOwn} /> : null;
   return (
     <>
       <div className="pk-sheet-head flex items-center gap-[18px]">
@@ -100,7 +105,7 @@ function InfoSheet({ data, species, item, counts, news, onOpen, onOpenCounties }
       {a.waiting && <button type="button" onClick={() => onOpen({ kind: 'egg', item: a })} className="pk-gold mt-4 h-[50px] w-full text-[17px]">{T.claim}</button>}
       <NewBirds birds={news} />
       {a.id === 'lemmik' && data.notes.favourite && <Favourite name={data.notes.favourite} times={a.value} places={data.notes.favouritePlaces ?? []} />}
-      {hasStory(a.id) && <StoryView data={data} a={a} pool={species.data} onOpenCounties={onOpenCounties} />}
+      {hasStory(a.id) && <StoryView data={data} a={a} pool={species.data} onOpenCounties={onOpenCounties} own={own} />}
       {hasYearStory(a.id) && <YearStoryView data={data} a={a} counts={counts} />}
       {missing.length > 0 && next >= 0 && (
         <div className="mt-4 flex items-center gap-4 rounded-lg bg-[#24483b] px-4 py-3.5">
@@ -220,6 +225,14 @@ export function PesakastSheets({ opened, onClosed, counts, news, ...props }: She
           <>
             <Dialog.Overlay className="pk-shade" />
             <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}><InfoSheet key={`${opened.item.id}-${opened.item.period}`} {...props} counts={counts} news={news} item={opened.item} /></Dialog.Content>
+          </>
+        )}
+        {opened?.kind === 'own' && (
+          <>
+            <Dialog.Overlay className="pk-shade" />
+            <Dialog.Content className="pk-sheet pk-sheet-headed" onCloseAutoFocus={returnFocus}>
+              <OwnSheet data={props.data} species={props.species} edit={opened.edit} onSave={props.saveOwn} onDone={() => props.onOpen({ kind: 'info', item: achievement(props.data, 'liigid') })} />
+            </Dialog.Content>
           </>
         )}
         {opened?.kind === 'rarity' && (

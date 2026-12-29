@@ -721,6 +721,99 @@ describe('Pesakast page', () => {
     expect(screen.getByText('Veetallaja')).toBeTruthy();
   });
 
+  const openOwn = async () => {
+    render(<Page />);
+    await openPage();
+    fireEvent.click(screen.getByRole('button', { name: /^Eesti liigid/ }));
+    return screen.findByRole('dialog');
+  };
+  const claimed = [claim('liigid', 3), claim('rahnid', 3)];
+
+  it('adds birds seen without a record: pick them, give a day or a year, change and delete them', async () => {
+    server = sample({ own: [], claims: claimed });
+    const known = h.rpc.getMockImplementation()!;
+    const calls: unknown[] = [];
+    h.rpc.mockImplementation(async (fn: string, args) => {
+      if (fn === 'save_pesakast_own') {
+        calls.push(args.p_items);
+        const names = args.p_items.map((b: { name: string }) => b.name);
+        server = { ...server, own: [...server.own!.filter((b) => !names.includes(b.name)), ...args.p_items] };
+        return { data: server.own, error: null };
+      }
+      if (fn === 'delete_pesakast_own') { server = { ...server, own: server.own!.filter((b) => b.name !== args.p_name) }; return { data: server.own, error: null }; }
+      return known(fn, args);
+    });
+    await openOwn();
+    fireEvent.click(await button(/^\+?Lisa n\u00e4htud liike/));
+    expect(await button('Vali linnud')).toBeDisabled();
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'LAANE' } });
+    expect(screen.queryByRole('button', { name: /^Mustr\u00e4hn/ })).toBeNull();
+    fireEvent.click(await button(/^Laaner\u00e4hn/));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(await button(/^Mustr\u00e4hn/));
+    expect(screen.queryByRole('button', { name: /^V\u00e4\u00e4nkael/ })).toBeNull(); // already seen
+    fireEvent.click(await button('Edasi, valitud 2'));
+    expect(await button('Puudu 2 aega')).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'K\u00f5igile sama aasta' }), { target: { value: '2018' } });
+    const first = within(screen.getByRole('group', { name: 'Laaner\u00e4hn' }));
+    fireEvent.click(first.getByRole('button', { name: 'Kuup\u00e4ev' }));
+    expect(await button('Puudu 1 aeg')).toBeDisabled();
+    fireEvent.change(first.getByLabelText(/^Kuup\u00e4ev:/), { target: { value: '2999-01-01' } });
+    expect(await button('Puudu 1 aeg')).toBeDisabled();
+    fireEvent.change(first.getByLabelText(/^Kuup\u00e4ev:/), { target: { value: '2019-04-07' } });
+    fireEvent.click(await button('Lisa 2 liiki'));
+    await screen.findByText('N\u00e4htud 07.04.2019');
+    expect(calls).toEqual([[{ name: 'Laaner\u00e4hn', date: '2019-04-07' }, { name: 'Mustr\u00e4hn', date: '2018' }]]);
+    expect(screen.getByText('N\u00e4htud aastal 2018')).toBeInTheDocument();
+
+    fireEvent.click(await button('Muuda: Mustr\u00e4hn'));
+    fireEvent.change(await screen.findByRole('combobox', { name: /^Ainult aasta/ }), { target: { value: '2015' } });
+    fireEvent.click(await button('Salvesta'));
+    await screen.findByText('N\u00e4htud aastal 2015');
+    fireEvent.click(await button('Kustuta: Mustr\u00e4hn'));
+    await waitFor(() => expect(screen.queryByText('N\u00e4htud aastal 2015')).toBeNull());
+  });
+
+  it('says so when a bird cannot be saved, and keeps what was typed', async () => {
+    server = sample({ own: [{ name: 'Laaner\u00e4hn', date: '2018' }], claims: claimed });
+    const known = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation(async (fn: string, args) => (/_own$/.test(fn) ? { data: null, error: { message: 'x' } } : known(fn, args)));
+    await openOwn();
+    fireEvent.click(await button(/^Kustuta/));
+    await screen.findByText(/Muudatust ei saanud salvestada/);
+    fireEvent.click(await button(/^Muuda/));
+    fireEvent.click(await button('Salvesta'));
+    await screen.findByText(/Muudatust ei saanud salvestada/);
+    expect(screen.getByRole('combobox')).toHaveValue('2018');
+  });
+
+  it('stays closed when the sheet is closed while a bird is being saved', async () => {
+    server = sample({ own: [{ name: 'Laaner\u00e4hn', date: '2018' }], claims: claimed });
+    const known = h.rpc.getMockImplementation()!;
+    let saved: (v: unknown) => void = () => {};
+    h.rpc.mockImplementation(async (fn: string, args) => (fn === 'save_pesakast_own' ? new Promise((r) => { saved = r; }) : known(fn, args)));
+    await openOwn();
+    fireEvent.click(await button(/^Muuda/));
+    fireEvent.click(await button('Salvesta'));
+    fireEvent.click(await button('Sulge'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await act(async () => { saved({ data: server.own, error: null }); await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(readPesaView()).toBe('pesakast');
+  });
+
+  it('offers no adding with an older server or a part of the history', async () => {
+    server = sample({ claims: claimed });
+    await openOwn();
+    expect(screen.queryByText('Lisa n\u00e4htud liike')).toBeNull();
+    cleanup();
+    window.history.pushState(null, '', '/');
+    h.auth.user = { id: 'other' };
+    server = sample({ own: [], partial: true, claims: claimed });
+    await openOwn();
+    expect(screen.queryByText('Lisa n\u00e4htud liike')).toBeNull();
+  });
+
   it('shows which species of a group are missing and which were seen', async () => {
     server = sample({ claims: [claim('rahnid', 3)] });
     render(<Page />);

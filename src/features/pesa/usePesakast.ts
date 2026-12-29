@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ELURIKKUS_OBSERVER_SAVED_EVENT, loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import {
-  claimPesakast, fetchPesakast, hasClaim, isReading, PesakastError, waitingEggs, withClaims,
-  type Achievement, type Claim, type PesakastData,
+  claimPesakast, deleteOwnBird, fetchPesakast, hasClaim, isReading, PesakastError, saveOwnBirds, waitingEggs, withClaims,
+  type Achievement, type Claim, type OwnBird, type PesakastData,
 } from './pesakastData';
 
 const POLL_MS = 4000;
@@ -23,6 +23,9 @@ export type PesakastStore = {
   reload: () => void;
   /** Resolves only when the server has saved every level that was asked for. */
   claim: (a?: Achievement) => Promise<void>;
+  /** Both resolve when the server has saved the change; the new numbers follow. */
+  saveOwn: (birds: readonly OwnBird[]) => Promise<void>;
+  deleteOwn: (name: string) => Promise<void>;
 };
 
 const cachedFor = (userId: string | null) =>
@@ -71,6 +74,8 @@ export function usePesakast(userId: string | null): PesakastStore {
           if (!data.progress) polls += 1;
           if (polls < MAX_POLLS) timer = window.setTimeout(ask, wait);
           else setProblem('slow');
+        } else if (data.counting) {
+          timer = window.setTimeout(ask, LONG_POLL_MS);
         }
       } catch {
         if (mine !== seq.current) return;
@@ -108,5 +113,16 @@ export function usePesakast(userId: string | null): PesakastStore {
     if (!saved) throw new PesakastError('changed', 'the server counts fewer levels now');
   }, [loaded, reload]);
 
-  return { data: loaded && loaded.userId === userId ? loaded.data : null, problem, reload, claim };
+  const withOwn = useCallback(async (change: Promise<OwnBird[]>) => {
+    const own = await change;
+    if (!loaded) return;
+    const add = (l: Loaded | null) => (l && l.userId === loaded.userId && l.name === loaded.name ? { ...l, data: { ...l.data, own } } : l);
+    cache = add(cache);
+    setLoaded(add);
+    reload();
+  }, [loaded, reload]);
+  const saveOwn = useCallback((birds: readonly OwnBird[]) => withOwn(saveOwnBirds(birds)), [withOwn]);
+  const deleteOwn = useCallback((name: string) => withOwn(deleteOwnBird(name)), [withOwn]);
+
+  return { saveOwn, deleteOwn, data: loaded && loaded.userId === userId ? loaded.data : null, problem, reload, claim };
 }

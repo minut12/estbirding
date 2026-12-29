@@ -152,7 +152,7 @@ function EggBox({ eggs, onOpen, onClaimAll }: { eggs: Achievement[]; onOpen: (ne
 }
 
 export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onOpenMap, onOpenCounties }: PesakastProps) {
-  const { data, problem, reload, claim } = store;
+  const { data, problem, reload, claim, saveOwn, deleteOwn } = store;
   const counts = useRarityCounts(userId); // asked for at once, so the Haruldused tab opens ready
   const species = useQuery({ queryKey: ['pesakast-species', userId], queryFn: fetchSpecies, staleTime: DAY_MS, gcTime: DAY_MS, retry: 1 });
   const [tab, setTab] = useState<TabId>('career');
@@ -262,7 +262,7 @@ export function Pesakast({ store, userId, view, covered, onNavigate, onBack, onO
         )}
       </div>
       {data && (
-        <PesakastSheets news={shownNew} counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap}
+        <PesakastSheets news={shownNew} counts={counts.data} species={species} onClosed={returnFocus} data={data} opened={sheetStep ? opened : null} claim={claim} saveOwn={saveOwn} deleteOwn={deleteOwn} onOpen={open} onClose={() => onNavigate('pesakast')} onOpenMap={onOpenMap}
           onOpenCounties={(county) => { fromSheet.current = true; onOpenCounties(county); }}
         />
       )}

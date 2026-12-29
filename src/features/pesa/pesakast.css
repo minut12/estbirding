@@ -167,3 +167,8 @@
   .pk-shelf-small .pk-shelf-birds { gap: 9px; }
   .pk-shelf-far { display: flex !important; }
 }
+
+/* P235: birds added by hand: the tick of a picked bird and the buttons that stay at the bottom of the sheet. */
+.pk-check { position: absolute; left: -9px; top: -10px; display: grid; place-items: center; width: 28px; height: 28px; background: #7fe6cd; box-shadow: 0 0 0 2px #0f0905; color: #0f2d24; font-weight: 900; }
+.pk-sheet-foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); z-index: 2; margin: 26px -16px calc(-24px - env(safe-area-inset-bottom)); padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 3px solid #0f0905; background: #3d2514; }
+@media (min-width: 901px) { .pk-sheet-foot { bottom: -24px; margin: 26px -22px -24px; padding: 14px 22px 18px; } }

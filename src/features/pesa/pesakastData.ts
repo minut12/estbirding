@@ -49,6 +49,8 @@ export type CountyCard = {
   top: { name: string; days: number } | null;
   only: string[];
 };
+/** A bird seen in Estonia but never recorded in Elurikkus. date = a day, or only a year ("2018"). */
+export type OwnBird = { name: string; date: string };
 type Def = { id: string; yearly: boolean; levels: number[] };
 
 export type PesakastData = {
@@ -79,6 +81,10 @@ export type PesakastData = {
   progress?: { read: number; total: number; readyAt: string } | null;
   partial: boolean;
   claims: Claim[];
+  /** Birds added by hand. An older server does not send them, and then none can be added. */
+  own?: OwnBird[];
+  /** The numbers of a very long history do not have the last change of the added birds yet; the server counts it within minutes. */
+  counting?: boolean;
 };
 
 /** One achievement in one period. earned = levels the sightings give, claimed = levels already taken. */
@@ -130,8 +136,21 @@ export async function fetchPesakast(): Promise<PesakastData> {
     progress: d.progress ?? null,
     partial: d.partial ?? false,
     claims: d.claims ?? [],
+    own: d.own,
+    counting: d.counting ?? false,
   };
 }
+
+/** What the answers of the sheets depend on: they are asked again when it changes. */
+export const versionOf = (d: PesakastData) => [d.updatedAt, d.records, d.counting ? 'counting' : '', ...(d.own ?? []).map((b) => `${b.name}:${b.date}`)].join('|');
+
+const ownList = ({ data, error }: { data: unknown; error: { message: string } | null }): OwnBird[] => {
+  if (error || !Array.isArray(data)) throw new PesakastError('other', error?.message ?? 'empty answer');
+  return data as OwnBird[];
+};
+/** Both give the whole list as it is saved now. */
+export const saveOwnBirds = async (birds: readonly OwnBird[]) => ownList(await rpc('save_pesakast_own', { p_items: birds }));
+export const deleteOwnBird = async (name: string) => ownList(await rpc('delete_pesakast_own', { p_name: name }));
 
 export async function fetchRarityCounts(): Promise<RarityCount[]> {
   const { data, error } = await rpc('get_rarity_observer_counts');

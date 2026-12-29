@@ -11,6 +11,24 @@ export const T = {
   title: 'Pesakast',
   subspecies: 'Alamliik',
   newOne: 'Uus liik',
+  ownAdd: 'Lisa n\u00e4htud liike',
+  ownAddText: 'Oled lindu n\u00e4inud, aga vaatlus j\u00e4i sisestamata? Lisa ta siia.',
+  ownTitle: 'Enda lisatud',
+  ownEdit: 'Muuda',
+  ownDelete: 'Kustuta',
+  ownFailed: 'Muudatust ei saanud salvestada. Kontrolli \u00fchendust ja proovi uuesti.',
+  ownPick: 'Vali linnud',
+  ownPickText: 'Vali linnud, keda oled Eestis n\u00e4inud.',
+  ownSearch: 'Otsi liiki',
+  ownNothing: 'Sellist lindu siin ei ole. V\u00f5ib-olla on ta sul juba n\u00e4htud.',
+  ownWhen: 'Millal n\u00e4gid?',
+  ownWhenText: 'Pane iga linnu juurde kuup\u00e4ev v\u00f5i v\u00e4hemalt aasta.',
+  ownDay: 'Kuup\u00e4ev',
+  ownYear: 'Ainult aasta',
+  ownPickYear: 'Vali aasta',
+  ownSameYear: 'K\u00f5igile sama aasta',
+  ownCounts: 'Enda lisatud liigid l\u00e4hevad arvesse Eesti liikides, linnur\u00fchmades, kaitsealustes liikides ja haruldustes.',
+  ownBack: 'Tagasi',
   newMany: 'Uued liigid',
   subspeciesText: 'Mustvares on varese alamliik ja l\u00e4heb liikide arvus varese alla.',
   back: 'Tagasi Pessa',
@@ -383,6 +401,11 @@ export function nextCountyText(species: number, over = false): string {
   return i < 0 ? 'K\u00f5ik tasemed on k\u00e4es' : leftText(i, speciesText(COUNTY_LEVELS[i] - species), over);
 }
 export const speciesText = (n: number) => amount(n, 'liigid');
+export const nextWithText = (n: number) => `Edasi, valitud ${n}`;
+export const addBirdsText = (n: number) => `Lisa ${speciesText(n)}`;
+export const datesMissingText = (n: number) => (n === 1 ? 'Puudu 1 aeg' : `Puudu ${n} aega`);
+/** A bird added by hand: a day, or only a year. */
+export const ownSeenText = (date: string) => (date.length === 4 ? `N\u00e4htud aastal ${date}` : `N\u00e4htud ${dateText(date)}`);
 export const onDaysText = (n: number) => `${n} p\u00e4eval`;
 export const seenOnDaysText = (n: number) => `N\u00e4htud ${onDaysText(n)}`;
 export const bestDayText = (n: number) => `${speciesText(n)} \u00fche p\u00e4evaga`;

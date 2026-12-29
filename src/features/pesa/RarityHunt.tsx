@@ -6,7 +6,7 @@ import { useAvatars } from '@/features/finds/useBirdPictures';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { cn } from '@/lib/utils';
 import { ListNote } from './BirdGrid';
-import { fetchTargets, type PesakastData, type Rarity } from './pesakastData';
+import { fetchTargets, versionOf, type PesakastData, type Rarity } from './pesakastData';
 import { monthsLabel, MONTH_LETTERS, mostlyIn, plainMonth, shortRange, T } from './pesakastTexts';
 import { MarkedPhoto, RarityText, useRarityLevels } from './RarityMark';
 import { monthsAhead, todayIso } from './yearMath';
@@ -37,7 +37,7 @@ export function LookNow({ data }: { data: PesakastData }) {
   const avatars = useAvatars();
   const levelOf = useRarityLevels();
   const { data: targets, isLoadingError, refetch } = useQuery({
-    queryKey: ['pesakast-targets', loadElurikkusObserver(), data.updatedAt, data.records, todayIso()], queryFn: fetchTargets, staleTime: 60 * 60_000, retry: 1,
+    queryKey: ['pesakast-targets', loadElurikkusObserver(), versionOf(data), todayIso()], queryFn: fetchTargets, staleTime: 60 * 60_000, retry: 1,
   });
   if (targets?.length === 0) return null;
   return (

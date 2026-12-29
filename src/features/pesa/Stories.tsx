@@ -2,13 +2,13 @@
 // P218m: the Kogumine sheets tell a story besides the levels: the record day, the path of species, the calendar,
 // the passport, the flock, winter, the islands, the best counties and years. Only the user's own records.
 import { useMemo, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { loadElurikkusObserver } from '@/lib/elurikkusObserver';
 import { BirdCountStory } from './BirdCounts';
 import { BirdGrid, ListNote } from './BirdGrid';
 import { Numbers } from './Numbers';
-import { achievement, fetchStory, isReading, isWhole, rarestBirds, type Achievement, type AchievementId, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
+import { achievement, fetchStory, isReading, isWhole, rarestBirds, versionOf, type Achievement, type AchievementId, type PesakastData, type SpeciesItem, type Story } from './pesakastData';
 import { LEVEL_COLORS } from './PesakastArt';
 import {
   amount, countyList, countyName, dateLines, dateText, flockText, longDate, missingText, monthName, monthText, monthYear, MONTH_LETTERS,
@@ -23,7 +23,7 @@ export const hasStory = (id: AchievementId): id is StoryId => (IDS as readonly s
 const WOOD_FRAME = '#c79a5f';
 const TEAL = LEVEL_COLORS[3];
 
-type StoryProps = { data: PesakastData; a: Achievement; pool: readonly SpeciesItem[] | undefined; onOpenCounties: (county?: string) => void };
+type StoryProps = { data: PesakastData; a: Achievement; pool: readonly SpeciesItem[] | undefined; onOpenCounties: (county?: string) => void; /** Eesti liigid: the birds added by hand. */ own?: ReactNode };
 type LoadedProps = StoryProps & { story: Story; /** The whole history is known, so "first" and "only" are true. */ whole: boolean };
 
 function CountiesButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
@@ -47,7 +47,7 @@ function BestDay({ data, story: { day, dayRecords, nextDays }, pool, whole }: Lo
   );
 }
 
-function SpeciesPath({ data, a, story, whole }: LoadedProps) {
+function SpeciesPath({ data, a, story, whole, own }: LoadedProps) {
   const fresh = achievement(data, 'uued', data.year).value;
   const next = a.levels.find((n) => n > a.value);
   const color = (n: number) => LEVEL_COLORS[Math.max(0, a.levels.filter((need) => need <= n).length - 1)];
@@ -59,6 +59,7 @@ function SpeciesPath({ data, a, story, whole }: LoadedProps) {
   return (
     <>
       <Numbers items={[[a.value, seenUnit(a.value)], whole && fresh > 0 && [fresh, newThisYearUnit(fresh)], toNext(a)]} />
+      {own}
       {whole && story.path.length > 0 && <><Title>{T.yourPath}</Title><Path steps={steps} /></>}
     </>
   );
@@ -244,10 +245,10 @@ function LoadedStory({ id, ...props }: StoryProps & { id: keyof typeof VIEWS }) 
   const { data } = props;
   const asks = data.records > 0 && !isReading(data); // the numbers still grow while the history is being read
   const { data: story, isLoadingError, refetch } = useQuery({
-    queryKey: ['pesakast-story', loadElurikkusObserver(), data.updatedAt, data.records], queryFn: fetchStory, enabled: asks, staleTime: 60 * 60_000, retry: 1,
+    queryKey: ['pesakast-story', loadElurikkusObserver(), versionOf(data)], queryFn: fetchStory, placeholderData: keepPreviousData, enabled: asks, staleTime: 60 * 60_000, retry: 1,
   });
   if (!asks) return null;
-  if (!story) return <ListNote failed={isLoadingError} loading={T.hubReading} problem={T.hubFailed} onRetry={() => { void refetch(); }} />;
+  if (!story) return <>{isLoadingError && props.own}<ListNote failed={isLoadingError} loading={T.hubReading} problem={T.hubFailed} onRetry={() => { void refetch(); }} /></>;
   const View = VIEWS[id];
   return <View {...props} story={story} whole={isWhole(data)} />;
 }

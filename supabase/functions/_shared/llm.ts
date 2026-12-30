@@ -1,3 +1,4 @@
+// redeploy-marker: 2026-12-30 - P227d picture block in the message type (types only, nothing changes at run time)
 // redeploy-marker: 2026-11-23 - P188 anthropicMessages opts.excludeProviders keeps a provider out of the backup chain (news translation: no Mistral)
 // redeploy-marker: 2026-11-12 - P181d circuit breaker: skip a model 6 h after credit/auth/429/503/time-cap, Gemini ordered by 48 h success rate (llm_route_state, _shared/llmRoute.ts)
 // redeploy-marker: 2026-10-26 - P161b per-call Gemini model cap (anthropicMessages opts.geminiModelTimeoutMs) for callers with a short own timeout
@@ -366,7 +367,14 @@ export type LlmCallOptions = {
 };
 
 type AnthropicTextBlock = { type?: string; text?: string };
-type AnthropicMessage = { role: string; content: string | AnthropicTextBlock[] };
+// P227d: a picture. Only Claude gets it: the Gemini and Mistral bodies carry text only, so a
+// caller that sends one must pass excludeProviders: ["gemini", "mistral"].
+type AnthropicImageBlock = {
+  type: "image";
+  source: { type: "base64"; media_type: "image/jpeg" | "image/png" | "image/webp" | "image/gif"; data: string };
+  text?: undefined;
+};
+type AnthropicMessage = { role: string; content: string | Array<AnthropicTextBlock | AnthropicImageBlock> };
 
 export interface AnthropicMessagesRequest {
   model: string;

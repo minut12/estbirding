@@ -6382,16 +6382,48 @@ function _fmtTs(iso){
 function _scheduleNextSnapshotRefresh(delayMs){
   console.log('[NETTA-TRACE] _scheduleNextSnapshotRefresh called, __scanEnnAllRunning =',
     !!window.__scanEnnAllRunning, 'delayMs =', delayMs);
-  if(__rateLimitRetryTimer) return;
+  // P240: the only timer for the 3-minute refresh and for the check during a server run, so there is never
+  // more than one. During a run the delay is always 60 s, whatever the caller asks for.
+  const SNAPSHOT_RUN_CHECK_MS = 60000;
   if(__snapshotAutoRefreshTimer) clearTimeout(__snapshotAutoRefreshTimer);
+  if(__rateLimitRetryTimer) return;
   __snapshotAutoRefreshTimer = setTimeout(function(){
     if(__isReloading) return _scheduleNextSnapshotRefresh(SNAPSHOT_AUTO_REFRESH_MS);
     if(window.__scanEnnAllRunning){
       console.log('[snapshot-refresh] suspended: scan in progress, rescheduling');
       return _scheduleNextSnapshotRefresh(SNAPSHOT_AUTO_REFRESH_MS);
     }
+    if(window.__snapshotBgRun) return _checkSnapshotRun();
     loadSnapshot();
-  }, Math.max(1000, Number(delayMs) || SNAPSHOT_AUTO_REFRESH_MS));
+  }, window.__snapshotBgRun ? SNAPSHOT_RUN_CHECK_MS : Math.max(1000, Number(delayMs) || SNAPSHOT_AUTO_REFRESH_MS));
+}
+function _isUserScanActive(){
+  return !!(__eluBulkActive || __elurikkusBulkActive || window.__scanEnnAllRunning);
+}
+async function _checkSnapshotRun(){
+  // P240: asks only whether the server run is over. HEAD: no body, and sw.js replays its last saved
+  // answer for GETs to /rest/v1/ when offline. Content-Range is "0-0/*" when the row is no longer
+  // 'running' and "*/*" while it is. Plain fetch: fetchWithTimeout shares its controller with other work.
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(function(){ ctrl.abort(); }, 10000);
+  let isOver = false;
+  try{
+    const base = _resolveSupabaseUrlLocal().replace(/\/+$/, '');
+    const res = await fetch(base + '/rest/v1/linnuliigid_snapshot?id=eq.1&status=neq.running&select=id', {
+      method: 'HEAD',
+      cache: 'no-store',
+      headers: _withSupabaseAuthHeaders({}),
+      signal: ctrl.signal
+    });
+    isOver = res.ok && /^\d/.test(res.headers.get('Content-Range') || '');
+  }catch(e){
+    // Offline or timed out: keep the data and ask again at the next check.
+  }finally{
+    clearTimeout(timeoutId);
+  }
+  if(!window.__snapshotBgRun || __isReloading) return; // another load took over; its finally arms the timer
+  if(isOver && !_isUserScanActive()){ loadSnapshot(); return; }
+  _scheduleNextSnapshotRefresh();
 }
 function _clearRateLimitTimers(){
   if(__rateLimitRetryTimer){ clearTimeout(__rateLimitRetryTimer); __rateLimitRetryTimer = null; }
@@ -6708,7 +6740,7 @@ async function publishSnapshotToServer(pointsJson, clientDataMaxAt){
 function _startServerMetaPolling(){
   if(__serverMetaPollTimer) clearInterval(__serverMetaPollTimer);
   __serverMetaPollTimer = setInterval(function(){
-    if(__isReloading || __isRefreshRunning) return;
+    if(__isReloading || __isRefreshRunning || window.__snapshotBgRun) return;
     fetchServerMeta();
   }, 180000);
 }
@@ -7306,7 +7338,8 @@ function _resumeStorageKeys(){
 function _updateResumeButton(validState){
   const btn = document.getElementById('btnResumeFetch');
   if(!btn) return;
-  btn.style.display = validState ? 'inline-block' : 'none';
+  // P240: Resume never appears. Its code is left in place for a later cleanup.
+  btn.style.display = 'none';
 }
 function _clearResumeState(reason, logLine){
   const keys = _resumeStorageKeys();
@@ -9263,9 +9296,23 @@ async function _loadSnapshotImpl(){
       __snapshotProgressDone = Number(snap.progress_done);
       __lastProgressDone = __snapshotProgressDone;
       __currentIndex = __snapshotProgressDone;
-      _setResumeIndex(__snapshotProgressDone);
+      if(__runningRef) _setResumeIndex(__snapshotProgressDone);
     }
 
+    if(snap.status === 'running' && !__runningRef){
+      // P240: the server started this run by itself. The map stays as it is, and the finally block arms the
+      // 60 s check. Only a map opened during the run, with nothing applied yet, shows the data now, once.
+      window.__snapshotBgRun = true;
+      if(!__lastProcessedAt && snap.points_json && Object.keys(snap.points_json).length > 0){
+        await _applySnapshot(snap);
+        __lastProcessedAt = new Date().toISOString();
+      }
+      _setLoaderStage('ready');
+      __snapshotErrorRetryAttempt = 0;
+      __rateLimitAttempt = 0;
+      _clearRateLimitTimers();
+      return;
+    }
     if(snap.status === 'running'){
       _persistResumeState({
         progress_done: Number(snap.progress_done || 0),
@@ -9290,6 +9337,14 @@ async function _loadSnapshotImpl(){
       _clearRateLimitTimers();
       _startPolling();
       return;
+    }
+
+    if(window.__snapshotBgRun){
+      // P240: the run is over. A search in progress finishes first (at most 30 s), then the data is applied
+      // once. Cleared here so that the finally block arms the normal 3-minute timer.
+      for(let i = 0; i < 300 && window.__bmSearchBusy; i++) await _delay(100);
+      if(_isUserScanActive()){ _setLoaderStage('ready'); return; } // a scan started meanwhile: wait for it, too
+      window.__snapshotBgRun = false;
     }
 
     if(snap.points_json && Object.keys(snap.points_json).length > 0){
@@ -16663,6 +16718,7 @@ document.addEventListener('DOMContentLoaded', function(){
   box.addEventListener('input', function(ev){
     if(!ev.isTrusted){ run(); return; } // set by code: the callers read the list right away
     cancel();
+    window.__bmSearchBusy = true; // P240: the typing delay counts too; the run that follows clears it
     timer = setTimeout(run, DELAY_MS);
   });
 

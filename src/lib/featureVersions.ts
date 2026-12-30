@@ -171,6 +171,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
       { date: '2026-12-30', ref: 'P227e', kind: 'minor', text: 'Adminid saavad lisada vaatluse Facebooki v\u00f5i Instagrami postituse lingist, tekstist v\u00f5i ekraanipildist.' },
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
+      { date: '2026-12-30', ref: 'P240', kind: 'patch', text: 'Kui server andmeid uuendab, ei h\u00fcppa liikide nimekiri enam. Uued andmed ilmuvad korraga, kui uuendus on valmis.' },
     ],
   },
   {
@@ -268,6 +269,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
+      { date: '2026-12-30', ref: 'P240', kind: 'patch', text: 'Kui server andmeid uuendab, ei h\u00fcppa liikide nimekiri enam. Uued andmed ilmuvad korraga, kui uuendus on valmis.' },
     ],
   },
   {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ExternalLink, ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { inputFromForm, missing, placeToSave, type FormState } from './sightingForm';
+import { inputFromForm, missing, placeToSave, type FormState } from './sightingFormState';
 import { saveSighting, SightingError, type Choice } from './sightingsApi';
 import { T } from './sightingText';
 import { BIG, Field, FIELD, FOCUS } from './parts';

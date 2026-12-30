@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CircleDashed, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { placeFromFound, placeIsOpen, placeToSave, type FormState } from './sightingForm';
+import { placeFromFound, placeIsOpen, placeToSave, type FormState } from './sightingFormState';
 import { searchPlaces, type FoundPlace } from './sightingsApi';
 import { countyText, placeText, roughText, T } from './sightingText';
 import { BERRY, Field, FIELD, FOCUS } from './parts';

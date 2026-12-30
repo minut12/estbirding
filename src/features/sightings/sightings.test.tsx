@@ -18,7 +18,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
 import SightingSheet from './SightingSheet';
-import { emptyForm, findSpecies, formFromReading, formFromSighting, inputFromForm, mergeForms, missing, placeIsOpen, placeToSave } from './sightingForm';
+import { emptyForm, findSpecies, formFromReading, formFromSighting, inputFromForm, mergeForms, missing, placeIsOpen, placeToSave } from './sightingFormState';
 import { countyText, dayText, placeText, seasonText, statusText } from './sightingText';
 import type { Place, Reading, Sighting } from './sightingsApi';
 

@@ -6,7 +6,7 @@ import { Check, Loader2, TriangleAlert } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getSpeciesMeta } from '@/lib/speciesMeta';
 import { cn } from '@/lib/utils';
-import { findSpecies, type FormState } from './sightingForm';
+import { findSpecies, type FormState } from './sightingFormState';
 import { checkSpecies, getSpeciesInfo, type Choice } from './sightingsApi';
 import { seasonText, T } from './sightingText';
 import { Bird, FIELD, FOCUS } from './parts';

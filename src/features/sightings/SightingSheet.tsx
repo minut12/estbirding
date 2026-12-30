@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { preparePhoto } from '@/features/finds/photo';
 import { useAvatars } from '@/features/finds/useBirdPictures';
 import { cn } from '@/lib/utils';
-import { emptyForm, formFromReading, formFromSighting, mergeForms, type FormState } from './sightingForm';
+import { emptyForm, formFromReading, formFromSighting, mergeForms, type FormState } from './sightingFormState';
 import { checkLink, listSightings, readPost, SightingError, type Sighting } from './sightingsApi';
 import { lineOf, T } from './sightingText';
 import { BERRY, BIG, Bird, Field, FIELD, FOCUS } from './parts';

@@ -1,4 +1,4 @@
-// src/features/sightings/sightingForm.ts
+// src/features/sightings/sightingFormState.ts
 // P227e: the state of the form and what is missing before it can be saved. Pure functions.
 import { DEFAULT_EBIRD_CODES } from '@/lib/defaultEbirdCodes';
 import { placeName, placeOf, T } from './sightingText';

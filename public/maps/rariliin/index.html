@@ -415,7 +415,15 @@ html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{flex:0 0 auto;width:36px;hei
   html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{display:none}
 }
 html:not(.sb-classic) .panel-content-scroll{padding-left:0;padding-right:0}
-html:not(.sb-classic) .panel-content-scroll>#filterBox{display:block;width:calc(100% - 28px);height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0 14px 8px}
+html:not(.sb-classic) .panel-content-scroll>.fb-wrap{margin:0 14px 8px}
+html:not(.sb-classic) #filterBox{display:block;width:100%;height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0}
+/* P233: clear button inside the search field. The classic offset skips the field's own margin. */
+.fb-wrap{position:relative}
+html .fb-wrap #filterBox{padding-right:44px}
+.fb-clear{position:absolute;top:0;right:0;bottom:0;width:44px;padding:0;border:0;background:transparent;color:var(--eb-moss-600);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+#filterBox:placeholder-shown+.fb-clear{display:none}
+.fb-clear:focus-visible{outline:2px solid var(--eb-green-700);outline-offset:-4px;border-radius:12px}
+html.sb-classic .fb-clear{top:6px;bottom:6px}
 html:not(.sb-classic) .sb-filters{border:1px solid var(--sb-line);border-radius:10px;overflow:hidden;background:var(--sb-bg);margin:0 14px 10px}
 html:not(.sb-classic) .sb-filters>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font:600 12.5px system-ui;color:var(--sb-ink2);cursor:pointer;background:var(--sb-bg2)}
 html:not(.sb-classic) .sb-filters>summary::-webkit-details-marker{display:none}
@@ -557,7 +565,7 @@ html:not(.sb-classic) .sb-kvr.e dd{color:var(--sb-muted);font-weight:400}
 <div id="fetchError" class="fetch-error" style="display:none !important"></div>
 <div id="debugContent" style="display:none"></div>
 <div id="debugProContent" style="display:none"></div>
-    <input id="filterBox" type="text" placeholder="Otsi liiki v&otilde;i koodi&hellip;" />
+    <div class="fb-wrap"><input id="filterBox" type="text" placeholder="Otsi liiki v&otilde;i koodi&hellip;" /><button type="button" id="filterClear" class="fb-clear" aria-label="T&uuml;hjenda otsing" title="T&uuml;hjenda otsing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div id="list"></div>
     <div id="sbVersion" class="sb-version hidden-in-export" style="padding:12px 12px 16px;font-size:12px;line-height:1.4;color:#6b7a72;text-align:center"></div>
     <script>/* P109 feature version footer (reads ?fv= from MapTab) */(function(){try{var el=document.getElementById('sbVersion');if(!el)return;var fv=new URLSearchParams(location.search).get('fv')||'';if(!fv)return;var N={'linnuliigid':'Linnuliigid','euroopa':'Euroopa','rariliin':'Rariliin','ebird-ee':'eBird EE kiht','tuulekaart':'Tuulekaart','kevadranne':'Kevadr\u00e4nne','toenaosus':'T\u00f5en\u00e4osus','toenaosus-ruudud':'T\u00f5en\u00e4osuse ruudud','randeajad':'R\u00e4ndeajad','ennustus':'Ennustus','trektellen':'Trektellen','juhend':'Juhend'};var parts=fv.split(',').map(function(x){var i=x.lastIndexOf(':');return {id:x.slice(0,i),v:x.slice(i+1)};}).filter(function(p){return p.id&&p.v;});if(!parts.length)return;el.textContent=(N[parts[0].id]||parts[0].id)+' v'+parts[0].v;el.title=parts.map(function(p){return (N[p.id]||p.id)+' v'+p.v;}).join('\n');}catch(e){}})()</script>
@@ -9751,7 +9759,55 @@ document.addEventListener('DOMContentLoaded', function(){
 
 <!-- === Filter input wiring === -->
 <script>
-document.getElementById('filterBox').addEventListener('input', render);
+// P233: typing waits 200 ms, an event set by code runs at once.
+(function(){
+  var box = document.getElementById('filterBox'), timer = 0;
+  // render() asks for the meta of every species; the shared lookups parse the whole store on each
+  // call, so during this one synchronous call they read a map that is loaded once.
+  function run(){
+    var getMeta = window.getSpeciesMetaShared, resolveMeta = window.resolveSpeciesMetaShared;
+    try {
+      try {
+        var meta = window.loadSpeciesMetaShared();
+        window.getSpeciesMetaShared = function(name){
+          var clean = window.normalizeUiText(name);
+          return meta[clean] || { name: clean, rarityLevel: 'none' };
+        };
+        window.resolveSpeciesMetaShared = function(name){
+          var clean = window.normalizeUiText(name), m = meta[clean] || {};
+          return {
+            name: m.name || clean,
+            ebirdCode: m.ebirdCode || '',
+            avatarUrl: m.avatarUrl || '',
+            scientificName: m.scientificName || '',
+            rariliinCode: m.rariliinCode || '',
+            notificationNote: m.notificationNote || '',
+            rarityLevel: m.rarityLevel || 'none',
+            resolvedKey: clean,
+            found: !!meta[clean]
+          };
+        };
+      } catch(e){}
+      render();
+    } finally {
+      window.getSpeciesMetaShared = getMeta;
+      window.resolveSpeciesMetaShared = resolveMeta;
+    }
+  }
+  box.addEventListener('input', function(ev){
+    clearTimeout(timer);
+    if(ev.isTrusted) timer = setTimeout(run, 200);
+    else run();
+  });
+  var clear = document.getElementById('filterClear');
+  // The field keeps the focus it had; nothing else takes it, so no keyboard pops up.
+  clear.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+  clear.addEventListener('click', function(){
+    box.value = '';
+    if(document.activeElement === clear) box.focus(); // reached by Tab: the button hides now
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+})();
 </script>
 
 <!-- === postMessage API for parent app (Avatar Manager) === -->

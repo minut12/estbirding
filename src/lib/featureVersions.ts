@@ -168,6 +168,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-28', ref: 'P218r', kind: 'patch', text: 'Liigiinfo \u201eSinu viimane vaatlus\u201c ei n\u00e4ita enam vaatlust, kus lindude arv on 0.' },
       { date: '2026-12-28', ref: 'P229', kind: 'patch', text: 'Kaart ei n\u00e4ita enam Elurikkuse kirjeid, kus lindu otsiti, aga ei leitud (arv 0). N\u00e4htaval on viimane p\u00e4ris vaatlus.' },
       { date: '2026-12-29', ref: 'P234', kind: 'patch', text: 'Lepalind on n\u00fc\u00fcd kaardil. J\u00e4\u00e4linnu, rabahane, turteltuvi ja l\u00f5unatirgu Elurikkuse vaatlused uuenevad n\u00fc\u00fcd ise.' },
+      { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
     ],
   },
   {
@@ -226,6 +227,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-26', ref: 'P220h', kind: 'minor', text: 'Administraator saab BirdWeatheri linnu valeks m\u00e4rkida; telefonis avaneb m\u00e4rkide selgitus nupust' },
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Automaatne l\u00e4bikriipsutamine arvestab ka teist vaatlejanime.' },
       { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Ka sinu eBirdi vaatlused Eestist m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
+      { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam ja otsing arvestab ka valitud filtreid.' },
     ],
   },
   {
@@ -262,6 +264,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
       { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liikide nimekirja ja juhendi' },
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
+      { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
     ],
   },
   {

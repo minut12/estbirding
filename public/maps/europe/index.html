@@ -326,7 +326,14 @@ html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{flex:0 0 auto;width:36px;hei
   html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{display:none}
 }
 /* search + country chips */
-html:not(.sb-classic) #filterBox{height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0}
+html:not(.sb-classic) #filterBox{display:block;height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0}
+/* P233: clear button inside the search field. The classic offset skips the field's own margin. */
+.fb-wrap{position:relative}
+html .fb-wrap #filterBox{padding-right:44px}
+.fb-clear{position:absolute;top:0;right:0;bottom:0;width:44px;padding:0;border:0;background:transparent;color:var(--eb-moss-600);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+#filterBox:placeholder-shown+.fb-clear{display:none}
+.fb-clear:focus-visible{outline:2px solid var(--eb-green-700);outline-offset:-4px;border-radius:12px}
+html.sb-classic .fb-clear{top:0;bottom:10px}
 html:not(.sb-classic) .sb-chips{display:flex;flex-wrap:wrap;gap:4px}
 html:not(.sb-classic) .sb-chip{height:28px;padding:0 9px;border-radius:999px;border:1px solid var(--sb-line);background:var(--sb-bg);color:var(--sb-ink2);font:600 12px system-ui;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
 html:not(.sb-classic) .sb-chip span{font-size:12px;opacity:.8}
@@ -649,7 +656,7 @@ html:not(.sb-classic) input[type=search]:focus-visible,html:not(.sb-classic) #se
         <div id="debugContent">Loading...</div>
       </details>
       <div id="progressLine">Ready.</div>
-      <input id="filterBox" type="text" placeholder="Filter species..."/>
+      <div class="fb-wrap"><input id="filterBox" type="text" placeholder="Filter species..."/><button type="button" id="filterClear" class="fb-clear" aria-label="T&uuml;hjenda otsing" title="T&uuml;hjenda otsing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
       <div class="sb-chips" id="euChips" hidden></div>
       <details class="sb-filters" id="euFilters" open hidden><summary>Filtrid</summary><div class="sb-filters-body">
         <div class="sb-frow"><span>Ainult viimased 7 p&auml;eva</span><button type="button" class="sb-sw" id="euSw7" role="switch" aria-checked="false" aria-label="Ainult viimased 7 p&auml;eva"></button></div>
@@ -2969,7 +2976,24 @@ document.getElementById("btnReloadSnapshot").addEventListener("click", ()=>{
   resetEuropeDebugState();
   reloadSnapshot();
 });
-filterBox.addEventListener("input", render);
+// P233: typing waits 200 ms, an event set by code runs at once. render is looked up at call time,
+// because the new UI replaces it later in this file.
+(function(){
+  var box = filterBox, timer = 0;
+  box.addEventListener('input', function(ev){
+    clearTimeout(timer);
+    if(ev.isTrusted) timer = setTimeout(function(){ render(); }, 200);
+    else render();
+  });
+  var clear = document.getElementById('filterClear');
+  // The field keeps the focus it had; nothing else takes it, so no keyboard pops up.
+  clear.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+  clear.addEventListener('click', function(){
+    box.value = '';
+    if(document.activeElement === clear) box.focus(); // reached by Tab: the button hides now
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+})();
 document.getElementById("toggle7days").addEventListener("change", (e)=>{
   recentOnly = !!e.target.checked;
   render();

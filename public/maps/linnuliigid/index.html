@@ -733,7 +733,14 @@ html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{flex:0 0 auto;width:36px;hei
 @media (min-width:901px){
   html:not(.sb-classic) .sb-titlebar #closeSidebarBtn{display:none}
 }
-html:not(.sb-classic) #filterBox{height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0}
+html:not(.sb-classic) #filterBox{display:block;height:40px;border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:0 12px;font-size:14px;margin:0}
+/* P233: clear button inside the search field. The classic offset skips the field's own margin. */
+.fb-wrap{position:relative}
+html .fb-wrap #filterBox{padding-right:44px}
+.fb-clear{position:absolute;top:0;right:0;bottom:0;width:44px;padding:0;border:0;background:transparent;color:var(--eb-moss-600);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+#filterBox:placeholder-shown+.fb-clear{display:none}
+.fb-clear:focus-visible{outline:2px solid var(--eb-green-700);outline-offset:-4px;border-radius:12px}
+html.sb-classic .fb-clear{top:6px;bottom:6px}
 html:not(.sb-classic) #windToggleBar{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 7px 0 14px;flex-wrap:nowrap}
 html:not(.sb-classic) #windToggleBar::-webkit-scrollbar{display:none}
 html:not(.sb-classic) #windToggleBar .btn{flex:0 0 auto;height:30px;padding:0 9px;gap:4px;border-radius:999px;border:1px solid var(--sb-line);background:var(--sb-bg);color:var(--sb-ink2);font:500 12px system-ui}
@@ -1091,7 +1098,7 @@ html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xm
     <div class="panel-header">
     <div class="sb-titlebar"><div class="sb-brand"><img class="sb-brand-ico" src="/icons/estbirds-96.png" alt="" width="44" height="44"><div class="sb-brand-txt"><h2>EstBirds <button id="sbHelpBtn" class="sb-help hidden-in-export" type="button" aria-label="Juhend" title="Juhend" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M15.6 12.6l-1.9-.6c-.5-1.2-1.7-1.9-3-1.8-1.9.2-3.3 1.8-3.4 3.7L2.4 19.6l4.3-1.4c.9 1 2.3 1.6 3.7 1.5 2.9-.2 4.9-2.9 4.6-5.9z"/><path d="M14 2.5h7a1.5 1.5 0 0 1 1.5 1.5v4.4a1.5 1.5 0 0 1-1.5 1.5h-3.5l-2.3 2v-2H14a1.5 1.5 0 0 1-1.5-1.5V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M16.2 5.1a1.3 1.3 0 1 1 1.9 1.1c-.4.2-.6.5-.6.9" stroke-width="1.6"/></svg></button></h2><div class="sb-counts"></div></div></div></div>
     <div class="sidebar-header"><button id="closeSidebarBtn" class="btn icon close-sidebar" style="margin-left:auto" title="Sulge" aria-label="Sulge"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <input id="filterBox" type="text" placeholder="Otsi liiki…" />
+    <div class="fb-wrap"><input id="filterBox" type="text" placeholder="Otsi liiki&hellip;" /><button type="button" id="filterClear" class="fb-clear" aria-label="T&uuml;hjenda otsing" title="T&uuml;hjenda otsing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     </div>
     <div class="panel-content-scroll" style="position:relative;z-index:var(--eb-z-sticky);pointer-events:auto">
 <div id="snapshotBanner" class="snapshot-banner" style="display:none !important"></div>
@@ -2107,11 +2114,17 @@ function _parseObservedTs(v){
   if(m) return Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], 0);
   return null;
 }
+// P233: building an Intl.DateTimeFormat is slow, so each format is built once and reused.
+function _bmDtf(locale, opts){
+  var cache = _bmDtf.cache || (_bmDtf.cache = {});
+  var id = locale + JSON.stringify(opts);
+  return cache[id] || (cache[id] = new Intl.DateTimeFormat(locale, opts));
+}
 function formatDateEE(v){
   const ts = (typeof v === 'number') ? v : _parseObservedTs(v);
   if(!Number.isFinite(ts)) return '-';
   try{
-    return new Intl.DateTimeFormat('et-EE', {
+    return _bmDtf('et-EE', {
       timeZone: EE_TZ, year: 'numeric', month: '2-digit', day: '2-digit'
     }).format(new Date(ts));
   }catch(e){ return String(v || '-'); }
@@ -2120,7 +2133,7 @@ function formatDateTimeEE(v){
   const ts = (typeof v === 'number') ? v : _parseObservedTs(v);
   if(!Number.isFinite(ts)) return '-';
   try{
-    return new Intl.DateTimeFormat('et-EE', {
+    return _bmDtf('et-EE', {
       timeZone: EE_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour:'2-digit', minute:'2-digit'
     }).format(new Date(ts));
   }catch(e){ return String(v || '-'); }
@@ -5889,7 +5902,7 @@ function _bmFreshTier(dateStr){
     if(m){ y = +m[1]; mo = +m[2]; d = +m[3]; }
     else { m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if(!m) return ''; d = +m[1]; mo = +m[2]; y = +m[3]; }
     var parts = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Tallinn', year: 'numeric', month: '2-digit', day: '2-digit' })
+    _bmDtf('en-GB', { timeZone: 'Europe/Tallinn', year: 'numeric', month: '2-digit', day: '2-digit' })
       .formatToParts(new Date()).forEach(function(x){ parts[x.type] = x.value; });
     var today = Date.UTC(+parts.year, +parts.month - 1, +parts.day);
     var diff = Math.round((today - Date.UTC(y, mo - 1, d)) / 86400000);
@@ -10202,7 +10215,7 @@ function _bmScCard(opts){
     if (!relHtml && o.dateIso) {
       try {
         var _a = Date.parse(String(o.dateIso).slice(0, 10) + 'T00:00:00Z');
-        var _b = Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: EE_TZ }).format(new Date()) + 'T00:00:00Z');
+        var _b = Date.parse(_bmDtf('en-CA', { timeZone: EE_TZ }).format(new Date()) + 'T00:00:00Z');
         if (Number.isFinite(_a) && Number.isFinite(_b)) {
           var _d = Math.round((_b - _a) / 86400000);
           if (_d === 0) relHtml = 'T&auml;na';
@@ -10680,6 +10693,7 @@ function _eluObsSpeciesVisible(key){
   return !_bmSeenHiddenPt(p) && passesRecent && hasCoords && !coordsRestricted && passesSidebarFilter;
 }
 function _clearEluObsMarkers(){
+  _clearEluObsMarkers.seq = (_clearEluObsMarkers.seq || 0) + 1; // P233: stops an unfinished stepper
   try{
     eluObsMarkers.forEach(function(list){
       (list || []).forEach(function(m){ try{ map.removeLayer(m); }catch(e){} });
@@ -10732,8 +10746,15 @@ function _dropEluObsAtMain(key){
   }catch(e){}
 }
 function _renderEluObsMarkers(){
+  var step = _eluObsStepper();
+  if(step) step(0);
+}
+// P233: clears the pins and returns step(until), which adds them until performance.now() reaches
+// `until` (0 = no limit). true = finished, or stopped because a newer render/clear took over.
+function _eluObsStepper(){
   if(!ELU_OBS_PINS_ENABLED) return;
   _clearEluObsMarkers();
+  var seq = _clearEluObsMarkers.seq;
   var payload = __eluRecentObs;
   if(!payload || !payload.species || typeof payload.species !== 'object') return;
   if(typeof L === 'undefined' || !map) return;
@@ -10755,7 +10776,11 @@ function _renderEluObsMarkers(){
 
   var unmatched = 0;
   var speciesNames = Object.keys(payload.species);
-  for(var si = 0; si < speciesNames.length; si++){
+  var si = 0;
+  return function(until){
+  for(; si < speciesNames.length; si++){
+    if(seq !== _clearEluObsMarkers.seq) return true;
+    if(until && performance.now() >= until) return false;
     var sciName = speciesNames[si];
     var entry = payload.species[sciName];
     if(!entry || !Array.isArray(entry.obs) || !entry.obs.length) continue;
@@ -10825,6 +10850,8 @@ function _renderEluObsMarkers(){
     });
   }catch(e){ console.warn('[elu-obs] diag failed', e); }
   try{ _nudgeEluObs(); }catch(e){}
+  return true;
+  };
 }
 // Cheap re-projection to match current visibility (hide/unhide, 7p toggle, filter).
 function _syncEluObsVisibility(){
@@ -11492,7 +11519,7 @@ function buildPopupHtml(key, p, opts){
   let relWord = '';
   try {
     const _obsDay = (typeof isoFromAny === 'function') ? isoFromAny(p.t) : String(p.t || '').slice(0, 10);
-    const _nowDay = new Intl.DateTimeFormat('en-CA', { timeZone: EE_TZ }).format(new Date());
+    const _nowDay = _bmDtf('en-CA', { timeZone: EE_TZ }).format(new Date());
     const _a = Date.parse(_obsDay + 'T00:00:00Z');
     const _b = Date.parse(_nowDay + 'T00:00:00Z');
     if (Number.isFinite(_a) && Number.isFinite(_b)) {
@@ -12450,7 +12477,7 @@ function __bmEbirdRecentRowsHtml(items){
   try {
     if (!Array.isArray(items)) return '';
     // obsDt is already Estonian local time; never re-interpret it through a timezone.
-    var todayEE = new Intl.DateTimeFormat('en-CA', { timeZone: EE_TZ }).format(new Date());
+    var todayEE = _bmDtf('en-CA', { timeZone: EE_TZ }).format(new Date());
     var yestEE = new Date(Date.parse(todayEE + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
     var top = items
       .filter(function(o){ return o && o.obsDt; })
@@ -15938,7 +15965,7 @@ document.addEventListener('DOMContentLoaded', function(){
     const bar = document.getElementById('windToggleBar');
     const spring = document.getElementById('springPanel');
     const host = getSidebarHost();
-    const filterBox = document.getElementById('filterBox');
+    const filterBox = document.querySelector('.fb-wrap'); // P233: the field's wrapper
     try{
       if(!bar || !host) return;
       // P37a new branch: chip row sits in the sticky header right after #filterBox; spring panel stays in the scroll area.
@@ -16469,7 +16496,7 @@ document.addEventListener('DOMContentLoaded', function(){
   try{
     if (typeof window.updateMarker === 'function' && !window.__active7d_upd_patch__){
       const _u = window.updateMarker;
-      window.updateMarker = function(){ const out = _u.apply(this, arguments); try{ updateActive7dBadge(); }catch(e){} return out; };
+      window.updateMarker = function(){ const out = _u.apply(this, arguments); try{ if(!window.__bmSearchLoop) updateActive7dBadge(); }catch(e){} return out; };
       window.__active7d_upd_patch__ = true;
     }
   }catch(e){}
@@ -16510,7 +16537,7 @@ document.addEventListener('DOMContentLoaded', function(){
   try{
     if (typeof window.updateMarker === 'function' && !window.__hidden_upd_patch__){
       const _u = window.updateMarker;
-      window.updateMarker = function(){ const out = _u.apply(this, arguments); try{ updateHiddenBadge(); }catch(e){} return out; };
+      window.updateMarker = function(){ const out = _u.apply(this, arguments); try{ if(!window.__bmSearchLoop) updateHiddenBadge(); }catch(e){} return out; };
       window.__hidden_upd_patch__ = true;
     }
   }catch(e){}
@@ -16522,19 +16549,129 @@ document.addEventListener('DOMContentLoaded', function(){
 
 <!-- === Filter input wiring === -->
 <script>
-document.getElementById('filterBox').addEventListener('input', function(){
-  try { render(); } catch(e){}
-  try {
-    var __pts = window.__bm_points || window.points || {}; /* P149: points is a top-level let, so window.points is undefined here */
-    var __upd = window.updateMarker || (typeof updateMarker === 'function' ? updateMarker : null);
-    if (__upd) {
-      Object.keys(__pts).forEach(function(k){ try { __upd(k); } catch(e){} });
+// P233: a search run = the list at once, then the pins in short pieces after the list is painted.
+// A new event cancels the run; the next one starts from the beginning with all species.
+// __bmSearchLoop: true only while a piece executes. __bmSearchBusy: true until the run is finished.
+(function(){
+  var DELAY_MS = 200, PIECE_MS = 30, PAINT_FALLBACK_MS = 500;
+  var META_KEY = 'estbirding.speciesMeta.v1';
+  var box = document.getElementById('filterBox');
+  var timer = 0, runId = 0;
+  var meta = null, metaRaw = null; // species meta map, kept only during a run
+
+  function cachedMeta(name){
+    var clean = window.normalizeUiText(name);
+    return meta[clean] || { name: clean, rarityLevel: 'none' };
+  }
+  function loadMeta(){
+    if(meta && localStorage.getItem(META_KEY) === metaRaw) return;
+    meta = window.loadSpeciesMetaShared();
+    metaRaw = localStorage.getItem(META_KEY); // read after the load, which rewrites the store
+  }
+  window.addEventListener('message', function(ev){
+    if(/SPECIES_META|RESTORE|AVATARS/.test(String(ev.data && ev.data.type || ''))) dropCaches();
+  });
+
+  // Photo index: same answer as getDisplayAvatar, without scanning all photos for every species.
+  // Compared with the current photos at the start of each piece, so any change rebuilds it.
+  var avIndex = null, avKeys = null, avUrls = null;
+  function loadAvatars(){
+    var keys = Object.keys(avatars), isSame = !!avIndex && keys.length === avKeys.length;
+    for(var i = 0; isSame && i < keys.length; i++) isSame = keys[i] === avKeys[i] && avatars[keys[i]] === avUrls[i];
+    if(isSame) return;
+    avIndex = new Map();
+    avKeys = keys;
+    avUrls = keys.map(function(k){ return avatars[k]; });
+    keys.forEach(function(k){
+      var slug = avatars[k] ? slugifySpeciesKey(k) : null;
+      if(slug !== null && !avIndex.has(slug)) avIndex.set(slug, avatars[k]); // the first photo wins
+    });
+  }
+  function indexedAvatar(key){
+    if(avatars[key]) return avatars[key];
+    var cleanKey = _toCleanKey(key);
+    if(cleanKey !== key && avatars[cleanKey]) return avatars[cleanKey];
+    return avIndex.get(slugifySpeciesKey(key)) || PLACEHOLDER_AVATAR_URL;
+  }
+
+  function dropCaches(){ meta = null; avIndex = avKeys = avUrls = null; }
+  function cancel(){ clearTimeout(timer); runId++; dropCaches(); }
+
+  // Runs fn(end) as one piece; true when the part is finished (an error also ends the part).
+  function piece(fn){
+    var getMeta = window.getSpeciesMetaShared, getAvatar = window.getDisplayAvatar, finished = true;
+    window.__bmSearchLoop = true;
+    try {
+      try { loadMeta(); window.getSpeciesMetaShared = cachedMeta; } catch(e){}
+      try { loadAvatars(); window.getDisplayAvatar = indexedAvatar; } catch(e){}
+      finished = fn(performance.now() + PIECE_MS) !== false;
+    } catch(e){
+    } finally {
+      window.getSpeciesMetaShared = getMeta;
+      window.getDisplayAvatar = getAvatar;
+      window.__bmSearchLoop = false;
     }
-  } catch(e){}
-  try { if(window.refreshEbirdEEMarkers) window.refreshEbirdEEMarkers(); } catch(e){}
-  try { if (typeof renderPinnedGbifMarkers === 'function') renderPinnedGbifMarkers(); } catch(e){}
-  try { if (typeof _syncEluObsVisibility === 'function') _syncEluObsVisibility(); } catch(e){}
-});
+    return finished;
+  }
+  function runParts(id, parts){
+    if(id !== runId) return;
+    if(!parts.length){
+      dropCaches();
+      window.__bmSearchBusy = false;
+      window.__bmArmSpread();
+      return;
+    }
+    var rest = piece(parts[0]) ? parts.slice(1) : parts;
+    setTimeout(function(){ runParts(id, rest); }, 0);
+  }
+  // The timer covers a hidden map, where animation frames do not come.
+  function afterPaint(fn){
+    var isDone = false;
+    function go(){ if(isDone) return; isDone = true; fn(); }
+    requestAnimationFrame(function(){ setTimeout(go, 0); });
+    setTimeout(go, PAINT_FALLBACK_MS);
+  }
+
+  function run(){
+    cancel();
+    var id = runId, keys = null, next = 0, eluStep = null;
+    window.__bmSearchBusy = true;
+    piece(function(){ render(); });
+    afterPaint(function(){ runParts(id, [
+      function(end){
+        if(!keys) keys = Object.keys(points);
+        while(next < keys.length){
+          if(id !== runId) return true;
+          if(performance.now() >= end) return false;
+          try { updateMarker(keys[next++]); } catch(e){}
+        }
+      },
+      function(){
+        try { window.refreshEbirdEEMarkers(); } catch(e){}
+        renderPinnedGbifMarkers();
+      },
+      function(end){
+        if(eluStep === null) eluStep = _eluObsStepper() || false;
+        return eluStep ? eluStep(end) : true;
+      }
+    ]); });
+  }
+
+  box.addEventListener('input', function(ev){
+    if(!ev.isTrusted){ run(); return; } // set by code: the callers read the list right away
+    cancel();
+    timer = setTimeout(run, DELAY_MS);
+  });
+
+  var clear = document.getElementById('filterClear');
+  // The field keeps the focus it had; nothing else takes it, so no keyboard pops up.
+  clear.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+  clear.addEventListener('click', function(){
+    box.value = '';
+    if(document.activeElement === clear) box.focus(); // reached by Tab: the button hides now
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+})();
 </script>
 
 <!-- === postMessage API for parent app (Avatar Manager) === -->
@@ -17446,6 +17583,7 @@ var __sharedDefaults = {};
     var _origUpdateMarker = window.updateMarker;
     window.updateMarker = function(){
       var out = _origUpdateMarker.apply(this, arguments);
+      if(window.__bmSearchLoop) return out; // P233: the search run refreshes the eBird pins itself
       clearTimeout(window.__ebirdEERefreshTimer);
       window.__ebirdEERefreshTimer = setTimeout(refreshEbirdEEMarkers, 200);
       return out;
@@ -17470,7 +17608,7 @@ var __sharedDefaults = {};
       var _ebirdEEOrigRender = window.render;
       window.render = function(){
         var out = _ebirdEEOrigRender.apply(this, arguments);
-        try { if (typeof refreshEbirdEEMarkers === 'function') refreshEbirdEEMarkers(); } catch(e){}
+        try { if (!window.__bmSearchLoop && typeof refreshEbirdEEMarkers === 'function') refreshEbirdEEMarkers(); } catch(e){}
         return out;
       };
     }
@@ -17523,16 +17661,21 @@ var __sharedDefaults = {};
     }
   }
   window.spreadElurikkusMarkers = spreadElurikkusMarkers;
+  // P233: also armed by the search run after its last piece; does nothing while a run is unfinished.
+  window.__bmArmSpread = function(){
+    clearTimeout(window.__spreadDebounceTimer);
+    window.__spreadDebounceTimer = setTimeout(function(){
+      if(window.__bmSearchBusy) return;
+      try { spreadElurikkusMarkers(); } catch(e){}
+    }, 300);
+  };
 
   // Patch render() with debounced spread
   if(typeof window.render === 'function' && !window.__spread_patch_render__){
     var _origRender = window.render;
     window.render = function(){
       var out = _origRender.apply(this, arguments);
-      clearTimeout(window.__spreadDebounceTimer);
-      window.__spreadDebounceTimer = setTimeout(function(){
-        try { spreadElurikkusMarkers(); } catch(e){}
-      }, 300);
+      window.__bmArmSpread();
       return out;
     };
     window.__spread_patch_render__ = true;

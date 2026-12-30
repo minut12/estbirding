@@ -1,4 +1,4 @@
-// redeploy-marker: P196b 2026-12-09
+// redeploy-marker: P242 2026-12-30
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -1735,7 +1735,7 @@ async function runRefresh(
       src?: string;
       visible?: boolean;
       coords_status?: "public" | "restricted" | "missing";
-      coords_source?: "exact" | "municipality" | "county" | "none";
+      coords_source?: "exact" | "municipality" | "county" | "municipality_centroid" | "county_centroid" | "none";
       locality?: string | null;
       municipality?: string | null;
       county?: string | null;
@@ -1746,7 +1746,7 @@ async function runRefresh(
       eestiOmavalitsused?: string | null;
     }
   > = (existingRow?.points_json && typeof existingRow.points_json === "object")
-    ? existingRow.points_json as Record<string, { lat?: number | null; lon?: number | null; t?: string; t_dt?: string | null; occ7?: number; src?: string; visible?: boolean; coords_status?: "public" | "restricted" | "missing"; coords_source?: "exact" | "municipality" | "county" | "none"; locality?: string | null; municipality?: string | null; county?: string | null; individualCount?: number | null; behavior?: string | null; collectors?: string | null; districts?: string | null; eestiOmavalitsused?: string | null; }>
+    ? existingRow.points_json as Record<string, { lat?: number | null; lon?: number | null; t?: string; t_dt?: string | null; occ7?: number; src?: string; visible?: boolean; coords_status?: "public" | "restricted" | "missing"; coords_source?: "exact" | "municipality" | "county" | "municipality_centroid" | "county_centroid" | "none"; locality?: string | null; municipality?: string | null; county?: string | null; individualCount?: number | null; behavior?: string | null; collectors?: string | null; districts?: string | null; eestiOmavalitsused?: string | null; }>
     : {};
 
   // P91b: load elurikkus_cache once; each species entry is built from its row (no network per species).
@@ -1861,7 +1861,9 @@ async function runRefresh(
           entry.lon = data.lon ?? null;
           entry.occ7 = data.occ7;
           entry.coords_status = data.coordsStatus;
-          entry.coords_source = data.coordsSource;
+          // P242: same labels as elurikkus_cache. The maps look for "centroid" to keep an approximate pin.
+          entry.coords_source = data.coordsSource === "municipality" ? "municipality_centroid"
+            : (data.coordsSource === "county" ? "county_centroid" : data.coordsSource);
           entry.locality = data.locality;
           entry.municipality = data.municipality;
           entry.county = data.county;

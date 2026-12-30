@@ -172,6 +172,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-30', ref: 'P227e', kind: 'minor', text: 'Adminid saavad lisada vaatluse Facebooki v\u00f5i Instagrami postituse lingist, tekstist v\u00f5i ekraanipildist.' },
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
       { date: '2026-12-30', ref: 'P240', kind: 'patch', text: 'Kui server andmeid uuendab, ei h\u00fcppa liikide nimekiri enam. Uued andmed ilmuvad korraga, kui uuendus on valmis.' },
+      { date: '2026-12-30', ref: 'P242', kind: 'patch', text: 'Ligikaudse asukohaga linnu m\u00e4rk ei kao enam kaardilt, kui koondandmed laaditakse viimasena' },
     ],
   },
   {

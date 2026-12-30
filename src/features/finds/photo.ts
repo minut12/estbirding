@@ -2,10 +2,11 @@
 // P219: a photo is drawn again before it leaves the device, so its location and other EXIF data stay behind.
 import { FindError } from './findsApi';
 
-const MAX_SIDE = 1600;
+/** [longest side, JPEG quality], tried in this order until the photo is small enough. */
+const SIZES = [[1600, 0.82], [1600, 0.65], [1100, 0.65]] as const;
 const MAX_BYTES = 1_400_000; // the bucket takes 1.5 MB
 
-export async function preparePhoto(file: Blob): Promise<Blob> {
+export async function preparePhoto(file: Blob, sizes: readonly (readonly [number, number])[] = SIZES, maxBytes = MAX_BYTES): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -13,7 +14,7 @@ export async function preparePhoto(file: Blob): Promise<Blob> {
     throw new FindError('photo_read');
   }
   try {
-    for (const [side, quality] of [[MAX_SIDE, 0.82], [MAX_SIDE, 0.65], [1100, 0.65]] as const) {
+    for (const [side, quality] of sizes) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -24,7 +25,7 @@ export async function preparePhoto(file: Blob): Promise<Blob> {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
-      if (blob && blob.type === 'image/jpeg' && blob.size <= MAX_BYTES) return blob;
+      if (blob && blob.type === 'image/jpeg' && blob.size <= maxBytes) return blob;
     }
   } finally {
     bitmap.close();

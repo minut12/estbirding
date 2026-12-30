@@ -169,6 +169,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-28', ref: 'P229', kind: 'patch', text: 'Kaart ei n\u00e4ita enam Elurikkuse kirjeid, kus lindu otsiti, aga ei leitud (arv 0). N\u00e4htaval on viimane p\u00e4ris vaatlus.' },
       { date: '2026-12-29', ref: 'P234', kind: 'patch', text: 'Lepalind on n\u00fc\u00fcd kaardil. J\u00e4\u00e4linnu, rabahane, turteltuvi ja l\u00f5unatirgu Elurikkuse vaatlused uuenevad n\u00fc\u00fcd ise.' },
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
+      { date: '2026-12-30', ref: 'P227e', kind: 'minor', text: 'Adminid saavad lisada vaatluse Facebooki v\u00f5i Instagrami postituse lingist, tekstist v\u00f5i ekraanipildist.' },
     ],
   },
   {

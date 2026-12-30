@@ -1,7 +1,7 @@
 import { maps, getActiveMap } from './config';
 import { getAllowedMapsForRole, resolveAllowedMapSelection } from './access';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,6 +52,9 @@ import {
   updateSpeciesPredictionTransport,
   updateSpeciesPredictionDebugContext,
 } from '@/lib/speciesPredictionDebug';
+
+// P227e: a sighting from a social media link; admins only, so nobody else downloads it.
+const SightingSheet = lazy(() => import('@/features/sightings/SightingSheet'));
 
 /* P40: half the iframe sidebar width per map, so the floating selector centres over the map area on desktop. */
 const SIDEBAR_HALF: Record<string, number> = { 'linnuliigid-ee': 180, rariliin: 180, europe: 210 };
@@ -329,6 +332,7 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
       permissions: {
         kevadranneEdit: canEditKevadranne,
         hiddenPins: isAdmin, // P209c2: pin at the municipality/county centre when Elurikkus hides the place
+        addSighting: isAdmin, // P227e: the chip "Lisa vaatlus lingist"
       },
     });
   }, [canEditKevadranne, isAdmin, sendToIframe]);
@@ -478,6 +482,19 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     birdweatherAdminRef.current = isAdmin;
     return () => { live = false; window.removeEventListener('message', handler); };
   }, [isAdmin, current.id]);
+
+  // P227e: "Lisa vaatlus lingist" on Linnuliigid. The map has no user session, so the sheet is here.
+  const [sighting, setSighting] = useState({ loaded: false, open: false });
+  useEffect(() => {
+    if (iframeReadyRef.current) sendPermissionsToIframe(); // the role can come after the map
+    if (!isAdmin) { setSighting({ loaded: false, open: false }); return; }
+    const handler = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow || ev.origin !== window.location.origin) return;
+      if (ev.data?.type === 'SIGHTING_LINK_OPEN') setSighting({ loaded: true, open: true });
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [isAdmin, sendPermissionsToIframe]);
 
   // Listen for AVATARS_REQUEST and INSETS_REQUEST from iframe
   useEffect(() => {
@@ -1429,6 +1446,11 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
             onLoad={handleLoad}
             onError={handleError}
           />
+        )}
+        {sighting.loaded && (
+          <Suspense fallback={null}>
+            <SightingSheet open={sighting.open} onOpenChange={(open) => setSighting({ loaded: true, open })} />
+          </Suspense>
         )}
       </div>
     </div>

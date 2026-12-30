@@ -1,10 +1,12 @@
+// redeploy-marker: 2026-12-30 - P227e POST { place } finds places for the form; the answer has the post's text to check against
 // redeploy-marker: 2026-12-30 - P227d sighting-from-link (a post on Facebook or Instagram -> a filled-in sighting form)
 // supabase/functions/sighting-from-link/index.ts
 //
 // POST { url }                          reads the post: one request with the open EstBirds name
 // POST { url, text }                    reads the pasted text; Facebook is not asked
 // POST { url, image: "data:image/..." } reads a screenshot; Facebook is not asked
-// Answer: ReadResult in lib.ts. Nothing is saved: the admin checks the form, and the app calls save_app_sighting.
+// POST { place }                        up to 5 places in Estonia with that name: { ok, places }
+// Answer to the others: ReadResult in lib.ts. Nothing is saved: the admin checks the form, and the app calls save_app_sighting.
 //
 // Admins only: signed-in user (401), then events_admin_assert_admin (403), before the body is read.
 // Only Claude reads posts: a screenshot shows names, so it never goes to the free backup providers.
@@ -12,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { anthropicMessages, type AnthropicShapedResponse } from "../_shared/llm.ts";
-import { type Deps, MAX_PICTURE_BYTES, type Question, readScreenshot, readSighting } from "./lib.ts";
+import { type Deps, MAX_PICTURE_BYTES, type Question, readScreenshot, readSighting, searchPlaces } from "./lib.ts";
 
 const DEFAULT_MODEL = "claude-sonnet-5-5";
 const MAX_TOKENS = 1_000;
@@ -82,6 +84,10 @@ Deno.serve(async (req) => {
     if (adminError) return json(403, { ok: false, error: "forbidden" });
 
     const body = await readBody(req);
+    if (body && typeof body.place === "string") {
+      const places = await searchPlaces(body.place, { fetch: (input, init) => fetch(input, init), log: (what) => console.warn("sighting-from-link", what) });
+      return places ? json(200, { ok: true, places }) : json(200, { ok: false, error: "map_unavailable" });
+    }
     if (!body || typeof body.url !== "string") return json(400, { ok: false, error: "bad_request" });
     const image = body.image === undefined ? undefined : readScreenshot(body.image);
     if (image === null) return json(400, { ok: false, error: "bad_image" });

@@ -981,6 +981,8 @@ html:not(.sb-classic) #allSpeciesBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg 
 @media (prefers-reduced-motion:reduce){#bmAllSp .bm-as-tile{transition:none}}
 /* P212c: Linnukohad (hotspots). Bird pins are hidden by hiding Leaflet's standard panes; the hotspots use their own. */
 html:not(.sb-classic) #hotspotsBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M12 21c-4.2-4.3-6.5-7.6-6.5-10.6a6.5 6.5 0 0 1 13 0c0 3-2.3 6.3-6.5 10.6z'/><circle cx='12' cy='10.3' r='2.3'/></svg>")}
+html:not(.sb-classic) #sightingLinkBtn{--sb-ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1'/><path d='M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/></svg>")}
+html:not(.sb-classic) #windToggleBar #sightingLinkBtn{border-color:#a21c5f;background:#fdf2f7;color:#8a1650;font-weight:600}
 #mapWrap.hs-on .leaflet-marker-pane,#mapWrap.hs-on .leaflet-shadow-pane,#mapWrap.hs-on .leaflet-overlay-pane,#mapWrap.hs-on .leaflet-tooltip-pane,#mapWrap.hs-on .leaflet-popup-pane{display:none}
 #mapWrap.hs-on #probInfoPanel,#mapWrap.hs-on #bmMigPop,#mapWrap.hs-on .bm-pred-legend,#mapWrap.hs-on .bm-pred-pill,#mapWrap.hs-on #sbPill{display:none!important}
 #sidebar.hs-on .sb-filters,#sidebar.hs-on .panel-content-scroll{display:none}
@@ -15925,6 +15927,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   <button id="allSpeciesBtn" class="btn secondary" type="button" title="K&otilde;ik liigid pildiruudustikuna" aria-haspopup="dialog" onclick="if(window.__bmAllSpOpen)window.__bmAllSpOpen()">K&otilde;ik liigid</button>
   <button id="hotspotsBtn" class="btn secondary" type="button" aria-pressed="false" title="Liigirikkad kohad kaardil" onclick="if(window.__bmHotspotsToggle)window.__bmHotspotsToggle()">Linnukohad</button>
+  <button id="sightingLinkBtn" class="btn secondary" type="button" style="display:none" title="Lisa vaatlus Facebooki v&otilde;i Instagrami lingist (ainult adminid)" aria-haspopup="dialog" onclick="window.parent.postMessage({type:'SIGHTING_LINK_OPEN'},window.location.origin)">Lisa vaatlus lingist</button>
   <span id="active7dBadge" class="active7d-badge" title="Mitu erinevat liiki on viimase 7 päeva jooksul aktiivsed">7p liigid: 0</span>
   <span id="hiddenSpeciesBadge" class="active7d-badge" title="Mitu liiki on sidebaris peidetud (klikitud ära, visible=false)">Peidetud: 0</span>
 </div>
@@ -16787,6 +16790,8 @@ var __sharedDefaults = {};
         var hadHiddenPins = !!(window.__appPermissions || {}).hiddenPins;
         window.__appPermissions = Object.assign({}, window.__appPermissions || {}, ev.data.permissions || {});
         if (hadHiddenPins !== !!window.__appPermissions.hiddenPins) { try{ rebuildAllMarkers(); }catch(e){} }
+        var slb = document.getElementById('sightingLinkBtn'); // P227e: admins only; the database checks the role again
+        if (slb) slb.style.display = window.__appPermissions.addSighting === true ? '' : 'none';
         springEditRowKey = null;
         try{ render(); }catch(e){}
         try{ renderSpringPanel(); }catch(e){}

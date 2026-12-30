@@ -1,18 +1,20 @@
 // supabase/functions/sighting-from-link/lib.ts
 // P227d: one post (a link, pasted text or a screenshot) -> a filled-in form that the admin checks.
 // Everything that comes from the post, the page or the AI is untrusted: each field is checked here before it goes on.
-// Nothing is saved here. Pictures, the post's text and the writer's name never leave this function.
+// Nothing is saved here. The picture and the writer's name never leave this function; the text is only for the admin's eyes.
 
 export type PictureType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 export type Picture = { type: PictureType; data: string }; // data = base64
 export type ReadInput = { url: string; text?: string; image?: Picture };
 export type Choice = { name: string; sci: string | null; month: number; near: number; total: number; protected: boolean };
-export type PlaceKind = "village" | "municipality" | "county" | "none";
+export type PlaceKind = "exact" | "village" | "municipality" | "county" | "none";
 export type Place = { kind: PlaceKind; text: string | null; county: string | null; lat: number | null; lon: number | null; radius: number | null };
 export type Warning = "ai_unavailable" | "picture_unread" | "no_bird" | "species_unknown" | "abroad" | "date_missing" | "place_missing" | "place_rough";
 export type Link = { url: string; key: string };
 export type Form = {
   ok: true; existing: null; link: Link; from: "link" | "text" | "screenshot";
+  /** The post without names and contacts, to check the form against. Only when the page was read. Never save it. */
+  text: string | null;
   species: { sure: boolean; choices: Choice[]; hint: string | null };
   date: string | null; date_from: "text" | "post" | null; count: number | null; place: Place; note: string | null; warnings: Warning[];
 };
@@ -348,8 +350,11 @@ export function safeSentence(s: string | null, post: string, names: string[]): s
 
 // ---------- the place ----------
 
-type Hit = { name: string; kind: PlaceKind; county: string | null; lat: number; lon: number; radius: number };
+/** radius is null for an exact point: a small public place, as a bird tower, a park or a square. */
+export type Hit = { name: string; kind: Exclude<PlaceKind, "none">; area: string | null; county: string | null; lat: number; lon: number; radius: number | null };
 const PLACES = ["place", "boundary", "natural", "water", "waterway", "leisure", "tourism", "man_made"];
+/** Only these can be an exact point, and only when they are small. A guest house or a garden can be somebody's home. */
+const SPOTS = ["viewpoint", "attraction", "picnic_site", "park", "bird_hide", "tower", "lighthouse", "pier", "square"];
 const HOMES = ["house", "farm", "farmyard", "isolated_dwelling", "building", "road", "postcode"];
 const plain = (s: string) => s.toLowerCase().replace(/\s+(k\u00fcla|vald|linn|alev|alevik|maakond)$/, "").trim();
 
@@ -366,10 +371,13 @@ export function readHit(v: unknown): Hit | null {
   // Matsalu laht is only a point on the map; a bay or a river is not that small.
   const km = half < 0.1 && /^(natural|water|waterway)$/.test(String(v.category)) ? 5 : half;
   const county = isRec(v.address) ? COUNTIES.find((c) => c === (v.address as Rec).county) ?? null : null;
-  const kind = a === "county" ? "county" : a === "municipality" ? "municipality" : "village";
-  return { name: String(v.name ?? ""), kind, county, lat, lon, radius: Math.round(Math.min(90_000, Math.max(1_000, km * 1000))) };
+  const spot = half < 0.3 && SPOTS.includes(String(v.type));
+  const kind = a === "county" ? "county" : a === "municipality" ? "municipality" : spot ? "exact" : "village";
+  const radius = kind === "exact" ? null : Math.round(Math.min(90_000, Math.max(1_000, km * 1000)));
+  return { name: String(v.name ?? ""), kind, area: isRec(v.address) ? str(v.address.municipality, 60) : null, county, lat, lon, radius };
 }
 
+const apart = (a: Hit, b: Hit): number => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 58); // km
 const sameName = (h: Hit, place: string) => plain(h.name) === plain(place);
 
 /** One hit, or null when there is none or several places far apart have that name. */
@@ -379,29 +387,50 @@ export function pickHit(hits: Hit[], place: string, county: string | null): Hit 
   const list = same.length ? same : here;
   // "Viljandi" is the town, not the county of the same name, unless the post says "vald" or "maakond".
   const order: PlaceKind[] = / maakond$/i.test(place) ? ["county"] : / vald$/i.test(place) ? ["municipality", "village"] : ["village", "municipality", "county"];
-  const kind = order.find((k) => list.some((h) => h.kind === k));
-  const [one, ...rest] = list.filter((h) => h.kind === kind);
+  const kindOf = (h: Hit) => (h.kind === "exact" ? "village" : h.kind);
+  const kind = order.find((k) => list.some((h) => kindOf(h) === k));
+  const group = list.filter((h) => kindOf(h) === kind);
+  // An exact point only when the post names that spot itself. "Sorve" must not become the lighthouse of Sorve.
+  const named = (h: Hit) => h.kind === "exact" && plain(h.name) !== "" && plain(place).includes(plain(h.name));
+  const area = (h: Hit) => h.kind !== "exact";
+  const one = group.find((h) => area(h) && sameName(h, place)) ?? group.find(named) ?? group.find(area) ?? group[0];
+  if (!one) return null;
   // A second hit on the shore of the same lake is not another place.
-  const far = (h: Hit) => Math.hypot((h.lat - one.lat) * 111.2, (h.lon - one.lon) * 58) > 10 + one.radius / 1000;
-  return one && !rest.some(far) ? one : null;
+  const far = (h: Hit) => apart(h, one) > 10 + (one.radius ?? 0) / 1000;
+  if (group.some(far)) return null;
+  return area(one) || named(one) ? one : { ...one, kind: "village", radius: 1_000 };
+}
+
+async function searchMap(q: string, deps: Pick<Deps, "fetch" | "log">): Promise<Hit[] | null> {
+  try {
+    const res = await deps.fetch(
+      "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=ee&accept-language=et&q=" + encodeURIComponent(q),
+      { signal: AbortSignal.timeout(PLACE_TIMEOUT_MS), headers: { "user-agent": USER_AGENT, accept: "application/json" } },
+    );
+    if (!res.ok) deps.log("map http " + res.status);
+    const list: unknown = res.ok ? await res.json() : null;
+    return Array.isArray(list) ? list.map(readHit).filter((h): h is Hit => h !== null) : null;
+  } catch (e) {
+    deps.log("map: " + (e instanceof Error ? e.name : "error"));
+    return null;
+  }
+}
+
+/** For the place field of the form: up to 5 places to choose from, or null when the map does not answer. */
+export async function searchPlaces(raw: string, deps: Pick<Deps, "fetch" | "log">): Promise<Hit[] | null> {
+  const q = cleanText(raw, []).replace(/\s+/g, " ").slice(0, 80);
+  const maa = COUNTIES.find((c) => c.replace(" maakond", "maa").toLowerCase() === q.toLowerCase());
+  const hits = q.length < 2 ? [] : await searchMap(maa ?? q, deps);
+  // The map has many a village twice: as an area and as a point inside it. The first one, the area, is enough.
+  const twin = (a: Hit, b: Hit) => plain(a.name) === plain(b.name) && apart(a, b) < 5 && a.kind === b.kind;
+  return hits && hits.filter((h, i) => h.name && hits.findIndex((o) => twin(o, h)) === i).slice(0, 5);
 }
 
 async function findPlace(name: string | null, county: string | null, deps: Pick<Deps, "fetch" | "pause" | "log">): Promise<Place> {
   let asked = 0;
   const search = async (q: string): Promise<Hit[]> => {
     if (asked++) await deps.pause(1_100); // Nominatim: at most one request a second
-    try {
-      const res = await deps.fetch(
-        "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=ee&accept-language=et&q=" + encodeURIComponent(q),
-        { signal: AbortSignal.timeout(PLACE_TIMEOUT_MS), headers: { "user-agent": USER_AGENT, accept: "application/json" } },
-      );
-      if (!res.ok) deps.log("map http " + res.status);
-      const list: unknown = res.ok ? await res.json() : [];
-      return Array.isArray(list) ? list.map(readHit).filter((h): h is Hit => h !== null) : [];
-    } catch (e) {
-      deps.log("map: " + (e instanceof Error ? e.name : "error"));
-      return [];
-    }
+    return (await searchMap(q, deps)) ?? [];
   };
   const ring = (h: Hit): Place => ({ kind: h.kind, text: name, county: h.county ?? county, lat: h.lat, lon: h.lon, radius: h.radius });
   const none: Place = { kind: "none", text: name, county, lat: null, lon: null, radius: null };
@@ -507,7 +536,7 @@ export async function readSighting(input: ReadInput, deps: Deps): Promise<ReadRe
   if (a?.place && place.kind === "county" && !/ maakond$/i.test(a.place)) warnings.push("place_rough");
 
   return {
-    ok: true, existing: null, link, from,
+    ok: true, existing: null, link, from, text: from === "link" && text ? cleanText(text, people.filter((p) => p.includes(" "))).slice(0, 1_000) || null : null,
     // Filled in by itself only when the AI is sure, names one bird, and that bird has been seen in that month before.
     species: { sure: !!a && a.sure && a.species.length === 1 && choices.length === 1 && choices[0].month > 0, choices, hint: safeSentence(a?.hint ?? null, text, people) },
     date, date_from: named ?? counted ? "text" : date ? "post" : null,

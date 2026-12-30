@@ -111,11 +111,13 @@ export type SidebarStateMessage = {
 
 type MapWindow = Window & { EBBack?: { leave: (done: () => void) => void } };
 
-type MapNavState = { estbirding?: { activeTab?: string; mapId?: string; focusSpecies?: string } } | null;
-function readMapNav(state: unknown): { mapId?: string; focusSpecies?: string } | null {
+/** P243: the place of one rarity find; without it the map goes to the species' own pin. */
+type FocusFind = { lat: number; lon: number; last: string; place: string | null; county: string | null; src: string };
+type MapNavState = { estbirding?: { activeTab?: string; mapId?: string; focusSpecies?: string; focusFind?: FocusFind } } | null;
+function readMapNav(state: unknown): { mapId?: string; focusSpecies?: string; focusFind?: FocusFind } | null {
   const nav = (state as MapNavState)?.estbirding;
   if (!nav || nav.activeTab !== 'kaart') return null;
-  return { mapId: typeof nav.mapId === 'string' ? nav.mapId : undefined, focusSpecies: typeof nav.focusSpecies === 'string' ? nav.focusSpecies : undefined };
+  return { mapId: typeof nav.mapId === 'string' ? nav.mapId : undefined, focusSpecies: typeof nav.focusSpecies === 'string' ? nav.focusSpecies : undefined, focusFind: nav.focusFind };
 }
 
 export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
@@ -131,7 +133,7 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
   );
   const [selectedId, setSelectedId] = useState(initialMap.id);
   // P85e2: a requested map + species from Ulevaade (Naita kaardil). Held until the iframe loads.
-  const pendingFocusRef = useRef<{ mapId: string; species: string } | null>(null);
+  const pendingFocusRef = useRef<{ mapId: string; species: string; find?: FocusFind } | null>(null);
   // P40: true while the iframe's mobile species list covers the map (posted by map-hamburger-control.js).
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // P40: ≥901px = iframe desktop layout (sidebar beside the map). Below that the capsule is positioned by utilities.
@@ -224,11 +226,11 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     if (!nav?.mapId) return;
     const allowed = resolveAllowedMapSelection({ role, permissions, maps, requestedId: nav.mapId });
     if (!allowed || allowed.id !== nav.mapId) return;
-    pendingFocusRef.current = nav.focusSpecies ? { mapId: nav.mapId, species: nav.focusSpecies } : null;
+    pendingFocusRef.current = nav.focusSpecies ? { mapId: nav.mapId, species: nav.focusSpecies, find: nav.focusFind } : null;
     setSelectedId(nav.mapId);
     if (nav.mapId === selectedId && iframeReadyRef.current && nav.focusSpecies) {
       pendingFocusRef.current = null;
-      sendToIframe({ type: 'FOCUS_SPECIES', species: nav.focusSpecies });
+      sendToIframe({ type: 'FOCUS_SPECIES', species: nav.focusSpecies, find: nav.focusFind });
     }
     // consume: a later popstate/refresh must not re-fire the jump
     navigate('/', { replace: true, state: { estbirding: { activeTab: 'kaart' } } });
@@ -1028,7 +1030,7 @@ export default function MapTab({ isActive = true, onMapChange }: MapTabProps) {
     const pf = pendingFocusRef.current;
     if (pf && pf.mapId === current.id) {
       pendingFocusRef.current = null;
-      sendToIframe({ type: 'FOCUS_SPECIES', species: pf.species });
+      sendToIframe({ type: 'FOCUS_SPECIES', species: pf.species, find: pf.find });
     }
     // Send avatars and insets when iframe loads
     setTimeout(sendAvatarsToIframe, 300);

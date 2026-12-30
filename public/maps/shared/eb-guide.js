@@ -633,12 +633,12 @@ const FMARK=(k,x,y,on,n=FMI[k][1])=>`<circle cx="${x}" cy="${y}" r="21" fill="${
 const FHERO=(h)=>FPH(84,0,312,h,'Kuninghahk',0)+FBACK(110,24)+FCH(300,16,'Megaharuldus',MEGA)+FT(98,h-26,21,'Kuninghahk',B)+FT(98,h-10,10.5,'S&otilde;rve s&auml;&auml;r, Saare maakond','font-weight="600"');
 const FFACE=(x,y,l,c)=>`<circle cx="${x}" cy="${y}" r="12" fill="${c}"/>${T(x,y+4,11,l,`${B} ${M} style="fill:#fff"`)}`;
 const leiud=[
- {t:'Leiud &Uuml;levaate alguses',p:'Rida &bdquo;Harulduste leiud&ldquo; avab viimase 60 p&auml;eva mega- ja superharuldused ning Eestile uued liigid.',vb:'90 0 300 300',
-  d:()=>PAGE('&Uuml;levaade','7.&ndash;21. detsember &middot; v&auml;rskendatud 2 tundi tagasi')+`<rect x="96" y="56" width="288" height="46" rx="10" fill="#fff" stroke="#dde4df"/>`+T(108,76,12,'Harulduste leiud',B)+T(108,91,9.5,'2 uut s&otilde;numit ja 1 uus pilt','font-weight="600"')+
-   `<circle cx="350" cy="79" r="10" fill="#c93a26"/>${T(350,83,10,'3',`${B} ${M} style="fill:#fff"`)}<path d="M369 74l5 5-5 5" fill="none" stroke="#6c7f74" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`+
-   tabsRow(114,OVT,0)+OCARD(146,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus')+OCARD(214,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')+
-   `<g ${an('inA')}>${FPAGE}${FBACK(108,22)}${FT(128,27,15,'Harulduste leiud',B)}${FPH(96,44,288,146,'Kuninghahk')}${FCH(106,54,'Megaharuldus',MEGA)}${FT(108,150,19,'Kuninghahk',B)}${FT(108,164,9.5,'S&otilde;rve s&auml;&auml;r, Saare maakond. T&auml;na, 2 vaatlejat')}${T(108,180,9.5,'2 on teel, 6 s&otilde;numit',`${B} style="fill:${MEGA}"`)}${FTILE(96,198,'Tundrakaur','P&auml;rnumaa','12.12','Super',SUP)}${FTILE(244,198,'Lumehani','L&auml;&auml;nemaa','03.12','Super',SUP)}</g>`+F1(240,79)},
- {t:'Leiu leht',p:'N&auml;ed linnu pilti, kohta ja viimast vaatlust. &bdquo;Juhata kohale&ldquo; avab teekonna ja &bdquo;Kaart&ldquo; n&auml;itab lindu Rariliini kaardil.',vb:'90 0 300 300',
+ {t:'Leiud &Uuml;levaate alguses',p:'&bdquo;Harulduste leiud&ldquo; avab viimase 60 p&auml;eva mega- ja superharuldused ning Eestile uued liigid.',vb:'90 0 300 300',
+  d:()=>PAGE('&Uuml;levaade','7.&ndash;21. detsember &middot; v&auml;rskendatud 2 tundi tagasi')+FPH(96,54,288,76,'Kuninghahk',12)+FT(107,72,14,'Harulduste leiud',B)+FCH(107,82,'Mega',MEGA)+FT(107,111,11.5,'Kuninghahk',B)+FT(107,123,9,'S&otilde;rve s&auml;&auml;r, Saaremaa. T&auml;na')+
+   `<rect x="338" y="61" width="38" height="17" rx="8.5" fill="#fff"/>${T(357,73,9.5,'3 uut',`${B} ${M} style="fill:#12201a"`)}<circle cx="366" cy="114" r="10" fill="${FFG}"/><path d="M364 109.500l4.500 4.500-4.500 4.500" fill="none" stroke="${FBG}" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>`+
+   tabsRow(138,OVT,0)+OCARD(168,'Habekakk','Super rari','Tartumaa &middot; t&auml;na &middot; Elurikkus')+OCARD(236,'Stepikotkas','Mega rari','Saaremaa &middot; eile &middot; eBird')+
+   `<g ${an('inA')}>${FPAGE}${FBACK(108,22)}${FT(128,27,15,'Harulduste leiud',B)}${FPH(96,44,288,146,'Kuninghahk')}${FCH(106,54,'Megaharuldus',MEGA)}${FT(108,150,19,'Kuninghahk',B)}${FT(108,164,9.5,'S&otilde;rve s&auml;&auml;r, Saare maakond. T&auml;na, 2 vaatlejat')}${T(108,180,9.5,'2 on teel, 6 s&otilde;numit',`${B} style="fill:${MEGA}"`)}${FTILE(96,198,'Tundrakaur','P&auml;rnumaa','12.12','Super',SUP)}${FTILE(244,198,'Lumehani','L&auml;&auml;nemaa','03.12','Super',SUP)}</g>`+F1(240,92)},
+ {t:'Leiu leht',p:'N&auml;ed linnu pilti, kohta ja viimast vaatlust. &bdquo;Juhata kohale&ldquo; avab teekonna ja &bdquo;Kaart&ldquo; n&auml;itab leiukohta Rariliini kaardil. Kui vestlus on suletud, siis &bdquo;Juhata kohale&ldquo; nuppu enam ei ole.',vb:'90 0 300 300',
   d:()=>FPAGE+FHERO(150)+FT(98,168,10.5,'T&auml;na kell 9.20, 1 lind, 2 vaatlejat')+FM(98,182,9,'Allikas: Elurikkus.')+
    `<g ${an('popA','animation-duration:6s','ctr')}><rect x="93" y="189" width="172" height="38" rx="19" fill="none" stroke="${MEGA}" stroke-width="2"/></g><g ${an('popB','','ctr')}><rect x="267" y="189" width="122" height="38" rx="19" fill="none" stroke="${MEGA}" stroke-width="2"/></g>`+
    `<rect x="96" y="192" width="166" height="32" rx="16" fill="${FFG}"/>${T(186,212,11,'Juhata kohale',`${B} ${M}`)}<path d="M126 213l12-12-4.500 13-2.500-5z" fill="none" stroke="#222a26" stroke-width="1.500" stroke-linejoin="round"/>`+
@@ -827,8 +827,8 @@ const REF=[
   ['Naabermaad','Naaberriikide hiljutised haruldused.',1],
   ['Saabujad','Jaanuarist juulini n&auml;ed sel aastal saabunud liike.',1]]],
  ['find','Harulduste leiud','Leiu leht, m&auml;rkimine, vestlus, teated',[
-  ['Kus see on','Rida &bdquo;Harulduste leiud&ldquo; on &Uuml;levaate alguses. Seal on viimase 60 p&auml;eva mega- ja superharuldused ning Eestile uued liigid.',1],
-  ['Leiu leht','Pilt, koht, viimase vaatluse aeg, lindude ja vaatlejate arv. Nupp &bdquo;Juhata kohale&ldquo; avab teekonna, &bdquo;Kaart&ldquo; n&auml;itab lindu Rariliini kaardil.',1],
+  ['Kus see on','&bdquo;Harulduste leiud&ldquo; on &Uuml;levaate alguses. Seal on viimase 60 p&auml;eva mega- ja superharuldused ning Eestile uued liigid.',1],
+  ['Leiu leht','Pilt, koht, viimase vaatluse aeg, lindude ja vaatlejate arv. Nupp &bdquo;Juhata kohale&ldquo; avab teekonna, &bdquo;Kaart&ldquo; n&auml;itab leiukohta Rariliini kaardil. Kui vestlus on suletud, siis &bdquo;Juhata kohale&ldquo; nuppu enam ei ole.',1],
   ['M&auml;rkimine','&bdquo;Meeldib&ldquo;, &bdquo;Olen teel&ldquo;, &bdquo;N&auml;gin&ldquo; ja &bdquo;Ei leidnud&ldquo;. Arvule vajutades n&auml;ed, kes mida m&auml;rkis, ja saad talle vestluses kirjutada.',1],
   ['Vestlus','Kirjutada ja pilte lisada saab, kuni lindu on viimase viie p&auml;eva jooksul n&auml;htud, k&otilde;ige kauem kaks n&auml;dalat. Siis vestlus suletakse ja s&otilde;numid kustutatakse.',1],
   ['Sinu nimi vestluses','Nime valid ise ja saad seda hiljem muuta. E-posti teised ei n&auml;e.',1],

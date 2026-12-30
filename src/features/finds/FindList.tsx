@@ -10,7 +10,7 @@ import { GuideButton } from '@/components/GuideButton';
 import { useAuth } from '@/features/auth/AuthContext';
 import { cn } from '@/lib/utils';
 import { BackButton } from './BackButton';
-import { datesText, errorText, levelClass, levelLabel, statusText, unreadBadge, unreadText, whereShort, whereText } from './findText';
+import { datesText, errorText, levelClass, levelLabel, levelShort, statusText, unreadBadge, unreadText, whereShort, whereText } from './findText';
 import { largePhoto, listBlocked, listFinds, unblock, type Find } from './findsApi';
 import { useAvatars, useSpeciesPhotos } from './useBirdPictures';
 
@@ -25,7 +25,7 @@ function Picture({ src }: { src: string | undefined }) {
 function Level({ find, big = false }: { find: Find; big?: boolean }) {
   return (
     <span className={cn('absolute rounded-full bg-primary font-extrabold text-primary-foreground', big ? 'left-3.5 top-3.5 px-3 py-1.5 text-[13px]' : 'left-2.5 top-2.5 px-2.5 py-1 text-xs')}>
-      {big ? levelLabel(find) : { new: 'Uus liik', mega: 'Mega', super: 'Super' }[find.groups.includes('new') ? 'new' : find.groups.includes('mega') ? 'mega' : 'super']}
+      {big ? levelLabel(find) : levelShort(find)}
     </span>
   );
 }

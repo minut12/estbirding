@@ -4281,6 +4281,41 @@ function hideRecentRaritiesNotice(){
   card.hidden = true;
   console.log('[rariliin-popup] popupShown=false');
 }
+/* P243: "Kaart" on a find page. Goes to the place of that find: a species can have several finds, and its own pin
+   can be missing (7 p filter, hidden seen birds) or stand elsewhere. Without a pin there, the find gets one. */
+let _rlFindPin = null, _rlFindRun = 0;
+function rlDropFindPin(){ if(_rlFindPin){ map.removeLayer(_rlFindPin); _rlFindPin = null; } }
+function rlFocusFind(species, find){
+  const run = ++_rlFindRun;
+  const ll = [find.lat, find.lon];
+  rlDropFindPin();
+  map.setView(ll, 13, { animate: false });
+  const slug = slugifySpeciesKey(species);
+  let tries = 0;
+  const tick = function(){
+    if(run !== _rlFindRun) return;
+    const key = SPECIES.filter(function(n){ return slugifySpeciesKey(n) === slug; })[0] || species;
+    const host = rlLayerHost();
+    const shown = function(m){ return map.hasLayer(m) || !!(host && host.hasLayer && host.hasLayer(m)); };   // the source switch keeps hidden pins in the Maps
+    const own = [markers.get(key), ebirdEEMarkers.get(key)].filter(function(m){ return m && shown(m) && map.distance(m.getLatLng(), ll) < 60; })[0];
+    if(own){
+      if(host && host.zoomToShowLayer && host.hasLayer(own)) host.zoomToShowLayer(own, function(){ own.openPopup(); });
+      else own.openPopup();
+      return;
+    }
+    if((!markers.size || !avatars[key]) && ++tries < (markers.size ? 4 : 12)){ setTimeout(tick, 500); return; }   // birds or pictures are still loading
+    const eb = find.src === 'ebird';
+    const p = { lat: find.lat, lon: find.lon, t: find.last, src: eb ? 'eBird' : 'Elurikkus', locality: find.place || '', county: find.county || '', placeText: find.place || '' };
+    const meta = window.getSpeciesMetaShared ? window.getSpeciesMetaShared(key) : null;
+    const icon = _markerIcon(getDisplayAvatar(key), _borderColorByDate(p.t), null, (meta && meta.rarityLevel) || 'none', { fresh: _bmFreshTier(p.t) });
+    _rlFindPin = L.marker(ll, { icon: icon, zIndexOffset: 2000 }).addTo(map);
+    _rlFindPin.bindPopup(buildPopupHtml(key, p, eb ? { source: 'ebird' } : undefined) || escapeHtml(key), { closeButton:true, autoPan:true, closeOnClick:false, autoClose:false, autoPanPaddingTopLeft: L.point(12, 96), autoPanPaddingBottomRight: L.point(12, 120) });
+    _rlFindPin.__bmZ = 2000;
+    rlWireSel(_rlFindPin);
+    _rlFindPin.openPopup();
+  };
+  tick();
+}
 /* P84d: notice row -> pan to the item, open that species' marker card (Elurikkus or eBird EE by item.src), open + scroll its
    sidebar row. The search box (#filterBox) is left untouched. */
 function focusRecentSpecies(species){
@@ -8128,6 +8163,11 @@ window.addEventListener('message', function(ev){
       return;
     }
     if(t === 'FOCUS_SPECIES' && ev.data.species){
+      if(ev.data.find && Number.isFinite(ev.data.find.lat) && Number.isFinite(ev.data.find.lon)){
+        rlFocusFind(String(ev.data.species), ev.data.find);   // P243
+        return;
+      }
+      _rlFindRun++; rlDropFindPin();
       /* P85e2: Ulevaade "Naita kaardil". Markers may not exist yet right after load - retry up to ~12 s. */
       var want = String(ev.data.species);
       var wantSlug = slugifySpeciesKey(want);

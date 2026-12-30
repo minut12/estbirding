@@ -25,6 +25,10 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const levelLabel = (f: Pick<Find, 'groups'>): string =>
   f.groups.includes('new') ? 'Eestile uus liik' : f.groups.includes('mega') ? 'Megaharuldus' : 'Superharuldus';
 
+/** For the small tiles. */
+export const levelShort = (f: Pick<Find, 'groups'>): string =>
+  f.groups.includes('new') ? 'Uus liik' : f.groups.includes('mega') ? 'Mega' : 'Super';
+
 export const sourceText = (f: Pick<Find, 'src'>): string =>
   f.src === 'ebird' ? 'Kinnitamata. Allikas: eBird' : 'Allikas: Elurikkus';
 

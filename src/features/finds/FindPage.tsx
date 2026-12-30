@@ -161,6 +161,7 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
     );
   }
 
+  const at = find.lat !== null && find.lon !== null ? { lat: find.lat, lon: find.lon } : undefined;
   const closedNote = !find.open && !find.protected && <>Vestlus on suletud ja s&otilde;numid kustutatud.</>;
   const info = (
     <section className={cn('min-w-0 min-[901px]:row-span-2 min-[901px]:flex min-[901px]:flex-col min-[901px]:overflow-y-auto min-[901px]:rounded-[28px]', PANEL)}>
@@ -184,8 +185,9 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
         {!find.protected && (
           <div className="flex max-w-[460px] gap-2.5">
-            {find.lat !== null && find.lon !== null && (
-              <a className={cn(ACTION, 'flex-[1.5] bg-foreground font-extrabold text-background')} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${find.lat},${find.lon}`}>
+            {/* P243: no driving directions to an old find, the bird has probably left */}
+            {find.open && at && (
+              <a className={cn(ACTION, 'flex-[1.5] bg-foreground font-extrabold text-background')} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lon}`}>
                 <Navigation className="h-5 w-5" aria-hidden="true" />Juhata kohale
               </a>
             )}
@@ -193,7 +195,7 @@ export function FindPage({ id, onBack }: { id: string; onBack: () => void }) {
               type="button"
               aria-label="N&auml;ita kaardil"
               className={cn(ACTION, 'flex-1 bg-card font-bold')}
-              onClick={() => navigate('/', { state: { estbirding: { activeTab: 'kaart', mapId: 'rariliin', focusSpecies: find.species } } })}
+              onClick={() => navigate('/', { state: { estbirding: { activeTab: 'kaart', mapId: 'rariliin', focusSpecies: find.species, focusFind: at && { ...at, last: find.last, place: find.place, county: find.county, src: find.src } } } })}
             >
               <MapPin className="h-5 w-5" aria-hidden="true" />Kaart
             </button>

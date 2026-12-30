@@ -271,6 +271,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
       { date: '2026-12-30', ref: 'P240', kind: 'patch', text: 'Kui server andmeid uuendab, ei h\u00fcppa liikide nimekiri enam. Uued andmed ilmuvad korraga, kui uuendus on valmis.' },
+      { date: '2026-12-30', ref: 'P243', kind: 'patch', text: 'Leiu lehelt avatud leid on kaardil alati n\u00e4ha, ka siis, kui filter liigi peidab' },
     ],
   },
   {
@@ -501,6 +502,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-20', ref: 'P208b', kind: 'minor', text: 'Premiumi vahekaardid lukus Tase 1 kasutajatele' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
+      { date: '2026-12-30', ref: 'P243', kind: 'minor', text: 'Harulduste leiud paistavad paremini silma: n\u00e4ha on k\u00f5ige uuema leiu foto, nimi ja koht' },
     ],
   },
   {
@@ -515,6 +517,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-25', ref: 'P219e', kind: 'minor', text: 'N\u00e4ha on, kes on teel, kes n\u00e4gi ja kes ei leidnud lindu. Neile saab kohe vestluses kirjutada.' },
       { date: '2026-12-25', ref: 'P219f', kind: 'minor', text: 'Lugemata s\u00f5numid ja pildid on n\u00e4ha leiu kaardil ja \u00dclevaates' },
       { date: '2026-12-25', ref: 'P219g', kind: 'minor', text: 'Arvutis on foto ja vestlus k\u00f5rvuti, suletud leiu k\u00f5rval on teised leiud' },
+      { date: '2026-12-30', ref: 'P243', kind: 'patch', text: 'Nupp \u201eKaart\u201c avab leiu t\u00e4pse koha. Suletud leiu juures ei ole enam nuppu \u201eJuhata kohale\u201c.' },
     ],
   },
   {

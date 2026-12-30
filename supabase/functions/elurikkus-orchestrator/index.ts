@@ -1,3 +1,4 @@
+// redeploy-marker: P209c 2026-12-30 (sends the secret to compose-elurikkus-eesti-entries)
 // redeploy-marker: 2026-12-10 - P197c arrivals carry winter_count / last_winter_date (Randeajad rule upstream)
 // redeploy-marker: 2026-11-13 - P182a no kevadranne narrative when the arrivals list is empty (out of season)
 // redeploy-marker: 2026-10-01 - P89 Claude -> Gemini fallback via _shared/llm.ts (reactive + LLM_FORCE_PROVIDER)
@@ -594,6 +595,7 @@ async function runCodeNode(triggerSource: string): Promise<CodeCtx> {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          "x-webhook-secret": Deno.env.get("VAATLUSTE_WEBHOOK_SECRET") ?? "",
         },
         body: JSON.stringify({
           period_start: periodStart,

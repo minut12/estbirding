@@ -1,4 +1,5 @@
 // supabase/functions/get-elurikkus-arrivals-window/index.ts
+// redeploy-marker: P209c 2026-12-30 (needs X-Webhook-Secret)
 //
 // Public endpoint returning ALL elurikkus.ee observations from the last 28 days
 // (current 14d period + previous 14d period). Used by the vaatluste-koordinaator-elurikkus
@@ -8,6 +9,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasServerSecret } from "../_shared/protectedSpecies.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +22,13 @@ const DAYS_WINDOW = 28; // 14 current + 14 previous
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  // P209c: exact places of protected species, so only for our own servers.
+  if (!hasServerSecret(req)) {
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   const supabase = createClient(

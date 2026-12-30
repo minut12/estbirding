@@ -1,4 +1,5 @@
 // supabase/functions/get-elurikkus-recent-rarities/index.ts
+// redeploy-marker: P209c 2026-12-30 (needs X-Webhook-Secret)
 //
 // Public endpoint returning elurikkus.ee observations for rare/super/mega species
 // from the last 14 days. Used by the vaatluste-koordinaator-elurikkus n8n workflow.
@@ -6,6 +7,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasServerSecret } from "../_shared/protectedSpecies.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +22,13 @@ const SPECIES_META_URL =
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  // P209c: exact places of protected species, so only for our own servers.
+  if (!hasServerSecret(req)) {
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   let metaRes: any;

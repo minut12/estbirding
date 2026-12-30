@@ -170,6 +170,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-29', ref: 'P234', kind: 'patch', text: 'Lepalind on n\u00fc\u00fcd kaardil. J\u00e4\u00e4linnu, rabahane, turteltuvi ja l\u00f5unatirgu Elurikkuse vaatlused uuenevad n\u00fc\u00fcd ise.' },
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
       { date: '2026-12-30', ref: 'P227e', kind: 'minor', text: 'Adminid saavad lisada vaatluse Facebooki v\u00f5i Instagrami postituse lingist, tekstist v\u00f5i ekraanipildist.' },
+      { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
     ],
   },
   {
@@ -266,6 +267,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P216c', kind: 'minor', text: 'Telefoni tagasinupp sulgeb liikide nimekirja ja juhendi' },
       { date: '2026-12-24', ref: 'P216d', kind: 'minor', text: 'Telefoni tagasinupp sulgeb kaardil avatud liigikaardi' },
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam.' },
+      { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
     ],
   },
   {
@@ -495,6 +497,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-16', ref: 'P204c', kind: 'minor', text: '\u00dclevaate alguses on aasta linnu vaatlused aastate kaupa ja EO\u00dc uudised.' },
       { date: '2026-12-20', ref: 'P208b', kind: 'minor', text: 'Premiumi vahekaardid lukus Tase 1 kasutajatele' },
       { date: '2026-12-24', ref: 'P209c', kind: 'patch', text: 'Administraator n\u00e4eb kaitsealuste liikide t\u00e4pset asukohta' },
+      { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
     ],
   },
   {

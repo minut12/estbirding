@@ -1,3 +1,4 @@
+// redeploy-marker: P209c 2026-12-30 (rarity alerts read the saved eBird originals of protected species)
 // redeploy-marker: P226e 2026-12-27 (removes picture files of bug reports that nobody uses any more)
 // redeploy-marker: P219 2026-12-24 (a push opens the page of the find, closed chats are deleted)
 // redeploy-marker: P210b 2026-12-24 (rarity alert groups run first, bells skip what they cover)
@@ -522,7 +523,14 @@ async function buildAlertCandidates(sb: Admin): Promise<AlertCandidates> {
   const eb = await sb.from("ebird_cache").select("species_code, species_name, t, sub_id, location_name, lat, lon")
     .not("t", "is", null).order("species_name");
   if (eb.error) throw new Error(`ebird_cache: ${eb.error.message}`);
-  const ebRows = (eb.data ?? []) as EbirdCacheRow[];
+  // P209c: the table shows protected species by area; the rarity alerts need the saved record id and county.
+  const exact = await sb.from("protected_exact").select("key, data").eq("src", "ebird_cache");
+  if (exact.error) throw new Error(`protected_exact: ${exact.error.message}`);
+  const saved = new Map(((exact.data ?? []) as { key: string; data: EbirdCacheRow }[]).map((r) => [r.key, r.data]));
+  const ebRows = ((eb.data ?? []) as EbirdCacheRow[]).map((r) => {
+    const s = saved.get(r.species_name);
+    return s && s.t === r.t ? { ...r, sub_id: s.sub_id, location_name: s.location_name, lat: s.lat, lon: s.lon } : r;
+  });
   warnIfCapped(ebRows, "ebird_cache");
   const unmapped: EbirdUnmapped[] = [];
   for (const r of ebRows) {

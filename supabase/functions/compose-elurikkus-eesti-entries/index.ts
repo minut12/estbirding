@@ -3,7 +3,7 @@
 // Composes the Eesti tab entries for the elurikkus_raport.
 // Replaces the cap+rank logic that was inside the n8n Code node.
 //
-// Auth: none (public endpoint, mirrors get-elurikkus-recent-rarities pattern).
+// Auth: X-Webhook-Secret (P209c 2026-12-30: the entries carry exact places of protected species).
 //
 // Input:  POST { period_start: "YYYY-MM-DD", period_end: "YYYY-MM-DD" }
 // Output: {
@@ -24,6 +24,7 @@
 //      slots up to 200 total with rarity_level=none species sorted by obs count desc.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { hasServerSecret } from "../_shared/protectedSpecies.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -83,6 +84,7 @@ async function loadSpeciesMeta(): Promise<Record<string, SpeciesMetaItem>> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  if (!hasServerSecret(req)) return json({ error: "unauthorized" }, 401);
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return json({ error: "server_misconfigured" }, 500);

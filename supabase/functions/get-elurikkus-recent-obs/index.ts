@@ -1,15 +1,17 @@
 // get-elurikkus-recent-obs
-// redeploy-marker: P164 2026-10-26 (same-day rows ordered by observed_dt, newest first; "t" in each obs)
+// redeploy-marker: P209c 2026-12-30 (protected species by area; POST = exact, admins only)
+// P164 2026-10-26 (same-day rows ordered by observed_dt, newest first; "t" in each obs)
 // Serves last-7-days elurikkus observations with coords, capped to newest 20 per species.
 // Public, read-only. Modeled on get-elurikkus-recent-rarities.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { areaLat, areaLon, isAdminRequest, loadProtectedNames } from "../_shared/protectedSpecies.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 const DAYS_WINDOW = 7;
@@ -44,7 +46,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && req.method !== "POST") {
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {
       status: 405,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -55,6 +57,25 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
+
+  // P209c: GET is public and shows protected species by area. POST gives the exact places to an admin's session.
+  let hidden: ReadonlySet<string> = new Set();
+  try {
+    if (req.method === "POST") {
+      if (!await isAdminRequest(supabase, req)) {
+        return new Response(JSON.stringify({ error: "admins_only" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else hidden = await loadProtectedNames(supabase);
+  } catch (e) {
+    console.error("[protected]", e instanceof Error ? e.message : String(e));
+    return new Response(JSON.stringify({ error: "protected_list_unavailable" }), {
+      status: 503,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   const url = new URL(req.url);
   const speciesParam = (url.searchParams.get("species") || "").trim();
@@ -124,17 +145,18 @@ serve(async (req) => {
 
   const species: Record<string, unknown> = {};
   for (const [sp, total] of totals.entries()) {
+    const byArea = hidden.has(sp.toLowerCase());
     const obs = (capped.get(sp) ?? []).map((r) =>
       compact({
         d: r.observed_at,
-        lat: typeof r.lat === "number" ? r.lat : Number(r.lat),
-        lon: typeof r.lon === "number" ? r.lon : Number(r.lon),
-        loc: r.locality,
+        lat: byArea ? areaLat(Number(r.lat)) : Number(r.lat),
+        lon: byArea ? areaLon(Number(r.lon)) : Number(r.lon),
+        loc: byArea ? null : r.locality,
         cty: r.county,
         obr: r.observer,
         n: r.individual_count,
         bhv: r.behavior,
-        sid: r.sub_id,
+        sid: byArea ? null : r.sub_id,
         t: r.observed_dt,
       })
     );
@@ -153,7 +175,7 @@ serve(async (req) => {
     headers: {
       ...corsHeaders,
       "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": req.method === "POST" ? "private, no-store" : "public, max-age=300",
     },
   });
 });

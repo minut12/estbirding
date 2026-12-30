@@ -1,3 +1,4 @@
+// redeploy-marker: P209c 2026-12-30 - rejected sites of protected species read the saved originals
 // redeploy-marker: P210b 2026-12-24 - neighbour rarity pushes go to the Premium group "near"
 // redeploy-marker: P196c 2026-12-10 - rarity pushes broadcast to every subscription
 // redeploy-marker: 2026-11-27 - P184j raport always written: no-LLM fallback (sonnet / parse / budget)
@@ -1720,11 +1721,22 @@ async function fetchCompute(
         .select("id,entries")
         .in("id", [...rejectedRaportIds]);
       if (raportErr) throw new Error(raportErr.message);
+      // P209c: the raport shows the sites of protected species as a county; the votes were matched by the real label.
+      const { data: exactData, error: exactErr } = await sbRead
+        .from("protected_exact")
+        .select("key,data")
+        .eq("src", "toenaosus_raport")
+        .in("key", [...rejectedRaportIds]);
+      if (exactErr) throw new Error(exactErr.message);
+      const savedEntries = new Map(
+        ((exactData ?? []) as { key: string; data: { entries?: unknown } }[]).map((x) => [x.key, x.data.entries]),
+      );
       // `${raport_id}|${ebird_code}|${site_index}` -> label
       const labelByKey = new Map<string, string>();
       for (const rr of (raportData ?? []) as RaportEntriesRow[]) {
         const rid = String(rr.id ?? "");
-        const entries = Array.isArray(rr.entries) ? rr.entries : [];
+        const own = savedEntries.get(rid) ?? rr.entries;
+        const entries = Array.isArray(own) ? own : [];
         for (const e of entries as Array<Record<string, unknown>>) {
           const code = String(e?.ebird_code ?? "").trim();
           const sites = e?.predicted_sites;

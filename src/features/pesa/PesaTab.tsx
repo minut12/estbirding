@@ -2,6 +2,7 @@
 // P218c/P218d: Pesa, the user's own corner: Pesakast (Premium), Minu liigid maakonniti (Premium) and Seaded.
 import { useState } from 'react';
 import { ChevronRight, Settings } from 'lucide-react';
+import { GuideButton } from '@/components/GuideButton';
 import { useAuth } from '@/features/auth/AuthContext';
 import { PremiumLockSheet } from '@/features/auth/PremiumLockSheet';
 import { canSeeBoard } from '@/features/board/boardAccess';
@@ -105,7 +106,7 @@ export function PesaTab({ view, onNavigate, onOpenMap }: PesaTabProps) {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 pb-8 pt-6">
-        <h1 className="mb-1 text-[26px] font-bold leading-tight">Pesa</h1>
+        <h1 className="mb-1 text-[26px] font-bold leading-tight">Pesa<GuideButton topic="pesa" premium={allowed} /></h1>
         <button type="button" onClick={() => openPremium('pesakast')} className="pk-wood pk-hero flex flex-col gap-3.5 p-4 text-left">
           <span className="flex items-center gap-3.5">
             <span className="pk-hole m-[9px] h-[104px] w-[104px] shadow-[0_0_0_5px_#20140b,0_0_0_9px_#c79a5f]">

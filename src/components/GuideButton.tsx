@@ -1,10 +1,10 @@
 // src/components/GuideButton.tsx
-// P207c: "?" button on the Ulevaade, Uudised, Uritused and Ideed ja vead pages. Opens the shared guide
+// P207c: "?" button on the Ulevaade, Harulduste leiud, Uudised, Uritused, Pesa and Ideed ja vead pages. Opens the shared guide
 // (public/maps/shared/eb-guide.js, the same one the maps use) on the tab's own topic.
 // The script loads on the first click only; premium hides the guide's "Premium" tags.
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 
-export type GuideTopic = 'core' | 'rand' | 'eu' | 'rl' | 'ulevaade' | 'uudised' | 'uritused' | 'ideed' | 'app';
+export type GuideTopic = 'core' | 'rand' | 'eu' | 'rl' | 'ulevaade' | 'leiud' | 'uudised' | 'uritused' | 'pesa' | 'ideed' | 'app';
 
 interface EbGuideApi {
   open: (topic: GuideTopic, opener?: HTMLElement | null) => void;
@@ -47,7 +47,8 @@ interface GuideButtonProps {
 
 export function GuideButton({ topic, premium }: GuideButtonProps) {
   const [busy, setBusy] = useState(false);
-  useEffect(() => () => window.EBGuide?.close(), []); // the page under the guide is gone, for example after the phone's Back
+  const opened = useRef(false);
+  useEffect(() => () => { if (opened.current) window.EBGuide?.close(); }, []); // the page under the guide is gone, for example after the phone's Back
   const onClick = useCallback((e: MouseEvent<HTMLButtonElement>) => {
     const opener = e.currentTarget;
     setBusy(true);
@@ -55,6 +56,7 @@ export function GuideButton({ topic, premium }: GuideButtonProps) {
       .then((guide) => {
         guide.setPremium(premium);
         guide.open(topic, opener);
+        opened.current = true;
       })
       .catch(() => {
         /* offline and not cached yet: nothing to open */

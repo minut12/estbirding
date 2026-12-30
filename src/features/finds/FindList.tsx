@@ -6,6 +6,7 @@ import { Bird, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FeatureVersionBadge } from '@/components/FeatureVersionBadge';
+import { GuideButton } from '@/components/GuideButton';
 import { useAuth } from '@/features/auth/AuthContext';
 import { cn } from '@/lib/utils';
 import { BackButton } from './BackButton';
@@ -113,7 +114,7 @@ export function FindList({ onBack }: { onBack: () => void }) {
       <div className="mx-auto max-w-[960px] px-3.5 min-[901px]:max-w-[1520px] min-[901px]:px-7 min-[1800px]:max-w-[2040px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(14px+env(safe-area-inset-top))]">
         <header className="flex items-center gap-1.5 pl-2">
           <BackButton onClick={onBack} />
-          <h1 className="text-[27px] font-extrabold leading-tight tracking-[-.02em]">Harulduste leiud<FeatureVersionBadge id="harulduste-leiud" /></h1>
+          <h1 className="text-[27px] font-extrabold leading-tight tracking-[-.02em]">Harulduste leiud<FeatureVersionBadge id="harulduste-leiud" /><GuideButton topic="leiud" premium /></h1>
         </header>
         {data ? (
           <>

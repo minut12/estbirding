@@ -41,6 +41,7 @@ const PRECACHE_URLS = [
   '/maps/shared/format-ee.js',
   '/maps/shared/gps-locate.js',
   '/maps/shared/eb-guide.js',
+  '/maps/shared/guide-pesakast.png',
   '/maps/shared/map-hamburger-control.js',
   '/maps/shared/randeajad.js',
   '/maps/shared/prob-rate.js',

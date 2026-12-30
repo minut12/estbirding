@@ -476,6 +476,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-24', ref: 'P212n', kind: 'minor', text: 'Uus teema: Linnukohad' },
       { date: '2026-12-25', ref: 'P212o', kind: 'patch', text: 'Juhend: Linnukohtade pildid n\u00e4itavad telefonis ka kogu kaarti' },
       { date: '2026-12-29', ref: 'P226h', kind: 'minor', text: 'Uus teema: Ideed ja vead' },
+      { date: '2026-12-30', ref: 'P239', kind: 'minor', text: 'Kaks uut teemat: Harulduste leiud ning Pesa ja Pesakast. Juhendi nupp on ka Pesas ja harulduste leidude juures.' },
     ],
   },
   {

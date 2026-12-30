@@ -156,6 +156,10 @@ describe('counting', () => {
     // The claimed level stays when the number falls, so the text is about the level after it.
     expect(nextLevelText(achievement(sample({ values: [], claims: [claim('liigid', 2)] }), 'liigid'))).toBe('Rongani on puudu 200 liiki');
     expect(nextLevelText({ ...achievement(sample(), 'rahnid'), value: 9 })).toBe('K\u00f5ik tasemed on k\u00e4es');
+    // P236: every level has its name form.
+    const six = { ...achievement(sample(), 'rahnid'), levels: [1, 2, 3, 4, 5, 6], shown: 0 };
+    expect(six.levels.map((_, i) => nextLevelText({ ...six, value: i }).replace(/ on .*/, ''))).toEqual(
+      ['P\u00f6ialpoisini', 'Paskn\u00e4\u00e4rini', 'Rongani', 'Merikotkani', 'Kassikakuni', 'Suitsup\u00e4\u00e4sukeseni']);
   });
   it('gives each county the bird of its level and finds the one closest to the next', () => {
     expect([0, 1, 24, 25, 75, 149, 150].map(countyLevel)).toEqual([0, 1, 1, 2, 3, 3, 4]);

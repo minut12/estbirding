@@ -389,7 +389,9 @@ export function countiesText(d: PesakastData): string {
   return `${amount(species, 'liigid')}, ${amount(counties, 'ringreis')}`;
 }
 
-const UP_TO = ['P\u00f6ialpoisini', 'Paskn\u00e4\u00e4rini', 'Rongani', 'Merikotkani'];
+type OnePerItem<L extends readonly unknown[]> = { [K in keyof L]: string };
+/** One for every level: the type fails when a level is added without its form. */
+const UP_TO: OnePerItem<typeof LEVEL_NAMES> = ['P\u00f6ialpoisini', 'Paskn\u00e4\u00e4rini', 'Rongani', 'Merikotkani', 'Kassikakuni', 'Suitsup\u00e4\u00e4sukeseni'];
 const leftText = (level: number, left: string, over: boolean) => `${UP_TO[level]} ${over ? 'j\u00e4i' : 'on'} puudu ${left}`;
 /** "Merikotkani on puudu 12 liiki"; over = the year has ended. A claimed level stays, so the next one comes after it. */
 export function nextLevelText(a: Achievement, over = false): string {

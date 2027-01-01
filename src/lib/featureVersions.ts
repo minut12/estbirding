@@ -763,6 +763,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-15', ref: 'P203b', kind: 'patch', text: 'Brauseri vahekaardi ikoon on \u00fcmmargune.' },
       { date: '2026-12-23', ref: 'P213', kind: 'patch', text: 'Avamisel on ikooni all ka nimi EstBirds' },
       { date: '2026-12-23', ref: 'P214', kind: 'patch', text: 'Aadressiribale ei j\u00e4\u00e4 enam versiooninumbrit ega uudiste m\u00e4rget' },
+      { date: '2027-01-01', ref: 'P245', kind: 'patch', text: 'Uue aasta ikoon j\u00f5uab n\u00fc\u00fcd ka juba paigaldatud Androidi rakendusse. Chrome v\u00f5ib paluda uuenduse kinnitada.' },
     ],
   },
   {

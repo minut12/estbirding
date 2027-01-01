@@ -1,6 +1,7 @@
 // src/lib/brandYear.test.ts
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { pickBrandYear, resolveBrandYear, tallinnYear } from './brandYear';
+import { manifestWithBrandIcon, pickBrandYear, resolveBrandYear, tallinnYear } from './brandYear';
 
 describe('brandYear (P203)', () => {
   it('switches year at midnight Tallinn time, not UTC', () => {
@@ -22,5 +23,26 @@ describe('brandYear (P203)', () => {
     expect(pickBrandYear([2027], 2027)).toBe(2027);
     expect(pickBrandYear([2027, 2028], 2030)).toBe(2028);
     expect(pickBrandYear([], 2027)).toBeNull();
+  });
+});
+
+describe('manifestWithBrandIcon (P245)', () => {
+  // The real file, so a changed icon src there fails here instead of silently shipping the old URL.
+  const source = readFileSync('public/manifest.json', 'utf8');
+
+  it('points /icon.png at the year set and changes nothing else', () => {
+    const before = JSON.parse(source);
+    expect(before.icons[0].src).toBe('/icon.png');
+    const out = manifestWithBrandIcon(source, 2027);
+    expect(JSON.parse(out).icons[0].src).toBe('/brand/2027/icon.png');
+    // Byte for byte: key order, indent and trailing newline stay too.
+    expect(out).toBe(source.replace('"/icon.png"', '"/brand/2027/icon.png"'));
+  });
+
+  it('leaves icons with another src alone', () => {
+    const icons = [{ src: '/icons/estbirds-96.png', sizes: '96x96' }, { src: '/icon.png' }, { src: '/icon.png?v=2' }];
+    const out = manifestWithBrandIcon(JSON.stringify({ name: 'x', icons }), 2028);
+    expect(JSON.parse(out)).toEqual({ name: 'x', icons: [icons[0], { src: '/brand/2028/icon.png' }, icons[2]] });
+    expect(out.endsWith('\n')).toBe(false);
   });
 });

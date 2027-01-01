@@ -1,12 +1,13 @@
 // vite/brandYearPlugin.ts
 // P203: build-time swap of the yearly brand set (see src/lib/brandYear.ts).
 // Copies public/brand/<year>/ files over the stable served paths in dist, so
-// index.html, manifest.json, sw.js and the map iframes need no changes, and
-// points og:image / twitter:image at /brand/<year>/og.png when the set has one.
+// index.html, sw.js and the map iframes need no changes, and points og:image /
+// twitter:image at /brand/<year>/og.png when the set has one.
+// P245: dist/manifest.json names /brand/<year>/icon.png when the set has one.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { pickBrandYear, resolveBrandYear } from '../src/lib/brandYear';
+import { manifestWithBrandIcon, pickBrandYear, resolveBrandYear } from '../src/lib/brandYear';
 
 const SITE = 'https://estbirds.netlify.app';
 
@@ -60,6 +61,11 @@ export const brandYearPlugin = (): Plugin => {
       for (const [src, dest] of FILES) {
         const from = path.join(brandDir, String(year), src);
         if (fs.existsSync(from)) fs.copyFileSync(from, path.join(outDir, dest));
+      }
+      // P245: a new icon URL is what makes installed Android apps update their icon.
+      if (fs.existsSync(path.join(brandDir, String(year), 'icon.png'))) {
+        const manifest = path.join(outDir, 'manifest.json');
+        fs.writeFileSync(manifest, manifestWithBrandIcon(fs.readFileSync(manifest, 'utf8'), year));
       }
     },
   };

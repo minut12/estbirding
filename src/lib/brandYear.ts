@@ -17,3 +17,11 @@ export const pickBrandYear = (available: readonly number[], year: number): numbe
   const ok = available.filter((y) => y <= year);
   return ok.length ? Math.max(...ok) : null;
 };
+
+// P245: installed Android apps only notice a new icon when its URL in the manifest
+// changes, so the built manifest names the year set's own file instead of /icon.png.
+export const manifestWithBrandIcon = (manifest: string, year: number): string => {
+  const parsed = JSON.parse(manifest) as { icons: { src: string }[] };
+  const icons = parsed.icons.map((i) => (i.src === '/icon.png' ? { ...i, src: `/brand/${year}/icon.png` } : i));
+  return JSON.stringify({ ...parsed, icons }, null, 2) + (manifest.endsWith('\n') ? '\n' : '');
+};

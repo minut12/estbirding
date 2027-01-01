@@ -1,4 +1,6 @@
+// redeploy-marker: P244a 2026-12-30
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { secretMatches } from "../_shared/bearerSecret.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -80,9 +82,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
-  if (CONTROL_KEY) {
-    const got = req.headers.get("x-control-key") || "";
-    if (got !== CONTROL_KEY) return json(401, { error: "invalid_control_key" });
+  // P244: with no key set on the server, refuse everyone.
+  if (!(await secretMatches(req.headers.get("x-control-key") || "", CONTROL_KEY))) {
+    return json(401, { error: "invalid_control_key" });
   }
 
   const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);

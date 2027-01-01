@@ -1,5 +1,6 @@
-// redeploy-marker: P242 2026-12-30
+// redeploy-marker: P244a 2026-12-30
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { bearerKind, bearerMatches } from "../_shared/bearerSecret.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1914,6 +1915,23 @@ async function runRefresh(
   };
 }
 
+const LOGGED_ACTIONS = ["start_refresh", "rebuild", "skip", "force_advance", "force_takeover"];
+
+// P244: the action as a fixed word. The caller's own text must never reach the log.
+function writeActionLabel(sp: URLSearchParams, body: Record<string, unknown>): string {
+  if (sp.get("rebuild") === "1") return "rebuild";
+  const action = body?.action || "";
+  if (typeof action !== "string") return "unknown";
+  if (action === "") return Object.prototype.hasOwnProperty.call(body ?? {}, "start_index") ? "start_index" : "rebuild";
+  return LOGGED_ACTIONS.find((known) => known === action.toLowerCase()) ?? "unknown";
+}
+
+// P244: one line per write request. Never add the token, its length or a hash.
+function logWriteAuth(req: Request, allowed: boolean, action: string) {
+  const result = allowed ? "allowed" : "refused";
+  console.log("[linnuliigid-snapshot] write-auth", JSON.stringify({ result, method: req.method, action, token: bearerKind(req) }));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -1949,6 +1967,11 @@ Deno.serve(async (req) => {
       headers: buildModeHeaders("error"),
     });
   }
+
+  // P244: only our own refresh job may write. Log only for now; publish=1 has its own token.
+  const isWrite = (req.method === "POST" && sp.get("publish") !== "1") || (req.method === "GET" && sp.get("rebuild") === "1");
+  const writeAllowed = isWrite && await bearerMatches(req, Deno.env.get("LINNULIIGID_REFRESH_KEY"));
+  if (isWrite && req.method === "GET") logWriteAuth(req, writeAllowed, "rebuild");
 
   const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const isMetaRequest = sp.get("meta") === "1";
@@ -2019,6 +2042,7 @@ Deno.serve(async (req) => {
       } catch {
         body = {};
       }
+      if (isWrite) logWriteAuth(req, writeAllowed, writeActionLabel(sp, body));
       const isPublishRequest = sp.get("publish") === "1";
       if (isPublishRequest) {
         const providedToken = String(req.headers.get("x-publish-token") || "");

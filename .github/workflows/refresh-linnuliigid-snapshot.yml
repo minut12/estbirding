@@ -13,7 +13,7 @@ jobs:
       - name: Trigger snapshot refresh and wait for completion
         env:
           FUNCTION_URL: https://rfjhrosxbaihyrnbmmbl.supabase.co/functions/v1/linnuliigid-snapshot
-          SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REFRESH_KEY: ${{ secrets.LINNULIIGID_REFRESH_KEY }}
         run: |
           set -uo pipefail   # no -e; explicit per-call error handling
 
@@ -50,15 +50,22 @@ jobs:
             code=$(curl -sS --max-time "$max_time" -o "$out" -w '%{http_code}' \
               -X POST "$FUNCTION_URL" \
               -H "Content-Type: application/json" \
-              -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $REFRESH_KEY" \
               -d "$body" 2>/dev/null) || code="000"
             [ -s "$out" ] || echo '{}' > "$out"
             echo "${code:-000}"
+          }
+          stop_if_unauthorized() {
+            # do_post runs in a subshell, so the exit must happen here.
+            [ "$1" = "401" ] || return 0
+            echo "::error::HTTP 401: linnuliigid-snapshot refused the key. Check that the secret LINNULIIGID_REFRESH_KEY is the same in GitHub and in Supabase."
+            exit 1
           }
 
           echo "=== Step 1: Read baseline state ==="
           BASE_CODE=$(do_post /tmp/base.json '{"action":"start_refresh"}' 30)
           echo "HTTP $BASE_CODE"
+          stop_if_unauthorized "$BASE_CODE"
           head -c 400 /tmp/base.json; echo
           INITIAL_GEN=$(extract_field generated_at /tmp/base.json)
 
@@ -72,6 +79,7 @@ jobs:
           echo "=== Step 2: Trigger refresh (fire-and-forget) ==="
           TRIG_CODE=$(do_post /tmp/trig.json '{"action":"start_refresh","force":true}' 90)
           echo "HTTP $TRIG_CODE"
+          stop_if_unauthorized "$TRIG_CODE"
           head -c 400 /tmp/trig.json; echo
           if [ -z "$INITIAL_GEN" ]; then
             INITIAL_GEN=$(extract_field generated_at /tmp/trig.json)
@@ -93,6 +101,7 @@ jobs:
             echo "--- Poll $i / $MAX_POLLS ---"
             CODE=$(do_post /tmp/resp.json '{"action":"start_refresh"}' 30)
             echo "HTTP $CODE"
+            stop_if_unauthorized "$CODE"
             head -c 300 /tmp/resp.json; echo
 
             STATUS=$(extract_field status /tmp/resp.json)

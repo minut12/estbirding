@@ -173,6 +173,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-30', ref: 'P209c3', kind: 'patch', text: 'Kaitsealuse liigi t\u00e4pset kohta ei n\u00e4idata, n\u00e4ha on umbes 11 x 12 km ala ja maakond' },
       { date: '2026-12-30', ref: 'P240', kind: 'patch', text: 'Kui server andmeid uuendab, ei h\u00fcppa liikide nimekiri enam. Uued andmed ilmuvad korraga, kui uuendus on valmis.' },
       { date: '2026-12-30', ref: 'P242', kind: 'patch', text: 'Ligikaudse asukohaga linnu m\u00e4rk ei kao enam kaardilt, kui koondandmed laaditakse viimasena' },
+      { date: '2027-01-01', ref: 'P246', kind: 'patch', text: 'Sinu uued Elurikkuse vaatlused m\u00e4rgivad liigid kaardil n\u00e4htuks kiiremini: tavaliselt tunni jooksul, varem kuni kuue tunniga (Premium).' },
     ],
   },
   {
@@ -232,6 +233,7 @@ export const FEATURES: readonly Feature[] = [
       { date: '2026-12-28', ref: 'P228', kind: 'minor', text: 'Automaatne l\u00e4bikriipsutamine arvestab ka teist vaatlejanime.' },
       { date: '2026-12-28', ref: 'P222d', kind: 'minor', text: 'Ka sinu eBirdi vaatlused Eestist m\u00e4rgivad liigid kaardil ise n\u00e4htuks, kui see on seadetes sisse l\u00fclitatud (Premium).' },
       { date: '2026-12-30', ref: 'P233', kind: 'minor', text: 'Otsinguv\u00e4ljal on n\u00fc\u00fcd nupp, mis t\u00fchjendab selle kohe. Kirjutamine on telefonis sujuvam ja otsing arvestab ka valitud filtreid.' },
+      { date: '2027-01-01', ref: 'P246', kind: 'patch', text: 'Sinu uued Elurikkuse vaatlused m\u00e4rgivad liigid kaardil n\u00e4htuks kiiremini: tavaliselt tunni jooksul, varem kuni kuue tunniga (Premium).' },
     ],
   },
   {
